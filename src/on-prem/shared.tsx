@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import SectionScenariosMenu from '../SectionScenariosMenu';
-import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, MenuItem, Paper, Stack, Step, StepLabel, Stepper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { ReplayOutlined, UploadFileOutlined } from '@mui/icons-material';
+import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, LinearProgress, MenuItem, Paper, Stack, Step, StepLabel, Stepper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { CheckCircleOutline, CloseOutlined, ErrorOutline, ReplayOutlined, UploadFileOutlined, WarningAmberOutlined } from '@mui/icons-material';
 import { finishOperation, resultFor, type ChangeRow, type Operation, type Result } from './model';
 export const FeatureVisible = createContext(true);
 
@@ -48,9 +48,8 @@ export function DemoControls({ scenario, scenarios, disabled, onChange, onReset 
   return <>
     {visible && portal && createPortal(<SectionScenariosMenu section="Серверное администрирование" active={scenario} entries={scenarios.map(([id, label]) => ({ id, label }))} disabled={disabled} onSelect={onChange} />, portal)}
     <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} gap={2} sx={{ mt: 4 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>Демонстрация · Все проверки и изменения имитируются</Typography>
       {!portal && <TextField select label="Сценарий прототипа" value={scenario} disabled={disabled} onChange={event => onChange(event.target.value)} sx={{ minWidth: 230 }}>{scenarios.map(([id, label]) => <MenuItem key={id} value={id}>{label}</MenuItem>)}</TextField>}
-      <Button color="inherit" startIcon={<ReplayOutlined />} disabled={disabled} onClick={() => setReset(true)}>Сбросить демоданные</Button>
+      <Button color="inherit" startIcon={<ReplayOutlined />} disabled={disabled} onClick={() => setReset(true)} sx={{ ml: { sm: 'auto' } }}>Сбросить демоданные</Button>
     </Stack>
     <Dialog open={reset && visible} onClose={() => setReset(false)} aria-labelledby="onprem-reset-title"><DialogTitle id="onprem-reset-title">Сбросить демоданные раздела?</DialogTitle><DialogContent>Восстановятся исходные данные текущего раздела. Остальные разделы сохранятся.</DialogContent><DialogActions><Button onClick={() => setReset(false)}>Отмена</Button><Button color="error" onClick={() => { onReset(); setReset(false); }}>Сбросить</Button></DialogActions></Dialog>
   </>;
@@ -72,15 +71,29 @@ export function ChangesTable({ rows }: { rows: ChangeRow[] }) {
 export function Acknowledgement({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
   return <FormControlLabel sx={{ mt: 2 }} control={<Checkbox checked={checked} onChange={event => onChange(event.target.checked)} />} label={children} />;
 }
-export function Wizard({ labels, step, children, next, nextLabel, disabled, checking, onBack, onCancel }: { labels: string[]; step: number; children: ReactNode; next: () => void; nextLabel: string; disabled?: boolean; checking?: boolean; onBack: () => void; onCancel: () => void }) {
+function WorkflowDialog({ title, subtitle, labels, step, open, onClose, actions, children }: { title: string; subtitle?: string; labels: string[]; step: number; open: boolean; onClose: () => void; actions: ReactNode; children: ReactNode }) {
+  return <Dialog open={open} onClose={onClose} maxWidth={false} aria-labelledby="onprem-workflow-title" aria-describedby={subtitle ? 'onprem-workflow-description' : undefined}
+    slotProps={{ paper: { sx: { width: { xs: 'calc(100vw - 32px)', sm: 'min(800px, calc(100vw - 48px))' }, maxWidth: 'none', height: 'calc(100dvh - 80px)', maxHeight: 'calc(100dvh - 80px)', m: { xs: '40px 16px', sm: '40px 24px' }, display: 'flex', flexDirection: 'column', overflow: 'hidden' } } }}>
+    <Box component="header" sx={{ position: 'relative', flexShrink: 0, px: { xs: 2, sm: 3 }, py: 2, pr: 7, borderBottom: 1, borderColor: 'divider' }}>
+      <Typography id="onprem-workflow-title" variant="h6" component="h2">{title}</Typography>
+      {subtitle && <Typography id="onprem-workflow-description" variant="body2" color="text.secondary" sx={{ mt: .5, overflowWrap: 'anywhere' }}>{subtitle}</Typography>}
+      <IconButton aria-label="Закрыть" onClick={onClose} sx={{ position: 'absolute', top: 16, right: { xs: 12, sm: 20 } }}><CloseOutlined /></IconButton>
+    </Box>
+    <DialogContent sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', px: { xs: 2, sm: 3 }, py: '24px !important', '& .MuiTableContainer-root': { maxWidth: '100%' } }}>
+      <Box sx={{ mb: 3 }}><Stepper activeStep={step} alternativeLabel sx={{ display: { xs: 'none', sm: 'flex' } }}>{labels.map(label => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}</Stepper><Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', sm: 'none' } }}>Шаг {step + 1} из {labels.length} · {labels[step]}</Typography></Box>
+      <Box aria-live="polite" sx={{ minWidth: 0 }}>{children}</Box>
+    </DialogContent>
+    <DialogActions sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', px: { xs: 2, sm: 3 }, py: 2, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>{actions}</DialogActions>
+  </Dialog>;
+}
+export function Wizard({ title, subtitle, labels, step, children, next, nextLabel, disabled, checking, onBack, onCancel }: { title: string; subtitle?: string; labels: string[]; step: number; children: ReactNode; next: () => void; nextLabel: string; disabled?: boolean; checking?: boolean; onBack: () => void; onCancel: () => void }) {
   const [cancel, setCancel] = useState(false);
   const visible = useContext(FeatureVisible);
-  return <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-    <Box sx={{ overflowX: 'auto', mb: 3 }}><Stepper activeStep={step} alternativeLabel sx={{ minWidth: 420 }}>{labels.map(label => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}</Stepper></Box>
-    <Box aria-live="polite">{children}</Box>
-    <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mt: 3 }}><Stack direction="row" gap={1}>{step > 0 && <Button disabled={checking} onClick={onBack}>Назад</Button>}<Button color="inherit" disabled={checking} onClick={() => setCancel(true)}>Отмена</Button></Stack><Button variant="contained" disabled={disabled} onClick={next}>{nextLabel}</Button></Stack>
-    <Dialog open={cancel && visible} onClose={() => setCancel(false)} aria-labelledby="wizard-cancel-title"><DialogTitle id="wizard-cancel-title">Отменить изменения?</DialogTitle><DialogContent>Изменения ещё не применены. Текущая конфигурация сохранится.</DialogContent><DialogActions><Button onClick={() => setCancel(false)}>Продолжить редактирование</Button><Button color="error" onClick={() => { setCancel(false); onCancel(); }}>Отменить изменения</Button></DialogActions></Dialog>
-  </Paper>;
+  const askCancel = () => { if (!checking) setCancel(true); };
+  return <WorkflowDialog title={title} subtitle={subtitle} labels={labels} step={step} open={visible} onClose={askCancel} actions={cancel ? <><Button onClick={() => setCancel(false)}>Продолжить редактирование</Button><Button color="error" onClick={() => { setCancel(false); onCancel(); }}>Отменить изменения</Button></> : <><Stack direction="row" gap={1}><Button color="inherit" disabled={checking} onClick={askCancel}>Отмена</Button>{step > 0 && <Button disabled={checking} onClick={onBack}>Назад</Button>}</Stack><Button variant="contained" disabled={disabled || checking} onClick={next}>{nextLabel}</Button></>}>
+    {cancel && <Alert severity="warning" sx={{ mb: 2 }}>Отменить изменения? Изменения ещё не применены. Текущая конфигурация сохранится.</Alert>}
+    {children}
+  </WorkflowDialog>;
 }
 const statusLabels: Record<Result | 'partial', string> = { success: 'Применено', error: 'Не применено', unknown: 'Не подтверждено', running: 'Выполняется', wait: 'Ожидает', partial: 'Частично' };
 export function Status({ value }: { value: Result | 'partial' }) {
@@ -89,17 +102,25 @@ export function Status({ value }: { value: Result | 'partial' }) {
 export function OperationResults({ operation, now, describe }: { operation: Operation; now: number; describe?: (id: string) => string }) {
   return <TableContainer component={Paper} variant="outlined" sx={{ mt: 2 }}><Table aria-label="Результаты операции"><TableHead><TableRow><TableCell>Продукт / узел</TableCell><TableCell>Результат</TableCell></TableRow></TableHead><TableBody>{operation.nodes.map(id => { const status = resultFor(operation, id, now); return <TableRow key={id}><TableCell>{describe?.(id) || id}</TableCell><TableCell><Status value={status} />{status === 'error' && <Typography variant="body2" color="error" sx={{ mt: 1 }}>Узел недоступен. Прежние настройки сохранены.</Typography>}{status === 'unknown' && <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>Связь потеряна после запуска. Требуется проверка фактического состояния.</Typography>}</TableCell></TableRow>; })}</TableBody></Table></TableContainer>;
 }
-export function OperationView({ operation, now, onBack, onHistory, onRetry, describe }: { operation: Operation; now: number; onBack: () => void; onHistory: () => void; onRetry: (mode: 'retry' | 'reconcile') => void; describe?: (id: string) => string }) {
+export function OperationView({ operation, now, onBack, onHistory, onRetry, describe, embedded = false }: { operation: Operation; now: number; onBack: () => void; onHistory: () => void; onRetry: (mode: 'retry' | 'reconcile') => void; describe?: (id: string) => string; embedded?: boolean }) {
   const running = operation.status === 'running';
   const successCount = operation.nodes.filter(id => resultFor(operation, id, now) === 'success').length;
   return <>
-    <PageHeading title={running ? operation.mode === 'reconcile' ? 'Проверяем фактическое состояние' : 'Применяем изменения' : operation.status === 'success' ? 'Изменения применены' : operation.status === 'unknown' ? 'Результат не подтверждён' : 'Изменения применены частично'} subtitle={`${operation.summary} · ${operation.id} · ${operation.date} МСК`} />
+    {!embedded && <PageHeading title={running ? operation.mode === 'reconcile' ? 'Проверяем фактическое состояние' : 'Применяем изменения' : operation.status === 'success' ? 'Изменения применены' : operation.status === 'unknown' ? 'Результат не подтверждён' : 'Изменения применены частично'} subtitle={`${operation.summary} · ${operation.id} · ${operation.date} МСК`} />}
+    {embedded && !running && <Stack alignItems="center" gap={1} sx={{ mb: 3, textAlign: 'center' }}>{operation.status === 'success' ? <CheckCircleOutline color="success" sx={{ fontSize: 48 }} /> : operation.status === 'unknown' ? <ErrorOutline color="warning" sx={{ fontSize: 48 }} /> : <WarningAmberOutlined color="warning" sx={{ fontSize: 48 }} />}<Typography variant="h6">{operation.status === 'success' ? 'Изменения применены' : operation.status === 'unknown' ? 'Результат не подтверждён' : 'Изменения применены частично'}</Typography></Stack>}
     <Alert severity={running ? 'info' : operation.status === 'success' ? 'success' : 'warning'}>{running ? operation.mode === 'reconcile' ? 'Сверяем фактическую конфигурацию без повторного применения.' : 'Операция продолжится при переходе в другой раздел. Результат будет доступен в истории.' : operation.status === 'unknown' ? 'Не повторяйте изменение вслепую: оно могло уже примениться. Восстановите связь и проверьте состояние.' : operation.status === 'partial' ? 'Успешные изменения сохранены. Повтор затронет только узлы с ошибкой.' : 'Все затронутые узлы подтвердили изменения.'}</Alert>
     {running && <Box sx={{ my: 2 }}><Typography variant="body2">Подтверждено: {successCount} из {operation.nodes.length}</Typography><LinearProgress variant="determinate" value={operation.nodes.length ? successCount / operation.nodes.length * 100 : 0} /></Box>}
     {operation.rows.length > 0 && <Box sx={{ mt: 2 }}><ChangesTable rows={operation.rows} /></Box>}
     <OperationResults operation={operation} now={now} describe={describe} />
-    <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 3 }}><Button onClick={onBack}>К текущим настройкам</Button><Button onClick={onHistory}>История операций</Button>{operation.status === 'partial' && <Button variant="contained" onClick={() => onRetry('retry')}>Повторить для узлов с ошибкой</Button>}{operation.status === 'unknown' && <Button variant="contained" onClick={() => onRetry('reconcile')}>Проверить фактическое состояние</Button>}</Stack>
+    {!embedded && <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 3 }}><Button onClick={onBack}>К текущим настройкам</Button><Button onClick={onHistory}>История операций</Button>{operation.status === 'partial' && <Button variant="contained" onClick={() => onRetry('retry')}>Повторить для узлов с ошибкой</Button>}{operation.status === 'unknown' && <Button variant="contained" onClick={() => onRetry('reconcile')}>Проверить фактическое состояние</Button>}</Stack>}
   </>;
+}
+export function OperationDialog({ title, labels, operation, now, onBack, onHistory, onRetry, describe, children }: { title: string; labels: string[]; operation: Operation; now: number; onBack: () => void; onHistory: () => void; onRetry: (mode: 'retry' | 'reconcile') => void; describe?: (id: string) => string; children?: ReactNode }) {
+  const visible = useContext(FeatureVisible);
+  const running = operation.status === 'running';
+  return <WorkflowDialog title={running ? operation.mode === 'reconcile' ? 'Проверяем фактическое состояние' : 'Применяем изменения' : title} subtitle={`${operation.summary} · ${operation.id} · ${operation.date} МСК`} labels={running ? [...labels.slice(0, -1), operation.mode === 'reconcile' ? 'Проверка состояния' : 'Выполнение'] : labels} step={labels.length - 1} open={visible} onClose={onBack} actions={<><Button color="inherit" onClick={onBack}>{running ? 'Закрыть' : 'Готово'}</Button><Stack direction="row" gap={1} flexWrap="wrap"><Button onClick={onHistory}>История операций</Button>{operation.status === 'partial' && <Button variant="contained" onClick={() => onRetry('retry')}>Повторить для узлов с ошибкой</Button>}{operation.status === 'unknown' && <Button variant="contained" onClick={() => onRetry('reconcile')}>Проверить фактическое состояние</Button>}</Stack></>}>
+    <OperationView operation={operation} now={now} describe={describe} onBack={onBack} onHistory={onHistory} onRetry={onRetry} embedded />{children}
+  </WorkflowDialog>;
 }
 export function RunningNotice({ operation, onOpen }: { operation: Operation | null; onOpen: () => void }) {
   return operation && operation.status !== 'success' ? <Alert severity={operation.status === 'running' ? 'info' : 'warning'} sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={onOpen}>Открыть</Button>}>{operation.summary} · {operation.status === 'running' ? 'Выполняется' : operation.status === 'unknown' ? 'Результат не подтверждён' : 'Требует внимания'}</Alert> : null;

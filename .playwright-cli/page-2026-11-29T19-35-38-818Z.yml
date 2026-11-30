@@ -1,0 +1,161 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - img "МТС Линк" [ref=e7]
+      - separator [ref=e8]
+      - generic [ref=e9]:
+        - paragraph [ref=e10]: Бизнес
+        - 'button "Режим администрирования: Облако" [ref=e11] [cursor=pointer]': Облако
+      - button "Тарифы" [ref=e15] [cursor=pointer]
+      - button "Включить светлую тему" [ref=e16] [cursor=pointer]
+      - button "Уведомления" [ref=e19] [cursor=pointer]
+      - generic "Сценарии прототипа" [ref=e22]:
+        - button "Сценарии прототипа" [ref=e23] [cursor=pointer]
+      - button "Профиль и оформление" [ref=e26] [cursor=pointer]
+  - navigation "Разделы админ-панели" [ref=e31]:
+    - generic [ref=e32]:
+      - generic [ref=e33]: Dunder Mifflin Paper Co
+      - list [ref=e34]:
+        - button "Организация" [ref=e35] [cursor=pointer]
+        - button "Сотрудники" [ref=e38] [cursor=pointer]
+        - button "Группы (сейчас)" [ref=e43] [cursor=pointer]
+        - button "Группы (мульти)" [ref=e46] [cursor=pointer]
+        - button "Роли" [ref=e49] [cursor=pointer]
+        - button "Федерации" [ref=e52] [cursor=pointer]
+    - generic [ref=e55]:
+      - separator [ref=e56]
+      - generic [ref=e57]: Управление
+      - list [ref=e58]:
+        - button "Журнал событий" [ref=e59] [cursor=pointer]
+        - button "Мониторинг" [ref=e62] [cursor=pointer]
+        - button "Безопасность" [ref=e65] [cursor=pointer]
+        - button "Интеграции" [ref=e68] [cursor=pointer]
+    - generic [ref=e71]:
+      - separator [ref=e72]
+      - generic [ref=e73]: Счета и платные функции
+      - list [ref=e74]:
+        - button "Тарифы" [ref=e75] [cursor=pointer]
+        - button "Брендирование" [ref=e78] [cursor=pointer]
+        - button "Платные мероприятия" [ref=e81] [cursor=pointer]
+        - button "Сертификат" [ref=e84] [cursor=pointer]
+    - generic [ref=e87]:
+      - separator [ref=e88]
+      - generic [ref=e89]: Администрирование
+      - list [ref=e90]:
+        - button "Аналитика" [ref=e91] [cursor=pointer]
+        - button "Устройства" [ref=e94] [cursor=pointer]
+        - button "API и вебхуки" [ref=e97] [cursor=pointer]
+        - button "SSO" [ref=e100] [cursor=pointer]
+        - button "SIEM" [ref=e103] [cursor=pointer]
+        - button "DLP" [ref=e106] [cursor=pointer]
+  - main [ref=e109]:
+    - generic [ref=e111]:
+      - heading "Настройки SSO" [level=1] [ref=e112]
+      - tablist "Настройки SSO" [ref=e116]:
+        - tab "Идентификация" [ref=e117] [cursor=pointer]
+        - tab "Синхронизация сотрудников" [active] [selected] [ref=e118] [cursor=pointer]
+      - tabpanel "Синхронизация сотрудников" [ref=e207]:
+        - generic [ref=e208]:
+          - region "LDAP-коннекторы" [ref=e209]:
+            - generic [ref=e210]:
+              - generic [ref=e211]:
+                - heading "LDAP-коннекторы" [level=2] [ref=e212]
+                - paragraph [ref=e213]: Синхронизация учётных записей из LDAP вашей компании и раздела «Сотрудники» МТС Линк
+              - button "Добавить" [ref=e214] [cursor=pointer]
+            - alert [ref=e218]:
+              - generic [ref=e222]: "Демонстрация: подключения к LDAP не выполняются. Применение правил изменяет только состав выбранной группы в Cloud-прототипе."
+            - generic [ref=e223]:
+              - generic [ref=e224]:
+                - generic [ref=e225]:
+                  - heading "Корпоративный каталог" [level=3] [ref=e226]
+                  - 'button "Действия коннектора: Корпоративный каталог" [ref=e227] [cursor=pointer]'
+                - generic [ref=e230]:
+                  - generic [ref=e231]: Синхронизировано
+                  - generic [ref=e233]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                  - paragraph [ref=e234]: "Последняя успешная синхронизация: 29.11.2026, 21:35"
+                  - paragraph [ref=e235]: Токен активен до 29.11.2027, 22:35 · демо
+                  - paragraph [ref=e239]: "Групп синхронизации: 3"
+              - generic [ref=e240]:
+                - generic [ref=e241]:
+                  - heading "Каталог филиала" [level=3] [ref=e242]
+                  - 'button "Действия коннектора: Каталог филиала" [ref=e243] [cursor=pointer]'
+                - generic [ref=e246]:
+                  - generic [ref=e247]: Проблема с синхронизацией
+                  - generic [ref=e249]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                  - paragraph [ref=e250]: "Последняя успешная синхронизация: ещё не выполнялась"
+                  - paragraph [ref=e251]: Токен активен до 29.11.2027, 22:35 · демо
+                  - paragraph [ref=e255]: "Групп синхронизации: 3"
+              - generic [ref=e256]:
+                - generic [ref=e257]:
+                  - heading "Новый каталог" [level=3] [ref=e258]
+                  - 'button "Действия коннектора: Новый каталог" [ref=e259] [cursor=pointer]'
+                - generic [ref=e262]:
+                  - generic [ref=e263]: Не синхронизировано
+                  - generic [ref=e265]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                  - paragraph [ref=e266]: "Последняя успешная синхронизация: ещё не выполнялась"
+                  - paragraph [ref=e267]: Токен активен до 29.11.2027, 22:35 · демо
+                  - paragraph [ref=e271]: "Групп синхронизации: 0"
+                  - button "Добавить группы синхронизации" [ref=e272] [cursor=pointer]
+              - generic [ref=e276]:
+                - generic [ref=e277]:
+                  - heading "Архивный каталог" [level=3] [ref=e278]
+                  - 'button "Действия коннектора: Архивный каталог" [ref=e279] [cursor=pointer]'
+                - generic [ref=e282]:
+                  - generic [ref=e283]: Отключен
+                  - generic [ref=e285]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                  - paragraph [ref=e286]: "Последняя успешная синхронизация: ещё не выполнялась"
+                  - paragraph [ref=e287]: Токен активен до 29.11.2027, 22:35 · демо
+                  - paragraph [ref=e291]: "Групп синхронизации: 0"
+                  - button "Добавить группы синхронизации" [ref=e292] [cursor=pointer]
+          - region "Правила" [ref=e296]:
+            - generic [ref=e297]:
+              - heading "Правила" [level=2] [ref=e298]
+              - button "Добавить" [ref=e299] [cursor=pointer]
+            - table "Правила синхронизации" [ref=e304]:
+              - rowgroup [ref=e305]:
+                - row [ref=e306]:
+                  - columnheader "Правило" [ref=e307]
+                  - columnheader "Состояние" [ref=e308]
+                  - columnheader "Обновлено" [ref=e309]
+                  - columnheader "Действия" [ref=e310]
+              - rowgroup [ref=e311]:
+                - row [ref=e312]:
+                  - 'cell "Каталог: сотрудники офиса Корпоративный каталог → Группа «Офис»" [ref=e313]':
+                    - paragraph [ref=e314]: "Каталог: сотрудники офиса"
+                    - generic [ref=e315]: Корпоративный каталог → Группа «Офис»
+                  - cell "Активно" [ref=e316]
+                  - cell "29.11.2026, 22:35" [ref=e319]
+                  - cell [ref=e320]:
+                    - 'button "Действия правила: Каталог: сотрудники офиса" [ref=e321] [cursor=pointer]'
+                - row [ref=e324]:
+                  - cell "Продажи Санкт-Петербург Корпоративный каталог → Группа «Образование»" [ref=e325]:
+                    - paragraph [ref=e326]: Продажи Санкт-Петербург
+                    - generic [ref=e327]: Корпоративный каталог → Группа «Образование»
+                  - cell "Готово к применению" [ref=e328]
+                  - cell "29.11.2026, 21:35" [ref=e331]
+                  - cell [ref=e332]:
+                    - 'button "Действия правила: Продажи Санкт-Петербург" [ref=e333] [cursor=pointer]'
+                - row [ref=e336]:
+                  - cell "Проверка данных филиала Каталог филиала → Группа «Образование»" [ref=e337]:
+                    - paragraph [ref=e338]: Проверка данных филиала
+                    - generic [ref=e339]: Каталог филиала → Группа «Образование»
+                  - cell "Ошибка синхронизации" [ref=e340]
+                  - cell "29.11.2026, 20:35" [ref=e343]
+                  - cell [ref=e344]:
+                    - 'button "Действия правила: Проверка данных филиала" [ref=e345] [cursor=pointer]'
+                - row [ref=e348]:
+                  - cell "Новое назначение Корпоративный каталог → Группа «Образование»" [ref=e349]:
+                    - paragraph [ref=e350]: Новое назначение
+                    - generic [ref=e351]: Корпоративный каталог → Группа «Образование»
+                  - cell "Черновик" [ref=e352]
+                  - cell "29.11.2026, 19:35" [ref=e355]
+                  - cell [ref=e356]:
+                    - 'button "Действия правила: Новое назначение" [ref=e357] [cursor=pointer]'
+                - row [ref=e360]:
+                  - cell "Архивное назначение Архивный каталог → Группа «Образование»" [ref=e361]:
+                    - paragraph [ref=e362]: Архивное назначение
+                    - generic [ref=e363]: Архивный каталог → Группа «Образование»
+                  - cell "Источник синхронизации отключен" [ref=e364]
+                  - cell "29.11.2026, 18:35" [ref=e367]
+                  - cell [ref=e368]:
+                    - 'button "Действия правила: Архивное назначение" [ref=e369] [cursor=pointer]'

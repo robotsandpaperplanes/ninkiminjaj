@@ -46,3 +46,11 @@ Modern scopes exclude `userapi_organization` and `userapi_link_chats`; legacy ex
 Owner permission cannot be revoked. Revoking another administrator's API permission leaves issued keys running. Key/permission mutations append audit events; deleting a key preserves history. Integration is the API action author; the issuing administrator is responsible where known. Cabinet changes have a human administrator actor. Unknown legacy issuers remain unknown.
 
 Required response direction: standard HTTP statuses, JSON 401 for missing/invalid/expired keys and request ID in error body/response header. The displayed `{ code, message, requestId }` example is illustrative; no HTTP service or 110-method migration exists here. SIEM delivery, retention and exact audit contracts remain open/backend work. Integration name = key comment and integration ID = key record ID are mock assumptions, not approved backend identity contracts.
+
+### Multi-groups configured values
+
+Multi-groups stores ordinary permission/product states in `multiPermissions` and binary setting states in the existing `role.settingStates`. Missing legacy permission/product states retain the existing compatibility mapping: true means allow and false means unset. Explicit deny and unset entries take priority. A historical false without a state cannot distinguish an intended denial from the former unspecified value, so custom records are not destructively normalized.
+
+The Everyone baseline is normalized at load/reset and save to explicit ordinary permission/product values. A former unset baseline uses its legacy boolean, or the existing product-right catalog default. Settings preserve explicit false and use the existing default preferences when absent. Custom settings use their stored preference booleans when present, including false, and otherwise remain unset. Recording access uses the existing unset flag. Invitation type uses a scoped state entry in the same working copy.
+
+Unset controls show the corresponding saved Everyone value without writing it into custom records. This resolves one custom group against Everyone only. Conflicts between multiple custom memberships remain outside the prototype's approved resolution model.

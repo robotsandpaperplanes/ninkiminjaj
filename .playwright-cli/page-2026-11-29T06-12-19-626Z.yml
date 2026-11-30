@@ -1,0 +1,81 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - img "МТС Линк" [ref=e7]
+      - separator [ref=e8]
+      - generic [ref=e9]:
+        - paragraph [ref=e10]: Бизнес
+        - 'button "Режим администрирования: Сервер" [ref=e11] [cursor=pointer]': Сервер
+      - button "Включить светлую тему" [ref=e15] [cursor=pointer]
+      - button "Уведомления" [ref=e18] [cursor=pointer]
+      - generic "Сценарии прототипа" [ref=e22]:
+        - button "Сценарии прототипа" [ref=e23] [cursor=pointer]
+      - button "Профиль и оформление" [ref=e26] [cursor=pointer]
+  - navigation "Разделы админ-панели" [ref=e31]:
+    - generic [ref=e32]:
+      - generic [ref=e33]: Dunder Mifflin Paper Co
+      - list [ref=e34]:
+        - button "Аккаунты" [disabled]
+        - button "Брендирование" [disabled]
+        - button "Безопасность" [disabled]
+        - button "Федерации" [disabled]
+    - generic [ref=e35]:
+      - separator [ref=e36]
+      - generic [ref=e37]: Инфраструктура
+      - list [ref=e38]:
+        - button "SMTP" [disabled]
+        - button "Серверы и сеть" [ref=e39] [cursor=pointer]
+        - button "Сертификаты" [ref=e44] [cursor=pointer]
+        - button "Лицензия" [ref=e49] [cursor=pointer]
+    - generic [ref=e54]:
+      - separator [ref=e55]
+      - generic [ref=e56]: Эксплуатация
+      - list [ref=e57]:
+        - button "Управление решением" [ref=e58] [cursor=pointer]
+        - button "Логи и диагностика" [ref=e63] [cursor=pointer]
+    - generic [ref=e68]:
+      - separator [ref=e69]
+      - generic [ref=e70]: Продукты
+      - list [ref=e71]:
+        - button "Встречи" [ref=e73] [cursor=pointer]
+        - generic [ref=e79]:
+          - button "Чаты" [expanded] [ref=e80] [cursor=pointer]
+          - list "Чаты" [ref=e89]:
+            - button "Управление функциональностью" [ref=e90] [cursor=pointer]
+        - button "Доски" [ref=e94] [cursor=pointer]
+        - button "Почта" [ref=e101] [cursor=pointer]
+        - button "Календарь" [ref=e108] [cursor=pointer]
+        - button "Диск" [ref=e115] [cursor=pointer]
+        - button "Документы" [ref=e122] [cursor=pointer]
+  - main [ref=e128]:
+    - generic [ref=e130]:
+      - generic [ref=e132]:
+        - heading "Управление функциональностью" [level=1] [ref=e133]
+        - paragraph [ref=e134]: Чаты · поддерживаемые функции и история изменений
+      - alert [ref=e135]:
+        - generic [ref=e139]: Утверждённый каталог функций и областей применения не предоставлен. Для проверки интерфейса выберите демонстрационный каталог в меню сценариев. Демофункции не являются возможностями промышленной версии.
+      - generic [ref=e140]:
+        - generic [ref=e141]:
+          - heading "Текущая функциональность" [level=6] [ref=e142]
+          - button "Изменить функциональность" [disabled]
+        - alert [ref=e143]:
+          - generic [ref=e147]: Нет подтверждённых данных о поддерживаемых функциях. Изменение недоступно до получения конфигурации.
+      - generic [ref=e148]:
+        - heading "История изменений функциональности Чаты" [level=6] [ref=e149]
+        - table "История функциональности Чаты" [ref=e151]:
+          - rowgroup [ref=e152]:
+            - row [ref=e153]:
+              - columnheader "Дата и время (МСК)" [ref=e154]
+              - columnheader "Функция" [ref=e155]
+              - columnheader "Действие / результат" [ref=e156]
+              - columnheader "Область" [ref=e157]
+              - columnheader "Пользователь" [ref=e158]
+              - columnheader "Инициатор" [ref=e159]
+              - columnheader "Операция" [ref=e160]
+              - columnheader "Запись" [ref=e161]
+          - rowgroup [ref=e162]:
+            - row [ref=e163]:
+              - cell "Изменений пока нет." [ref=e164]
+      - generic [ref=e165]:
+        - paragraph [ref=e166]: Демонстрация · Все проверки и изменения имитируются
+        - button "Сбросить демоданные" [ref=e167] [cursor=pointer]

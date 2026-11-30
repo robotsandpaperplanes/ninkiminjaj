@@ -23,3 +23,12 @@ Interactive prototype for an enterprise collaboration platform's administration 
 
 ## Completion
 Report files changed, relevant verification actually run, and outstanding issues concisely.
+
+## Language requirements
+
+- **All communication with the user must be in English.**
+- All explanations, implementation summaries, progress updates, and final reports must be in English.
+- All code comments and technical documentation must be in English.
+- **Only user-facing UI text must be in Russian**, including labels, buttons, dialogs, tooltips, validation messages, and notifications.
+- Preserve existing Russian UI terminology.
+- Do not switch the conversation language based on the language used in the interface or specification.

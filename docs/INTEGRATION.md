@@ -1,5 +1,9 @@
 # Cloud and On-Prem integration
 
+## Remaining screens and shared Branding
+
+The existing Cloud sidebar now connects Branding, course certificates, analytics counters, paid-event statistics, integrations, SIP devices, SIEM and DLP to explicit Cloud routes. The existing On-Prem Branding entry opens the same reusable `src/shared/branding/BrandingPage.tsx` UI with a separate storage key and configuration. New feature working copies stay mounted across navigation; resets are feature-scoped. The current theme, Cloud Security placeholder and existing On-Prem product navigation are preserved. See [the complete screenshot inventory, implementation boundaries, file list and verification](requirements/remaining-screens/IMPLEMENTATION.md). All operations are frontend/browser mocks; no delivery, enforcement, payment or installation backend is connected.
+
 The approved integration uses one React 19/MUI 7 application, the existing Cloud theme and shell, and Russian interface copy. Real data, backend integration and editing/authorization policies remain deferred. No production permissions are inferred from Cloud roles.
 
 The primary Cloud Employees seed now contains 200 records. Its version-3 working-copy migration preserves the original 74 users and existing edits/deletions while adding 126 fixed users. See [EMPLOYEES_DECISIONS.md](EMPLOYEES_DECISIONS.md) for counts and data boundaries. On-Prem fixtures and the independent Cloud group/role/API datasets remain separate.
@@ -9,7 +13,7 @@ The primary Cloud Employees seed now contains 200 records. Its version-3 working
 `src/App.tsx` remains the shared shell and Cloud state owner. Keeping it in place limits changes to existing Cloud components. `src/app/` adds the mode menu and a small History API adapter; no routing dependency is added.
 
 - Cloud: `/cloud/federations`, `/cloud/organization`, `/cloud/employees`, `/cloud/groups`, `/cloud/multi-groups`, `/cloud/roles`, `/cloud/api`; group/role detail routes append an encoded entity ID.
-- On-Prem: `/on-prem/certificates`, `/on-prem/license`, `/on-prem/network`; network tabs use `?tab=fqdn` or `?tab=history` (IP is the default).
+- On-Prem: `/on-prem/certificates`, `/on-prem/license`, `/on-prem/network`, `/on-prem/solution`; network tabs use `?tab=fqdn` or `?tab=history` (IP is the default).
 - `/`, `/cloud`, `/#employees` and `/#api` resolve to explicit Cloud routes. `/on-prem` opens Certificates. Unknown initial paths fall back to the remembered Cloud section. Missing entity IDs show a notice and a list action.
 - The header selector shows `Облако` / `Сервер`. Each mode remembers its own last destination. Explicit routes take precedence over preferences.
 - The existing nine-dot menu remains the scenario control. On-Prem sections render their scenarios into the shared header slot.
@@ -27,10 +31,13 @@ On-Prem feature components remain mounted across section and mode changes. Their
 - `mts-link-on-prem-certificates-v1`
 - `mts-link-on-prem-license-v1`
 - `mts-link-on-prem-network-v1`
+- `mts-link-on-prem-solution-v1`
 
 Navigation preferences use `mts-link-admin-last-cloud` and `mts-link-admin-last-on-prem`. The existing theme preference is shared. Reset is scoped to the current feature; it does not clear other modes or features.
 
 Simulated operations persist their start time and outcome inputs and can finish after refresh. Manual files require reselection after reload; file contents are never read or stored. Demo files are synthetic filename placeholders. Storage failures retain in-memory use.
+
+Solution Management uses a separate synthetic inventory and operation model. Its scenario menu covers all-in-one, distributed and reduced installations, dedicated infrastructure nodes, shared dependencies, partial or failed execution, unavailable VMs, restart and recovery. The preflight blocks separate stops that would interrupt running dependents; whole-solution shutdown follows the dependency order. Per-service and per-node results, readiness checks and history are stored in the browser. Snapshot readiness is a simulated result only and requires every modeled managed component and consistency check to succeed. No infrastructure, hypervisor, backup, VM power, or backend operation API is connected. Production capability discovery, dependency policy, ordered execution, consistency evidence, service readiness probes, operation reconnection and administrator identity require approved contracts under ARC-A-2383 P-1–P-3/P-5.
 
 ## Feature boundaries
 
@@ -59,3 +66,28 @@ The migration package remains an immutable reference under `migration/on-prem/`;
 - All 17 original migration-package checksum entries pass.
 
 Full cross-browser/accessibility certification and exhaustive Cloud interactive coverage remain outside the checks performed. Existing placeholder sections remain placeholders. Real-data integration, authorization, and editing policies are explicitly deferred.
+
+## Chats feature management
+
+`/on-prem/chats-settings` now owns Chats > Feature Management. It reuses the Meetings MUI workflow through shared On-Prem components and keeps a separate synthetic catalog, state, history and reset under `mts-link-on-prem-chats-features-v1`. The default scenario blocks edits until the demonstration catalog is selected. No production Chats feature inventory, licensing or precedence policy is inferred from HTML examples. See [Chats implementation and BR/AC mapping](requirements/ARC-A-2383/CHATS_IMPLEMENTATION.md) for mock semantics, verification and backend dependencies.
+
+## Existing administration pages
+
+Accounts (`/on-prem/accounts`), Security (`/on-prem/security`), Servers (`/on-prem/servers`) and SMTP (`/on-prem/smtp`) now use the shared MUI shell. Existing sidebar entries receive these destinations; “Серверы и сеть” opens the registry with an action to the unchanged Network Settings route. Accounts references the central immutable employee seed without a separate persisted identity list. Security, server registry and SMTP configuration use separate scoped storage/reset keys. SMTP password text is never persisted. Account creation rules and additional server actions/catalog values remain unestablished. See [implementation boundaries and verification](requirements/on-prem-administration/IMPLEMENTATION.md).
+
+## Cloud SSO identification
+
+The existing SSO sidebar placeholder now opens `/cloud/sso` without changing sidebar structure. Identification contains provider metadata/editing, simulated verification, domain management, independent SSO switches and none/all/selected meeting policy. The employee picker reads the current Cloud employee working copy. Synchronization now includes LDAP connector and rule workflows; see the synchronization reference below. SSO state and the selected local tab persist independently under `mts-link-admin-sso-v1`; the existing reset action affects only SSO. Mode-aware portals preserve Cloud/On-Prem isolation. Provider and domain verification are explicitly mock-only; no real credentials, DNS or identity-provider APIs are used. See [scope, behavior and backend dependencies](requirements/cloud-sso/IMPLEMENTATION.md).
+
+
+## Cloud SSO employee synchronization
+
+The existing synchronization tab now owns connector configuration/actions, structured AD/LDAP rule conditions, read-only previews, confirmed background application and immutable historical results. State is stored separately under `mts-link-admin-sso-sync-v1`. The Cloud shell advances persisted operations across section/mode changes and reload. Explicit identity mappings reuse the Employee working copy; confirmed changes update only ordinary Groups (multi) memberships. A membership-only reconciliation in the existing group detail preserves open settings drafts and avoids legacy/canonical duplicate additions. Roles, current-groups comparison, sidebar and routes are unchanged. Channel/Group Chat targets are represented but unavailable because their directories are absent. See [evaluation semantics, limitations, dependencies and verification](requirements/cloud-sso/SYNCHRONIZATION.md).
+
+## Cloud event monitoring
+
+The existing Monitoring sidebar entry now opens `/cloud/monitoring` and event details at `/cloud/monitoring/:eventId`. A single mode-aware MUI diagnostics dialog supports individual connection sessions, all four metric tabs, missing telemetry and fullscreen behavior at exactly 1024px and below. Tables retain compact density and internal horizontal scrolling. Read-only monitoring fixtures reference the current Cloud employee working copy; diagnostic data are static synthetic snapshots with no live backend or simulated update timer. Sidebar definitions and On-Prem source are unchanged. See [reference coverage, data model, interaction behavior, telemetry boundaries and verification](requirements/cloud-monitoring/IMPLEMENTATION.md).
+
+## Cloud employee deletion policy
+
+SSO Synchronization now shows the shared Cloud employee deletion policy above its LDAP connectors. A configuration-only dialog supports enabled/disabled, immediately/1/7/30/60-day retention and pause/delete-anyway transfer handling, as approved in the user follow-up. `App.tsx` owns one policy context and storage key (`mts-link-cloud-employee-lifecycle-v1`); Employees reset restores it, while SSO reset and On-Prem remain isolated. No employee deletion or pending-deletion queue is executed. See [policy scope, state relationship and verification](requirements/cloud-sso/EMPLOYEE_DELETION_POLICY.md).

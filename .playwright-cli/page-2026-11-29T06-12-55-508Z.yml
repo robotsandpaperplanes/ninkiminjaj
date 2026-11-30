@@ -1,0 +1,105 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - separator [ref=e8]
+        - generic [ref=e9]:
+          - paragraph [ref=e10]: Бизнес
+          - button [ref=e172] [cursor=pointer]: Сервер
+        - button [ref=e173] [cursor=pointer]
+        - button [ref=e174] [cursor=pointer]
+        - button [expanded] [ref=e176] [cursor=pointer]
+        - button [ref=e177] [cursor=pointer]
+    - navigation [ref=e178]:
+      - generic [ref=e32]:
+        - generic [ref=e33]: Dunder Mifflin Paper Co
+        - list [ref=e34]:
+          - button [disabled]:
+            - generic: Аккаунты
+          - button [disabled]:
+            - generic: Брендирование
+          - button [disabled]:
+            - generic: Безопасность
+          - button [disabled]:
+            - generic: Федерации
+      - generic [ref=e35]:
+        - separator [ref=e36]
+        - generic [ref=e37]: Инфраструктура
+        - list [ref=e38]:
+          - button [disabled]:
+            - generic: SMTP
+          - button [ref=e179] [cursor=pointer]:
+            - generic [ref=e42]: Серверы и сеть
+          - button [ref=e180] [cursor=pointer]:
+            - generic [ref=e47]: Сертификаты
+          - button [ref=e181] [cursor=pointer]:
+            - generic [ref=e52]: Лицензия
+      - generic [ref=e54]:
+        - separator [ref=e55]
+        - generic [ref=e56]: Эксплуатация
+        - list [ref=e57]:
+          - button [ref=e182] [cursor=pointer]:
+            - generic [ref=e61]: Управление решением
+          - button [ref=e183] [cursor=pointer]:
+            - generic [ref=e66]: Логи и диагностика
+      - generic [ref=e68]:
+        - separator [ref=e69]
+        - generic [ref=e70]: Продукты
+        - list [ref=e71]:
+          - button [ref=e184] [cursor=pointer]:
+            - generic [ref=e76]: Встречи
+          - generic [ref=e79]:
+            - button [expanded] [ref=e185] [cursor=pointer]:
+              - generic [ref=e83]: Чаты
+            - list [ref=e186]:
+              - button [ref=e187] [cursor=pointer]:
+                - generic [ref=e91]: Управление функциональностью
+          - button [ref=e188] [cursor=pointer]:
+            - generic [ref=e97]: Доски
+          - button [ref=e189] [cursor=pointer]:
+            - generic [ref=e104]: Почта
+          - button [ref=e190] [cursor=pointer]:
+            - generic [ref=e111]: Календарь
+          - button [ref=e191] [cursor=pointer]:
+            - generic [ref=e118]: Диск
+          - button [ref=e192] [cursor=pointer]:
+            - generic [ref=e125]: Документы
+    - main [ref=e128]:
+      - generic [ref=e130]:
+        - generic [ref=e132]:
+          - heading [level=1] [ref=e193]: Управление функциональностью
+          - paragraph [ref=e134]: Чаты · поддерживаемые функции и история изменений
+        - alert [ref=e135]:
+          - generic [ref=e139]: Утверждённый каталог функций и областей применения не предоставлен. Для проверки интерфейса выберите демонстрационный каталог в меню сценариев. Демофункции не являются возможностями промышленной версии.
+        - generic [ref=e140]:
+          - generic [ref=e141]:
+            - heading [level=6] [ref=e194]: Текущая функциональность
+            - button [disabled]: Изменить функциональность
+          - alert [ref=e143]:
+            - generic [ref=e147]: Нет подтверждённых данных о поддерживаемых функциях. Изменение недоступно до получения конфигурации.
+        - generic [ref=e148]:
+          - heading [level=6] [ref=e195]: История изменений функциональности Чаты
+          - table [ref=e196]:
+            - rowgroup [ref=e152]:
+              - row [ref=e197]:
+                - columnheader [ref=e198]: Дата и время (МСК)
+                - columnheader [ref=e199]: Функция
+                - columnheader [ref=e200]: Действие / результат
+                - columnheader [ref=e201]: Область
+                - columnheader [ref=e202]: Пользователь
+                - columnheader [ref=e203]: Инициатор
+                - columnheader [ref=e204]: Операция
+                - columnheader [ref=e205]: Запись
+            - rowgroup [ref=e162]:
+              - row [ref=e206]:
+                - cell [ref=e207]: Изменений пока нет.
+        - generic [ref=e165]:
+          - paragraph [ref=e166]: Демонстрация · Все проверки и изменения имитируются
+          - button [ref=e208] [cursor=pointer]: Сбросить демоданные
+  - menu [ref=e211]:
+    - generic [ref=e212]:
+      - heading "Серверное администрирование" [level=6] [ref=e213]
+      - paragraph [ref=e214]: Сценарии раздела
+    - menuitem "Утверждённый каталог не предоставлен" [active] [ref=e215] [cursor=pointer]
+    - menuitem "Демонстрационный каталог · успех" [ref=e220] [cursor=pointer]
+    - menuitem "Демонстрационный каталог · ошибка применения" [ref=e223] [cursor=pointer]

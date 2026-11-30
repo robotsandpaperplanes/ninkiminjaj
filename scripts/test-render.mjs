@@ -17,9 +17,75 @@ try {
     const source = await readFile(join(root, 'src', name), 'utf8');
     const compiled = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
     await mkdir(dirname(join(temporary, name)), { recursive: true });
-    await writeFile(join(temporary, name.replace(/\.tsx?$/, '.mjs')), compiled.replace(/from '(\.{1,2}\/[^']+)'/g, "from '$1.mjs'"));
+    await writeFile(join(temporary, name.replace(/\.tsx?$/, '.mjs')), compiled.replace(/from '(\.{1,2}\/[^']+)\.ts'/g, "from '$1'").replace(/from '(\.{1,2}\/[^']+)'/g, "from '$1.mjs'"));
   }
   const { default: App } = await import(pathToFileURL(join(temporary, 'App.mjs')).href);
+  const { displayedEmployeeRoles, indexEmployeeRoles } = await import(pathToFileURL(join(temporary, 'employee-table-roles.mjs')).href);
+  const membershipIndex = indexEmployeeRoles([
+    { id: 'role-b', name: 'Вторая роль', details: { members: [{ id: 'yorke' }, { id: 'employee-001' }] } },
+    { id: 'role-a', name: 'Первая роль', details: { members: [{ id: 'employee-001' }] } },
+    { id: 'legacy', name: 'Несопоставленная роль', details: { members: [{ id: 'unmapped' }] } },
+    { id: 'baseline', name: '@everyone', systemGroup: 'everyone', details: { members: [{ id: 'employee-001' }] } },
+    { id: 'role-everyone', name: '@everyone', details: { members: [{ id: 'employee-001' }] } },
+  ]);
+  const employee = { id: 'employee-001', role: 'employee', status: 'active' };
+  assert.deepEqual(displayedEmployeeRoles(employee, membershipIndex), [
+    ['@everyone', '@everyone'], ['role-b', 'Вторая роль'], ['role-a', 'Первая роль'],
+  ]);
+  assert.deepEqual(displayedEmployeeRoles({ id: 'employee-200', role: 'guest', status: 'active' }, membershipIndex), []);
+  assert.deepEqual(displayedEmployeeRoles({ ...employee, status: 'requested' }, membershipIndex), []);
+  console.log('PASS Employees role display uses saved membership order and respects the baseline boundary');
+  const { makeTheme } = await import(pathToFileURL(join(temporary, 'theme.mjs')).href);
+  const { colorEntries, colorVariables } = await import(pathToFileURL(join(temporary, 'design-system/catalog.mjs')).href);
+  const { default: DesignSystemPage } = await import(pathToFileURL(join(temporary, 'design-system/pages/DesignSystemPage.mjs')).href);
+  for (const dark of [false, true]) {
+    const theme = makeTheme(dark);
+    assert.equal(theme.components.MuiTableCell.styleOverrides.head.lineHeight, '1.5rem');
+    const tokens = colorEntries(theme);
+    assert.equal(new Set(tokens.map(token => token.name)).size, tokens.length);
+    assert(tokens.some(token => token.name === 'action.disabled' && token.value === theme.palette.action.disabled));
+    const html = renderToStaticMarkup(React.createElement(DesignSystemPage, { dark, onBack() {} }));
+    for (const token of tokens) {
+      assert(html.includes(`data-color-token="${token.name}"`));
+      assert(html.includes(`>${token.value}<`));
+      assert.equal(colorVariables(theme)[token.cssVariable], token.value);
+      assert(html.includes(`Скопировать значение ${token.name}`));
+    }
+    assert(!html.includes('ds-application-label'));
+    assert(!html.includes('data-application'));
+    assert(html.includes(`data-color-mode="${dark ? 'dark' : 'light'}"`));
+  }
+  console.log('PASS shared design-system catalogs in light and dark modes without application branches');
+  globalThis.location = { pathname: '/design-system', hash: '', search: '' };
+  const productionHtml = renderToStaticMarkup(React.createElement(App));
+  assert(!productionHtml.includes('data-design-system'));
+  console.log('PASS design-system route unavailable outside development');
+
+  for (const path of ['/cloud/monitoring', '/cloud/monitoring/245690378', '/cloud/monitoring/missing']) {
+    globalThis.location = { pathname: path, hash: '', search: '' };
+    const html = renderToStaticMarkup(React.createElement(App));
+    assert(html.includes(path.endsWith('/missing') ? 'Мероприятие не найдено' : path.endsWith('/245690378') ? 'Участники мероприятия' : 'ID или название мероприятия'));
+    assert(!html.includes('Запись не найдена. Возможно'));
+  }
+  console.log('PASS Cloud monitoring list, selected event and missing-event routed renders');
+
+  const { readWorkingCopy, writeWorkingCopy } = await import(pathToFileURL(join(temporary, 'shared/admin-ui.mjs')).href);
+  const { brandingKey, brandingSeed, isBrandingState } = await import(pathToFileURL(join(temporary, 'shared/branding/model.mjs')).href);
+  const brandingCopies = new Map();
+  globalThis.localStorage = { getItem: key => brandingCopies.get(key) ?? null, setItem: (key, value) => brandingCopies.set(key, value) };
+  const cloudBranding = brandingSeed();
+  cloudBranding.templates[0].name = 'Облачный пример';
+  writeWorkingCopy(brandingKey('cloud'), cloudBranding);
+  writeWorkingCopy(brandingKey('on-prem'), brandingSeed());
+  assert.equal(readWorkingCopy(brandingKey('cloud'), brandingSeed, isBrandingState).templates[0].name, 'Облачный пример');
+  assert.equal(readWorkingCopy(brandingKey('on-prem'), brandingSeed, isBrandingState).templates[0].name, 'Демоорганизация');
+  brandingCopies.set(brandingKey('cloud'), '{invalid');
+  assert.deepEqual(readWorkingCopy(brandingKey('cloud'), brandingSeed, isBrandingState), brandingSeed());
+  globalThis.localStorage = { getItem() { throw new Error('Unavailable'); }, setItem() { throw new Error('Unavailable'); } };
+  assert.deepEqual(readWorkingCopy(brandingKey('cloud'), brandingSeed, isBrandingState), brandingSeed());
+  assert.equal(writeWorkingCopy(brandingKey('cloud'), cloudBranding), false);
+  console.log('PASS Branding isolated persistence, scoped reset, malformed and unavailable storage');
+
   const { ORGANIZATION_STORAGE, createOrganizationState, loadOrganizationState, organizationInvitationUrl, rotateOrganizationInvitation } = await import(pathToFileURL(join(temporary, 'organization-model.mjs')).href);
   const original = createOrganizationState();
   const workingCopy = createOrganizationState();
@@ -51,7 +117,10 @@ try {
       assert.equal((html.match(/aria-label="Выбрать: /g) || []).length, 12);
       assert(html.includes('aria-label="Страницы сотрудников"'));
       assert(!html.includes('Виктория Соколова'));
-      for (const name of ['Эдуард Обрин', 'Фома Йоркин', 'e.obrien@dundermifflinpaper.com', 'Запросы на вступление · 4', 'Приглашения · 4']) assert(html.includes(name));
+      for (const name of ['Эдуард Обрин', 'Фома Йоркин', 'e.obrien@dundermifflinpaper.com', 'Запросы на вступление · 4', 'Приглашения · 4',
+        'Сотрудник', 'Дополнительно', '@everyone', '>Владелец<', '>Админ<', 'Скрытые роли:']) assert(html.includes(name));
+      assert(html.indexOf('Открыть профиль: Эдуард Обрин') < html.indexOf('Открыть профиль: Фома Йоркин'));
+      assert(!html.includes('>Администраторы<'));
     }
     if (section === 'api') {
       assert(html.includes('aria-label="Ключи API"'));
@@ -85,6 +154,37 @@ try {
   assert.equal(mockRights.filter(right => right.key.startsWith('meetings.')).length, 9);
   assert.equal(new Set(mockRights.map(right => right.key)).size, 23);
   globalThis.localStorage = { getItem: () => null };
+  const { ensureSystemGroups, permissionState: multiPermissionState } = await import(pathToFileURL(join(temporary, 'multi-model.mjs')).href);
+  const { getDetails } = await import(pathToFileURL(join(temporary, 'group-model.mjs')).href);
+  const seeded = ensureSystemGroups([]);
+  const baseline = seeded.find(group => group.systemGroup === 'everyone');
+  baseline.details.multiPermissions.createCourses = 'unset';
+  baseline.details.role.preferences.camera = false;
+  baseline.details.role.settingStates.camera = 'deny';
+  const normalized = ensureSystemGroups(seeded).find(group => group.systemGroup === 'everyone');
+  assert.equal(normalized.details.multiPermissions.createCourses, 'deny');
+  assert.equal(normalized.details.role.settingStates.camera, 'deny');
+  assert(!Object.values(normalized.details.multiPermissions).includes('unset'));
+  assert.equal(multiPermissionState(undefined, 'createCourses', false), 'unset');
+  const custom = { id: 'custom', name: 'Custom', manager: '', count: 0 };
+  custom.details = getDetails(custom);
+  custom.details.multiPermissions = { createCourses: 'unset', upload: 'deny' };
+  custom.details.role = { preferences: { camera: false }, settingStates: { microphone: 'unset' } };
+  const before = structuredClone(custom);
+  ensureSystemGroups([custom, normalized]);
+  assert.deepEqual(custom, before);
+  console.log('PASS baseline normalization and custom configured-state preservation');
+  for (const [system, label] of [
+    ['everyone', 'Пользовательская'],
+    ['guest', 'Пользовательская'],
+    ['owner', 'Административная'],
+    ['administrator', 'Административная'],
+  ]) {
+    globalThis.location = { pathname: '/cloud/multi-groups/multi-system-' + system, search: '', hash: '' };
+    const html = renderToStaticMarkup(React.createElement(App));
+    assert.match(html, new RegExp('<div(?=[^>]*role="combobox")(?=[^>]*aria-disabled="true")[^>]*>' + label + '</div>'));
+    console.log(`PASS fixed Multi-Groups type: ${system}`);
+  }
   for (const [tab, labels] of [
     ['permissions', mockRights.map(right => right.label)],
     ['settings', ['Настройки', 'Автоматически начинать запись встреч', 'Тип ссылки-приглашения по умолчанию']],
@@ -97,12 +197,25 @@ try {
     for (const label of labels) assert(html.includes(label), label);
     console.log(`PASS @everyone render: ${tab}`);
   }
-  for (const [path, title] of [['/cloud/federations', 'Федерации'], ['/cloud/organization', 'Организация'], ['/cloud/security', 'Безопасность'], ['/cloud/employees', 'Сотрудники'], ['/cloud/roles', 'Роли'], ['/on-prem/certificates', 'Сертификаты'], ['/on-prem/license', 'Лицензия'], ['/on-prem/network', 'Сетевые настройки']]) {
+  const { default: ChatsFeatures } = await import(pathToFileURL(join(temporary, 'on-prem/ChatsFeatures.mjs')).href);
+  const { applyFeature: applyChat, featureSeed: chatSeed } = await import(pathToFileURL(join(temporary, 'on-prem/chats-model.mjs')).href);
+  const chatState = applyChat({ ...chatSeed(), scenario: 'demo' }, { feature: 'demo-chats-b', scope: 'organization', user: '', enabled: true });
+  globalThis.localStorage = { getItem: key => key === 'mts-link-on-prem-chats-features-v1' ? JSON.stringify(chatState) : null };
+  const chatHtml = renderToStaticMarkup(React.createElement(ChatsFeatures));
+  for (const label of ['Функциональность Чатов', 'История функциональности Чатов', 'demo-chats-a', 'demo-chats-b', 'Актуальная', 'Включение']) assert(chatHtml.includes(label));
+  for (const label of ['demo-meetings-', 'Функциональность Встреч', '>Продукт<']) assert(!chatHtml.includes(label));
+  console.log('PASS Chats demo catalogue, resulting state and isolated history render');
+  for (const [path, title] of [['/cloud/branding', 'Брендирование'], ['/on-prem/branding', 'Брендирование'], ['/cloud/certificate', 'Сертификат'], ['/cloud/analytics', 'Аналитика'], ['/cloud/devices', 'Мои устройства'], ['/cloud/siem', 'Настройки SIEM'], ['/cloud/dlp', 'Настройки DLP'], ['/cloud/integrations', 'Интеграции'], ['/cloud/paid-events', 'Платные мероприятия'], ['/cloud/sso', 'Настройки SSO'], ['/cloud/federations', 'Федерации'], ['/cloud/organization', 'Организация'], ['/cloud/security', 'Безопасность'], ['/cloud/employees', 'Сотрудники'], ['/cloud/roles', 'Роли'], ['/on-prem/accounts', 'Аккаунты'], ['/on-prem/security', 'Безопасность'], ['/on-prem/servers', 'Серверы и сеть'], ['/on-prem/smtp', 'Настройки SMTP'], ['/on-prem/certificates', 'Сертификаты'], ['/on-prem/license', 'Лицензия'], ['/on-prem/network', 'Сетевые настройки'], ['/on-prem/meetings-media', 'ВКС и медиа'], ['/on-prem/meetings-settings', 'Управление функциональностью'], ['/on-prem/chats-settings', 'Управление функциональностью']]) {
     globalThis.localStorage = { getItem: () => null };
     globalThis.location = { pathname: path, hash: '', search: '' };
     const html = renderToStaticMarkup(React.createElement(App));
     assert.match(html, new RegExp(`<h1[^>]*>${title.replace(/[()]/g, '\\$&')}</h1>`));
     assert(html.includes('Режим администрирования: ' + (path.startsWith('/cloud') ? 'Облако' : 'Сервер')));
+    if (path === '/cloud/sso') {
+      for (const label of ['Идентификация', 'Синхронизация сотрудников', 'Протокол и настройки провайдера идентификации', 'Домены', 'Проверить работу', 'Изменить данные', '••••••••••••']) assert(html.includes(label));
+      assert.equal((html.match(/aria-label="Действия: [^"]*?paper\.example"/g) || []).length, 2);
+      assert.match(html, /aria-current="page"[^>]*>.*?SSO/);
+    }
     if (path === '/cloud/security') {
       assert(html.includes('Раздел «Безопасность» пока не представлен.'));
       assert(!html.includes('Разрешённые типы файлов'));
@@ -115,6 +228,25 @@ try {
       assert(!html.includes('Northline Studio'));
     }
     console.log(`PASS routed render: ${path}`);
+  }
+  const { productPages } = await import(pathToFileURL(join(temporary, 'on-prem/product-admin-model.mjs')).href);
+  for (const [section, page] of Object.entries(productPages)) {
+    globalThis.localStorage = { getItem: () => null };
+    globalThis.location = { pathname: '/on-prem/' + section, hash: '', search: '' };
+    const html = renderToStaticMarkup(React.createElement(App));
+    assert(html.includes('aria-label="Функции: ' + page.title + '"'));
+    assert(html.includes('aria-current="page"'));
+    for (const tab of page.tabs) assert(html.includes(tab), section + ': ' + tab);
+    console.log('PASS product administration render: ' + section);
+  }
+  for (const scenario of ['reduced', 'mail-outage']) {
+    globalThis.localStorage = { getItem: key => key === 'mts-link-on-prem-product-installation-v1' ? JSON.stringify({ version: 1, scenario }) : null };
+    globalThis.location = { pathname: '/on-prem/mail-aliases', hash: '', search: '' };
+    const html = renderToStaticMarkup(React.createElement(App));
+    assert(html.includes(scenario === 'reduced' ? 'Продукт не установлен' : 'Продукт установлен, но его администрирование недоступно'));
+    assert.equal(html.includes('id="on-prem-mail-toggle"'), scenario !== 'reduced');
+    assert(html.includes('id="on-prem-drive-toggle"'));
+    console.log('PASS product installation render: ' + scenario);
   }
 } finally {
   delete globalThis.localStorage;

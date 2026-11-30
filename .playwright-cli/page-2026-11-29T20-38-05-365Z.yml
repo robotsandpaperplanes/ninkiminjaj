@@ -1,0 +1,121 @@
+- generic [ref=f14e3]:
+  - banner [ref=f14e4]:
+    - generic [ref=f14e5]:
+      - img "МТС Линк" [ref=f14e7]
+      - separator [ref=f14e8]
+      - generic [ref=f14e9]:
+        - paragraph [ref=f14e10]: Бизнес
+        - 'button "Режим администрирования: Облако" [ref=f14e11] [cursor=pointer]': Облако
+      - button "Тарифы" [ref=f14e15] [cursor=pointer]
+      - button "Включить светлую тему" [ref=f14e16] [cursor=pointer]
+      - button "Поиск групп" [ref=f14e19] [cursor=pointer]
+      - button "Уведомления" [ref=f14e22] [cursor=pointer]
+      - generic "Сценарии прототипа" [ref=f14e25]:
+        - button "Сценарии прототипа" [ref=f14e26] [cursor=pointer]
+      - button "Профиль и оформление" [ref=f14e29] [cursor=pointer]
+  - navigation "Разделы админ-панели" [ref=f14e34]:
+    - generic [ref=f14e35]:
+      - generic [ref=f14e36]: Dunder Mifflin Paper Co
+      - list [ref=f14e37]:
+        - button "Организация" [ref=f14e38] [cursor=pointer]
+        - button "Сотрудники" [ref=f14e41] [cursor=pointer]
+        - button "Группы (сейчас)" [ref=f14e46] [cursor=pointer]
+        - button "Группы (мульти)" [ref=f14e49] [cursor=pointer]
+        - button "Роли" [ref=f14e52] [cursor=pointer]
+        - button "Федерации" [ref=f14e55] [cursor=pointer]
+    - generic [ref=f14e58]:
+      - separator [ref=f14e59]
+      - generic [ref=f14e60]: Управление
+      - list [ref=f14e61]:
+        - button "Журнал событий" [ref=f14e62] [cursor=pointer]
+        - button "Мониторинг" [ref=f14e65] [cursor=pointer]
+        - button "Безопасность" [ref=f14e68] [cursor=pointer]
+        - button "Интеграции" [ref=f14e71] [cursor=pointer]
+    - generic [ref=f14e74]:
+      - separator [ref=f14e75]
+      - generic [ref=f14e76]: Счета и платные функции
+      - list [ref=f14e77]:
+        - button "Тарифы" [ref=f14e78] [cursor=pointer]
+        - button "Брендирование" [ref=f14e81] [cursor=pointer]
+        - button "Платные мероприятия" [ref=f14e84] [cursor=pointer]
+        - button "Сертификат" [ref=f14e87] [cursor=pointer]
+    - generic [ref=f14e90]:
+      - separator [ref=f14e91]
+      - generic [ref=f14e92]: Администрирование
+      - list [ref=f14e93]:
+        - button "Аналитика" [ref=f14e94] [cursor=pointer]
+        - button "Устройства" [ref=f14e97] [cursor=pointer]
+        - button "API и вебхуки" [ref=f14e100] [cursor=pointer]
+        - button "SSO" [ref=f14e103] [cursor=pointer]
+        - button "SIEM" [ref=f14e106] [cursor=pointer]
+        - button "DLP" [ref=f14e109] [cursor=pointer]
+  - main [ref=f14e112]:
+    - generic [ref=f14e114]:
+      - generic [ref=f14e115]:
+        - button "К списку групп" [ref=f14e116] [cursor=pointer]
+        - heading "Продажи & Маркетинг" [level=1] [ref=f14e119]
+      - tablist "Разделы группы" [ref=f14e123]:
+        - tab "Основное" [selected] [ref=f14e124] [cursor=pointer]
+        - tab "Сотрудники · 32" [ref=f14e125] [cursor=pointer]
+        - tab "Доступ к продуктам" [ref=f14e126] [cursor=pointer]
+        - tab "Права" [ref=f14e127] [cursor=pointer]
+        - tab "Настройки" [ref=f14e128] [cursor=pointer]
+      - tabpanel "Основное" [ref=f14e130]:
+        - generic [ref=f14e131]:
+          - generic [ref=f14e132]:
+            - heading "О группе" [level=2] [ref=f14e134]
+            - generic [ref=f14e135]:
+              - generic [ref=f14e136]:
+                - generic [ref=f14e137]: Название группы
+                - generic [ref=f14e138]:
+                  - textbox "Название группы" [ref=f14e139]: Продажи & Маркетинг
+                  - group [aria-hidden]
+              - generic [ref=f14e140]:
+                - generic [ref=f14e141]: Администратор группы
+                - generic [ref=f14e142]:
+                  - combobox "Администратор группы Ярослав Халперин" [ref=f14e143] [cursor=pointer]: Ярослав Халперин
+                  - textbox [aria-hidden]: Ярослав Халперин
+                  - group [aria-hidden]
+                - paragraph [ref=f14e144]: Назначьте администратора группы из списка сотрудников для управления составом.
+          - generic [ref=f14e145]:
+            - heading "Ссылка для приглашения в группу" [level=2] [ref=f14e147]
+            - generic [ref=f14e148]:
+              - generic [ref=f14e149]: Ссылка
+              - generic [ref=f14e150]:
+                - textbox "Ссылка" [ref=f14e151]: https://link.example/invite/demo-sales-464454644f6771
+                - button "Скопировать ссылку" [ref=f14e153] [cursor=pointer]
+                - group [aria-hidden]
+            - paragraph [ref=f14e156]:
+              - text: Вы можете
+              - button "сбросить ссылку" [ref=f14e157] [cursor=pointer]
+              - text: ", чтобы создать новую ссылку для приглашения."
+            - generic [ref=f14e158]:
+              - paragraph [ref=f14e160]: Защита ссылки паролем
+              - switch "Защита ссылки паролем" [ref=f14e164] [cursor=pointer]
+          - generic [ref=f14e167]:
+            - heading "Синхронизация с продуктами МТС Линк" [level=2] [ref=f14e169]
+            - generic [ref=f14e170]:
+              - generic [ref=f14e171]:
+                - generic [ref=f14e172]: Команда в МТС Линк Чаты
+                - generic [ref=f14e173]:
+                  - combobox "Команда в МТС Линк Чаты" [ref=f14e174] [cursor=pointer]
+                  - textbox [aria-hidden]
+                  - group [aria-hidden]
+              - generic [ref=f14e175]:
+                - generic [ref=f14e176]: Команда в МТС Линк Доски
+                - generic [ref=f14e177]:
+                  - combobox "Команда в МТС Линк Доски" [ref=f14e178] [cursor=pointer]
+                  - textbox [aria-hidden]
+                  - group [aria-hidden]
+          - generic [ref=f14e179]:
+            - generic [ref=f14e180]:
+              - heading "Места на мероприятии" [level=2] [ref=f14e181]
+              - button "Изменить" [ref=f14e182] [cursor=pointer]
+            - paragraph [ref=f14e183]: До 40 участников
+          - generic [ref=f14e184]:
+            - generic [ref=f14e185]:
+              - heading "Файлы" [level=2] [ref=f14e186]
+              - button "Изменить" [ref=f14e187] [cursor=pointer]
+            - progressbar "Использовано хранилище" [ref=f14e188]
+            - paragraph [ref=f14e190]: Занято 6,5 ГБ (65%) из выделенных 10 ГБ
+        - button "Удалить группу" [ref=f14e191] [cursor=pointer]

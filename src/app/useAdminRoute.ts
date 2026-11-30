@@ -1,5 +1,6 @@
+import { designSystemEnabled } from '../design-system/environment';
 import { useEffect, useRef, useState } from 'react';
-import { initialRoute, parseRoute, routePath, type AdminRoute } from './routes';
+import { initialRoute, locationRoute, routePath, type AdminRoute } from './routes';
 
 // A small History API adapter keeps URLs authoritative without adding a router dependency.
 export function useAdminRoute(allow: (next: AdminRoute) => boolean) {
@@ -10,6 +11,7 @@ export function useAdminRoute(allow: (next: AdminRoute) => boolean) {
   const index = useRef(0);
   const restoring = useRef(false);
   const remember = (next: AdminRoute) => {
+    if (next.page) return;
     try { localStorage.setItem('mts-link-admin-last-' + next.mode, routePath(next)); } catch { /* In-memory navigation remains available. */ }
   };
   useEffect(() => {
@@ -18,7 +20,7 @@ export function useAdminRoute(allow: (next: AdminRoute) => boolean) {
     remember(routeRef.current);
     const pop = () => {
       if (restoring.current) { restoring.current = false; return; }
-      const next = parseRoute(location.pathname, location.search, location.hash);
+      const next = locationRoute();
       const nextIndex = Number(history.state?.adminIndex);
       if (!next || !allowRef.current(next)) {
         if (Number.isFinite(nextIndex) && nextIndex !== index.current) {
@@ -36,10 +38,11 @@ export function useAdminRoute(allow: (next: AdminRoute) => boolean) {
     return () => window.removeEventListener('popstate', pop);
   }, []);
   function navigate(next: AdminRoute, replace = false, confirmedDiscard = false) {
+    if (next.page && !designSystemEnabled) return;
     if (!confirmedDiscard && !allowRef.current(next)) return;
     if (routePath(next) === routePath(routeRef.current)) return;
     if (!replace) index.current += 1;
-    history[replace ? 'replaceState' : 'pushState']({ ...history.state, adminIndex: index.current }, '', routePath(next));
+    history[replace ? 'replaceState' : 'pushState']({ ...history.state, adminIndex: index.current, designSystemOrigin: next.page ? routePath({ ...next, page: undefined }) : undefined }, '', routePath(next));
     routeRef.current = next;
     remember(next);
     setRoute(next);

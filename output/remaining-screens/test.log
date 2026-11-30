@@ -1,0 +1,155 @@
+
+> admin-panel@1.0.0 test
+> node --test scripts/test-remaining-screens.mjs scripts/test-sso-sync.mjs scripts/test-sso.mjs scripts/test-administration.mjs scripts/test-userapi.mjs scripts/test-employees.mjs scripts/test-routes.mjs scripts/test-onprem.mjs scripts/test-solution.mjs scripts/test-meetings.mjs scripts/test-chats.mjs scripts/test-product-admin.mjs && node scripts/test-render.mjs
+
+✔ server registry validates fields and host/role uniqueness without changing its source (1.521291ms)
+✔ SMTP validation respects switches and persistence never stores password text (0.489709ms)
+✔ accounts reuse central identities and search/sort do not mutate the seed (30.152875ms)
+✔ Chats navigation retains its settings destination and resolves directly (0.870708ms)
+✔ unconfigured catalogue and invalid feature, scope, target or action never mutate state (0.219292ms)
+✔ organization and user enable/disable preserve unrelated scopes and product state (25.370791ms)
+✔ no-op commands leave history and explicit overrides unchanged (0.138375ms)
+✔ failed attempts retain actual state and do not supersede current successful records (0.285667ms)
+✔ saved Chats working copy round-trips and excludes foreign or malformed entries (0.301833ms)
+✔ working copy is isolated and reset restores deleted records and settings (16.429958ms)
+✔ approval moves only a request to employees and keeps other states intact (0.308666ms)
+✔ saved working copy survives loading; corrupt or unavailable storage restores seed (8.930667ms)
+✔ email aliases are unique and the original guests become employees (0.403958ms)
+✔ v1 upgrade preserves deletions, approvals and settings, adds guests and new users once (4.146625ms)
+✔ the 126 appended identities have stable IDs, Cyrillic names and deterministic unique aliases (1.222917ms)
+✔ v2 migration appends new IDs without changing curated records or restoring deletions (2.465542ms)
+✔ profile field definitions save by ID without changing employee values and reset restores the baseline (2.235458ms)
+✔ legacy working copies gain profile definitions without losing employee edits (2.503125ms)
+✔ Meetings has exactly two routed children; Cloud routing remains valid (2.380541ms)
+✔ quality no-op and unsupported profiles reject without mutation (0.61575ms)
+✔ quality commits only after successful node checks, retaining previous confirmed profile (33.3015ms)
+✔ IPv4 validation, dual capability and duplicate rejection preserve settings (0.460417ms)
+✔ partial and unavailable nodes cannot claim success; supported restore recovers confirmed state (0.415417ms)
+✔ unknown features, missing catalogue, invalid users, scopes and no-op commands reject (0.2855ms)
+✔ feature changes target one scope only, create Meetings-only history and are idempotent (1.058125ms)
+✔ failed feature application retains state and reports actual unchanged result (0.740667ms)
+✔ persisted media operation resumes with captured outcome and unrelated settings preserved (1.840209ms)
+✔ On-Prem fixture IDs are unique and node references resolve without merging product models (0.522417ms)
+✔ mock address validation rejects invalid/conflicting formats and limits wildcard depth (0.454542ms)
+✔ partial IP application changes only confirmed targets; retry preserves successful nodes (0.254208ms)
+✔ unknown FQDN results do not commit a certificate/domain pair until reconciliation (0.434375ms)
+✔ operation IDs remain unique after history truncation; retry replaces only its entry (6.207708ms)
+✔ all fifteen destinations retain five separate groups and round-trip direct URLs (10.741292ms)
+✔ installation and availability remain distinct; deployment pairs are explicit (0.265625ms)
+✔ domain demo changes are idempotent, isolated and retain failed results (3.496709ms)
+✔ delegation, domains and control retain product ownership (0.188125ms)
+✔ Branding seeds, working copies and storage keys remain isolated across environments (1.90025ms)
+✔ Branding validates the 32-character name and only enabled dependent fields (3.882291ms)
+✔ SIP directory validates edits without conflicting with the same record (0.754ms)
+✔ Local endpoint configuration requires a usable host and port only when enabled (0.463125ms)
+✔ Analytics prevents duplicate IDs and paid-event totals follow the selected rows (0.483667ms)
+✔ Every existing sidebar destination has exactly one explicit route (0.85775ms)
+✔ legacy URLs and remembered Cloud versions keep their destinations (0.880167ms)
+✔ route roundtrips preserve entity IDs and network tabs without mixing modes (0.341375ms)
+✔ remembered destinations are mode-scoped and tolerate unavailable storage (0.129ms)
+✔ design-system route is development-only and preserves its product origin (3.404ms)
+✔ solution route uses the existing On-Prem shell path (1.196042ms)
+✔ reduced inventory contains only installed products and their managed dependencies (1.779292ms)
+✔ shared product and dedicated DB stops are blocked before execution (0.815375ms)
+✔ shutdown orders dependents before infrastructure and readiness needs every check (37.351708ms)
+✔ partial failure and unavailable VM never claim snapshot readiness (1.38375ms)
+✔ complete failure stays failed and marks service states unknown (0.653334ms)
+✔ startup requires readiness checks and an existing operation resumes by ID (0.650292ms)
+✔ preview computes all categories by explicit IDs without modifying source or groups (5.294708ms)
+✔ structured AD and attribute conditions respect AND/OR and connector group selection (0.583708ms)
+✔ confirmed operation delays membership commit and records partial results with accurate counts (0.69075ms)
+✔ mixed mode removes only rule-owned membership and preserves permissions, manual and unrelated groups (1.946125ms)
+✔ repeated application is idempotent and history retains executed configuration after edits (0.623333ms)
+✔ overlapping rules retain memberships until all their owners release them (0.59125ms)
+✔ stale preview, concurrent target operations, and changed in-flight membership cannot silently overwrite groups (0.4195ms)
+✔ invalid LDAP rows and unresolved current identities never remove their earlier rule-owned memberships (0.848459ms)
+✔ legacy members use a curated crosswalk without migrating the independent group directory (0.434458ms)
+✔ connector compatibility and field validation reject incompatible types and malformed ports (0.888333ms)
+✔ disabled/missing sources and nonexistent or unavailable destinations cannot preview or apply (0.361375ms)
+✔ operations resume from persisted snapshots and connector runs never apply membership rules (0.754167ms)
+✔ working-copy loading excludes password/token text and tolerates malformed or unavailable storage (0.441208ms)
+✔ an authorized exclusion clears a removed manager using the existing membership invariant (0.520792ms)
+✔ SSO domains reject malformed values and duplicates after normalization (8.35225ms)
+✔ SSO saved state retains independent switches, meeting policy and selection across tabs (1.568708ms)
+✔ SSO loader tolerates blocked storage, invalid data, duplicate IDs and unsupported provider (0.567459ms)
+✔ provider validation preserves configured secret and requires usable values (0.4365ms)
+✔ SSO route and remembered destination remain Cloud-only (0.808834ms)
+✔ new audit events snapshot the current organization name (2.644166ms)
+✔ new and legacy keys cannot cross their scope boundaries (0.134458ms)
+✔ expiry is inclusive and takes precedence over enabled flag (0.224084ms)
+✔ disable, rotate, enable and delete preserve audit without exposing modern secrets (13.756959ms)
+✔ invalid rotation and expired-key activation leave state untouched (0.953792ms)
+✔ permission revocation keeps issued keys working, preserves owner permission and logs changes (0.215542ms)
+✔ legacy rotation remains readable and does not introduce expiry or new scopes (0.543208ms)
+✔ no storage and invalid JSON fall back without modifying groups storage (0.315458ms)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 80
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 274.178375
+PASS shared design-system catalogs in light and dark modes without application branches
+PASS design-system route unavailable outside development
+PASS Branding isolated persistence, scoped reset, malformed and unavailable storage
+PASS Organization working-copy load, validation and reset baseline
+PASS static render: Группы (сейчас)
+PASS static render: Группы (мульти)
+PASS static render: Роли
+PASS static render: API и вебхуки
+PASS static render: Сотрудники
+PASS static render: Организация
+PASS static render: Организация
+PASS static render: Организация
+PASS baseline normalization and custom configured-state preservation
+PASS fixed Multi-Groups type: everyone
+PASS fixed Multi-Groups type: guest
+PASS fixed Multi-Groups type: owner
+PASS fixed Multi-Groups type: administrator
+PASS @everyone render: permissions
+PASS @everyone render: settings
+PASS @everyone render: products
+PASS Chats demo catalogue, resulting state and isolated history render
+PASS routed render: /cloud/branding
+PASS routed render: /on-prem/branding
+PASS routed render: /cloud/certificate
+PASS routed render: /cloud/analytics
+PASS routed render: /cloud/devices
+PASS routed render: /cloud/siem
+PASS routed render: /cloud/dlp
+PASS routed render: /cloud/integrations
+PASS routed render: /cloud/paid-events
+PASS routed render: /cloud/sso
+PASS routed render: /cloud/federations
+PASS routed render: /cloud/organization
+PASS routed render: /cloud/security
+PASS routed render: /cloud/employees
+PASS routed render: /cloud/roles
+PASS routed render: /on-prem/accounts
+PASS routed render: /on-prem/security
+PASS routed render: /on-prem/servers
+PASS routed render: /on-prem/smtp
+PASS routed render: /on-prem/certificates
+PASS routed render: /on-prem/license
+PASS routed render: /on-prem/network
+PASS routed render: /on-prem/meetings-media
+PASS routed render: /on-prem/meetings-settings
+PASS routed render: /on-prem/chats-settings
+PASS product administration render: boards-organizations
+PASS product administration render: boards-domains
+PASS product administration render: boards-import
+PASS product administration render: mail-people
+PASS product administration render: mail-aliases
+PASS product administration render: mail-settings
+PASS product administration render: mail-storage
+PASS product administration render: calendar-resources
+PASS product administration render: calendar-delegation
+PASS product administration render: drive-employees
+PASS product administration render: drive-shared
+PASS product administration render: drive-trash
+PASS product administration render: documents-access
+PASS product administration render: documents-control
+PASS product administration render: documents-templates
+PASS product installation render: reduced
+PASS product installation render: mail-outage

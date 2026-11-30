@@ -1,0 +1,119 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - separator [ref=e8]
+        - generic [ref=e9]:
+          - paragraph [ref=e10]: Бизнес
+          - button [ref=e208] [cursor=pointer]: Сервер
+        - button [ref=e209] [cursor=pointer]
+        - button [ref=e210] [cursor=pointer]
+        - button [ref=e212] [cursor=pointer]
+        - button [expanded] [ref=e213] [cursor=pointer]
+    - navigation [ref=e214]:
+      - generic [ref=e32]:
+        - generic [ref=e33]: Dunder Mifflin Paper Co
+        - list [ref=e34]:
+          - button [ref=e215] [cursor=pointer]:
+            - generic [ref=e38]: Аккаунты
+          - button [disabled]:
+            - generic: Брендирование
+          - button [ref=e216] [cursor=pointer]:
+            - generic [ref=e44]: Безопасность
+          - button [disabled]:
+            - generic: Федерации
+      - generic [ref=e46]:
+        - separator [ref=e47]
+        - generic [ref=e48]: Инфраструктура
+        - list [ref=e49]:
+          - button [ref=e217] [cursor=pointer]:
+            - generic [ref=e53]: SMTP
+          - button [ref=e218] [cursor=pointer]:
+            - generic [ref=e58]: Серверы и сеть
+          - button [ref=e219] [cursor=pointer]:
+            - generic [ref=e63]: Сертификаты
+          - button [ref=e220] [cursor=pointer]:
+            - generic [ref=e68]: Лицензия
+      - generic [ref=e70]:
+        - separator [ref=e71]
+        - generic [ref=e72]: Эксплуатация
+        - list [ref=e73]:
+          - button [ref=e221] [cursor=pointer]:
+            - generic [ref=e77]: Управление решением
+          - button [ref=e222] [cursor=pointer]:
+            - generic [ref=e82]: Логи и диагностика
+      - generic [ref=e84]:
+        - separator [ref=e85]
+        - generic [ref=e86]: Продукты
+        - list [ref=e87]:
+          - button [ref=e223] [cursor=pointer]:
+            - generic [ref=e92]: Встречи
+          - button [ref=e224] [cursor=pointer]:
+            - generic [ref=e99]: Чаты
+          - button [ref=e225] [cursor=pointer]:
+            - generic [ref=e106]: Доски
+          - button [ref=e226] [cursor=pointer]:
+            - generic [ref=e113]: Почта
+          - button [ref=e227] [cursor=pointer]:
+            - generic [ref=e120]: Календарь
+          - button [ref=e228] [cursor=pointer]:
+            - generic [ref=e127]: Диск
+          - button [ref=e229] [cursor=pointer]:
+            - generic [ref=e134]: Документы
+    - main [ref=e137]:
+      - generic [ref=e139]:
+        - generic [ref=e140]:
+          - generic [ref=e141]:
+            - heading [level=1] [ref=e230]: Сертификаты
+            - paragraph [ref=e143]: TLS-сертификаты продуктов и точек подключения
+          - button [ref=e231] [cursor=pointer]: Заменить сертификат
+        - tablist [ref=e232]:
+          - tab [selected] [ref=e233] [cursor=pointer]: Текущие сертификаты
+          - tab [ref=e234] [cursor=pointer]: История операций · 2
+        - alert [ref=e151]:
+          - generic [ref=e155]: Срок действия сертификата скоро истечёт. Сертификат *.example.ru действует до 30 октября 2026.
+        - table [ref=e235]:
+          - rowgroup [ref=e158]:
+            - row [ref=e236]:
+              - columnheader [ref=e237]: Сертификат / FQDN
+              - columnheader [ref=e238]: Используется
+              - columnheader [ref=e239]: Срок и состояние
+              - columnheader [ref=e240]: Действия
+          - rowgroup [ref=e164]:
+            - row [ref=e241]:
+              - cell [ref=e242]:
+                - paragraph [ref=e167]: "*.example.ru"
+                - paragraph [ref=e168]: meetings.example.ru, media.example.ru, chat.example.ru, platform.example.ru
+              - cell [ref=e243]:
+                - text: Встречи, Чаты и Платформа
+                - paragraph [ref=e170]: 4 узлов
+              - cell [ref=e244]:
+                - text: 30.10.2026
+                - generic [ref=e172]: Скоро истекает
+              - cell [ref=e245]:
+                - button [ref=e246] [cursor=pointer]
+                - button [ref=e248] [cursor=pointer]
+            - row [ref=e249]:
+              - cell [ref=e250]:
+                - paragraph [ref=e185]: boards.example.ru
+                - paragraph [ref=e186]: boards.example.ru
+              - cell [ref=e251]:
+                - text: Доски
+                - paragraph [ref=e188]: 1 узлов
+              - cell [ref=e252]:
+                - text: 04.09.2027
+                - generic [ref=e190]: Действует
+              - cell [ref=e253]:
+                - button [ref=e254] [cursor=pointer]
+                - button [ref=e256] [cursor=pointer]
+        - generic [ref=e201]:
+          - paragraph [ref=e202]: Демонстрация · Все проверки и изменения имитируются
+          - button [ref=e257] [cursor=pointer]: Сбросить демоданные
+  - menu [ref=e260]:
+    - generic [ref=e261]:
+      - heading "Администратор сервера" [level=6] [ref=e262]
+      - text: Серверное администрирование
+    - separator [ref=e263]
+    - menuitem "Светлая тема" [ref=e264] [cursor=pointer]
+    - menuitem "Тёмная тема" [ref=e270] [cursor=pointer]
+    - menuitem "Дизайн-система" [ref=e278] [cursor=pointer]

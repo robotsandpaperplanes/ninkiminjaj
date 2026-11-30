@@ -1,0 +1,176 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - img "МТС Линк" [ref=e7]
+      - separator [ref=e8]
+      - generic [ref=e9]:
+        - paragraph [ref=e10]: Бизнес
+        - 'button "Режим администрирования: Сервер" [ref=e11] [cursor=pointer]': Сервер
+      - button "Включить светлую тему" [ref=e15] [cursor=pointer]
+      - button "Уведомления" [ref=e18] [cursor=pointer]
+      - generic "Сценарии прототипа" [ref=e22]:
+        - button "Сценарии прототипа" [ref=e23] [cursor=pointer]
+      - button "Профиль и оформление" [ref=e26] [cursor=pointer]
+  - navigation "Разделы админ-панели" [ref=e31]:
+    - generic [ref=e32]:
+      - generic [ref=e33]: Dunder Mifflin Paper Co
+      - list [ref=e34]:
+        - button "Аккаунты" [ref=e35] [cursor=pointer]
+        - button "Брендирование" [disabled]
+        - button "Безопасность" [ref=e41] [cursor=pointer]
+        - button "Федерации" [disabled]
+    - generic [ref=e46]:
+      - separator [ref=e47]
+      - generic [ref=e48]: Инфраструктура
+      - list [ref=e49]:
+        - button "SMTP" [ref=e50] [cursor=pointer]
+        - button "Серверы и сеть" [ref=e55] [cursor=pointer]
+        - button "Сертификаты" [ref=e60] [cursor=pointer]
+        - button "Лицензия" [ref=e65] [cursor=pointer]
+    - generic [ref=e70]:
+      - separator [ref=e71]
+      - generic [ref=e72]: Эксплуатация
+      - list [ref=e73]:
+        - button "Управление решением" [ref=e74] [cursor=pointer]
+        - button "Логи и диагностика" [ref=e79] [cursor=pointer]
+    - generic [ref=e84]:
+      - separator [ref=e85]
+      - generic [ref=e86]: Продукты
+      - list [ref=e87]:
+        - button "Встречи" [ref=e89] [cursor=pointer]
+        - button "Чаты" [ref=e96] [cursor=pointer]
+        - button "Доски" [ref=e103] [cursor=pointer]
+        - button "Почта" [ref=e110] [cursor=pointer]
+        - button "Календарь" [ref=e117] [cursor=pointer]
+        - button "Диск" [ref=e124] [cursor=pointer]
+        - button "Документы" [ref=e131] [cursor=pointer]
+  - main [ref=e137]:
+    - generic [ref=e139]:
+      - generic [ref=e140]:
+        - generic [ref=e141]:
+          - heading "Аккаунты" [level=1] [ref=e142]
+          - paragraph [ref=e143]: Учётные записи серверной установки
+        - button "Добавить аккаунт" [ref=e144] [cursor=pointer]
+      - generic [ref=e148]:
+        - generic [ref=e149]: Поиск по имени или почте
+        - generic [ref=e150]:
+          - textbox "Поиск по имени или почте" [ref=e151]
+          - group [aria-hidden]
+      - table "Аккаунты" [ref=e153]:
+        - rowgroup [ref=e154]:
+          - row [ref=e155]:
+            - columnheader "Фамилия, имя" [ref=e156]
+            - columnheader "Электронная почта" [ref=e157]
+            - columnheader "Телефон" [ref=e158]
+            - columnheader "Дата регистрации" [ref=e159]:
+              - button "Дата регистрации" [ref=e160] [cursor=pointer]
+        - rowgroup [ref=e163]:
+          - row [ref=e164]:
+            - cell "ФЙ Фома Йоркин" [ref=e165]:
+              - generic [ref=e166]:
+                - generic [ref=e167]: ФЙ
+                - button "Фома Йоркин" [ref=e168] [cursor=pointer]
+            - cell "t.yorke@dundermifflinpaper.com" [ref=e169]
+            - cell "Не указан" [ref=e170]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e171]
+          - row [ref=e172]:
+            - cell "ИЗ Иван Зеленолесов" [ref=e173]:
+              - generic [ref=e174]:
+                - generic [ref=e175]: ИЗ
+                - button "Иван Зеленолесов" [ref=e176] [cursor=pointer]
+            - cell "j.greenwood@dundermifflinpaper.com" [ref=e177]
+            - cell "Не указан" [ref=e178]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e179]
+          - row [ref=e180]:
+            - cell "НЗ Николай Зеленолесов" [ref=e181]:
+              - generic [ref=e182]:
+                - generic [ref=e183]: НЗ
+                - button "Николай Зеленолесов" [ref=e184] [cursor=pointer]
+            - cell "c.greenwood@dundermifflinpaper.com" [ref=e185]
+            - cell "Не указан" [ref=e186]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e187]
+          - row [ref=e188]:
+            - cell "ЭО Эдуард Обрин" [ref=e189]:
+              - generic [ref=e190]:
+                - generic [ref=e191]: ЭО
+                - button "Эдуард Обрин" [ref=e192] [cursor=pointer]
+            - cell "e.obrien@dundermifflinpaper.com" [ref=e193]
+            - cell "Не указан" [ref=e194]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e195]
+          - row [ref=e196]:
+            - cell "ФС Филипп Селиванов" [ref=e197]:
+              - generic [ref=e198]:
+                - generic [ref=e199]: ФС
+                - button "Филипп Селиванов" [ref=e200] [cursor=pointer]
+            - cell "p.selway@dundermifflinpaper.com" [ref=e201]
+            - cell "Не указан" [ref=e202]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e203]
+          - row [ref=e204]:
+            - cell "МБ Матвей Белламин" [ref=e205]:
+              - generic [ref=e206]:
+                - generic [ref=e207]: МБ
+                - button "Матвей Белламин" [ref=e208] [cursor=pointer]
+            - cell "m.bellamy@dundermifflinpaper.com" [ref=e209]
+            - cell "Не указан" [ref=e210]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e211]
+          - row [ref=e212]:
+            - cell "КС Крис Стеноломов" [ref=e213]:
+              - generic [ref=e214]:
+                - generic [ref=e215]: КС
+                - button "Крис Стеноломов" [ref=e216] [cursor=pointer]
+            - cell "c.wolstenholme@dundermifflinpaper.com" [ref=e217]
+            - cell "Не указан" [ref=e218]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e219]
+          - row [ref=e220]:
+            - cell "ДГ Демьян Говоров" [ref=e221]:
+              - generic [ref=e222]:
+                - generic [ref=e223]: ДГ
+                - button "Демьян Говоров" [ref=e224] [cursor=pointer]
+            - cell "d.howard@dundermifflinpaper.com" [ref=e225]
+            - cell "Не указан" [ref=e226]
+            - cell "26 нояб. 2026 г., 03:47" [ref=e227]
+          - row [ref=e228]:
+            - cell "ВБ Вениамин Бутлеров" [ref=e229]:
+              - generic [ref=e230]:
+                - generic [ref=e231]: ВБ
+                - button "Вениамин Бутлеров" [ref=e232] [cursor=pointer]
+            - cell "w.butler@dundermifflinpaper.com" [ref=e233]
+            - cell "Не указан" [ref=e234]
+            - cell "25 нояб. 2026 г., 03:47" [ref=e235]
+          - row [ref=e236]:
+            - cell "РШ Регина Шоссейна" [ref=e237]:
+              - generic [ref=e238]:
+                - generic [ref=e239]: РШ
+                - button "Регина Шоссейна" [ref=e240] [cursor=pointer]
+            - cell "r.chassagne@dundermifflinpaper.com" [ref=e241]
+            - cell "Не указан" [ref=e242]
+            - cell "25 нояб. 2026 г., 03:47" [ref=e243]
+          - row [ref=e244]:
+            - cell "РТ Родион Тростников-Парин" [ref=e245]:
+              - generic [ref=e246]:
+                - generic [ref=e247]: РТ
+                - button "Родион Тростников-Парин" [ref=e248] [cursor=pointer]
+            - cell "r.parry@dundermifflinpaper.com" [ref=e249]
+            - cell "Не указан" [ref=e250]
+            - cell "25 нояб. 2026 г., 03:47" [ref=e251]
+          - row [ref=e252]:
+            - cell "ТК Тимофей Королёв" [ref=e253]:
+              - generic [ref=e254]:
+                - generic [ref=e255]: ТК
+                - button "Тимофей Королёв" [ref=e256] [cursor=pointer]
+            - cell "t.kingsbury@dundermifflinpaper.com" [ref=e257]
+            - cell "Не указан" [ref=e258]
+            - cell "25 нояб. 2026 г., 03:47" [ref=e259]
+      - generic [ref=e262]:
+        - paragraph [ref=e263]: Строк на странице
+        - generic [ref=e264]:
+          - combobox "Строк на странице 12" [ref=e265] [cursor=pointer]: "12"
+          - textbox [aria-hidden]: "12"
+        - paragraph [ref=e266]: 1–12 из 200
+        - generic [ref=e267]:
+          - button "Предыдущая страница" [disabled]
+          - button "Следующая страница" [ref=e268] [cursor=pointer]
+      - text: Даты регистрации — демонстрационные. Имена и почта взяты из общего набора сотрудников; изменения Облака сюда не переносятся.
+      - generic [ref=e271]:
+        - paragraph [ref=e272]: Демонстрация · Все проверки и изменения имитируются
+        - button "Сбросить демоданные" [ref=e273] [cursor=pointer]

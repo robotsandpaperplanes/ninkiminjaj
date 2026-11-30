@@ -3,9 +3,9 @@
 html { min-width: 320px; }
 body { margin: 0; }
 button, input { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid #1565c0; outline-offset: 3px; }
+button:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid var(--admin-interaction-focus); outline-offset: 3px; }
 * { box-sizing: border-box; }
-::selection { background: #90caf966; }
+::selection { background: var(--admin-interaction-selection); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 @keyframes save-bar-appear { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }

@@ -1,0 +1,104 @@
+Product administration implementation report
+
+Status: frontend inventory integration with limited interactive mocks. This is not full production compliance or confirmed shipped-version operation parity.
+
+Sources inspected (unchanged)
+- docs/INTEGRATION.md
+- docs/requirements/ARC-A-2383/IMPLEMENTATION_MAP.md
+- docs/reference/ARC-A-2383/ARC-A-2383.pdf: BR-01/12-15/21-23, AC-01/20-24/30, P-4/P-5/P-6.
+- Unified administration HTML in docs/reference/ARC-A-2383/: NAV, boardsPage, mailPage, diskPage.
+The repository uses docs/reference/ (singular), rather than docs/references/.
+The supplied requirements and reference materials do not contain current product release manuals or owner-approved permission/operation contracts. The implementation map explicitly identifies AC-30 as blocked by P-6. The unified HTML calls its product screens illustrative and its Disk/Boards operations unavailable. Its Mail inventory references an undelivered version-1.0 manual.
+
+Product summary and accessible pages
+Boards
+- /on-prem/boards-organizations: synthetic organization details. Legacy creation, deletion, tariffs, licensing, administrators and multi-organization changes are gated.
+- /on-prem/boards-domains: synthetic domains belonging to the example Boards organization; add, duplicate/empty checks, confirmed removal, simulated failure without mutation, persisted history and reset.
+- /on-prem/boards-import: MUI dialog selects a CSV and shows filename/size. Extension selection check only. No contents are read or stored, no CSV schema is invented and no import success is claimed. Parsing, participant/team/role validation, confirmation and import results remain blocked by the missing contract.
+
+Mail
+- /on-prem/mail-people: groups, dynamic groups and address-function inventory. No mailbox/alias duplication.
+- /on-prem/mail-aliases: synthetic personal/shared mailbox overview, aliases, mailbox access and Mail-owned delegation location.
+- /on-prem/mail-settings: company/personal sender lists, blocked senders, violations, Yandex 360 migration, Mail administrators, applications, Mail domains, Mail audit and the reference's unspecified MTS Link organization function.
+- /on-prem/mail-storage: quota, storage and message recovery locations. No invented limits, retention or recovery guarantee.
+Only mailbox examples support record details; other Mail operations await shipped-version specifications. No accounts, credentials, roles or mail domains are actually provisioned.
+
+Calendar
+- /on-prem/calendar-resources: resource inventory and explicit missing-field/operation state.
+- /on-prem/calendar-delegation: calendar visibility/access/resource schedule/audit parameter inventory and an explicitly provisional calendar-delegation tab. Mail delegation is retained in Mail. No access mutation is provided.
+
+Disk
+- /on-prem/drive-employees: synthetic usage overview, individual/base limit inventory, employee policy inventory and ownership-transfer location. Ownership transfer describes employee files/documents, never organization ownership; execution is gated.
+- /on-prem/drive-shared: overview, registry, creation policy inventory, deleted disk example and file-recovery location, including documented disk/deleting-employee/deletion-period dimensions.
+- /on-prem/drive-trash: deleted-file example and retention-policy inventory. Unknown restore eligibility is explicit; no restore or permanent deletion is simulated without a contract.
+
+Documents
+- /on-prem/documents-access: synthetic shared-document overview, external-access and sharing-policy inventory.
+- /on-prem/documents-control: Disk audit, notifications and reports; all explicitly retain Disk/Documents data scope. The six documented notification types and two report types are retained. No duplicate/global audit is created.
+- /on-prem/documents-templates: gallery examples for documents/spreadsheets/presentations, pending-moderation example and template policy inventory. No invented approval/rejection transitions.
+
+Shared interactive behavior
+- Existing sidebar, labels, icons, expansion and navigation patterns retained; 15 child destinations wired. Parent buttons only expand/collapse; several groups can stay expanded.
+- Expansion and scroll position persist in sessionStorage across mode switches; browser storage is optional and errors do not crash navigation.
+- Compact MUI tables, local scrolling tabs, search, pagination and read-only detail dialogs where records exist.
+- Product-local refresh/loading/failure/retry states. Empty unconnected data is distinguished from a confirmed empty product registry.
+- Product-local reset confirmation, localStorage keys and stable mounts; product pages/dialog drafts survive switching to other products or Cloud.
+- Boards domain operations use a 780px dialog with fixed title/actions, scrollable content and a viewport height limit with 40px vertical margins.
+- The shared scenario selector controls a synthetic installation model for the five new products. All products; no Boards/Mail/Calendar; Mail-admin-only outage; shared Disk/Documents outage. Existing Meetings/Chats and their scenario models remain unchanged.
+- Mail/Calendar installation is paired in this example. A Mail-admin-only failure is an availability example, not a claim that Calendar is independently deployable. Disk/Documents share the modeled outage. No production topology is inferred.
+- Installed but unavailable groups stay visible; absent groups are hidden; direct absent-product URLs show a non-operational state. Healthy product pages and common administration remain accessible.
+- Each new product view has its own React error boundary to protect the shell from a rendering failure.
+
+Requirement matrix
+BR-21 | Partial frontend integration | All documented Disk/Documents locations retained; synthetic viewing/search/details available. Policy changes, ownership transfer, recovery, report generation and moderation await P-6 contracts.
+BR-22 | Partial frontend integration | Mail/Calendar locations retained separately with Mail-specific delegation/domains/audit. Most business operations await the release manual and P-4/P-6.
+BR-23 | Partial frontend integration | Boards organizations/domains/CSV locations present. Domain add/remove is explicitly mock-only. CSV execution and legacy organization management are gated.
+AC-30 | Not fully satisfied | Navigation and inventory are integrated. Owner-approved shipped-version workflow/rights parity is absent from the supplied sources and cannot be certified.
+BR-01 / AC-01 / AC-21 | Demonstrated for five new products | Synthetic installation filtering and installed-versus-unavailable distinction; real discovery is not connected.
+BR-12 / AC-20 | Approved navigation adaptation | Five existing independent sidebar groups, no additional sidebar/depth, related functions use local tabs.
+BR-13 / AC-22 | Production dependency unresolved | Same existing prototype shell without another login form. No authentication APIs, RBAC model, permission bypass or product audit bridge introduced. This does not prove production single sign-on.
+BR-14 / AC-23 | Frontend simulation | Isolated availability states and render boundaries. Real endpoint, session and dependency failures require integration validation.
+BR-15 / AC-24 | Preserved within checked scope | Existing infrastructure, Meetings, Chats and Cloud feature source unchanged; shared route/render/model regression checks pass.
+
+Mock-only functionality
+Every displayed record, installation configuration, availability result, loading/failure result, domain change and local history entry is synthetic. No backend request is made. Domain syntax, ownership verification, uniqueness rules beyond exact demo-string duplicates and release-specific constraints are deliberately not modeled. Local history identifies a prototype administrator rather than a verified principal. No real product audit event is generated.
+Each product has an independent mts-link-on-prem-{product}-administration-v1 working-copy key. The synthetic configuration has mts-link-on-prem-product-installation-v1. Reset affects only the current product's working copy, not installation configuration, other products or Cloud. Tabs/drafts are in-memory; local state survives navigation, and persisted domain changes/history survive refresh. Selected CSV metadata is not persisted.
+
+Missing specifications and backend dependencies
+P-4: approved principal propagation/single entry; bootstrap administrator access to Mail without a pre-existing mailbox; product authorization checks and product audit attribution. No workaround is invented.
+P-5: authoritative installation/capability discovery, deployed pair topology, health/readiness and fault isolation contracts; actual backend failures/session errors and recovery integration.
+P-6: exact shipped versions, owner-approved screen/action parity, existing permissions, operation fields, validation, supported transitions, authoritative results and audit rules.
+Additional contracts: Boards organization/license/domain semantics and CSV schema/team/role/partial-error handling; Mail mailbox/alias/group/migration/app/domain/sender/violation operations; quotas and recovery eligibility; Calendar resource schema and delegation ownership; Disk limits/policies and transfer semantics; restore eligibility/retention and deleted-disk handling; sharing constraints; report formats/periods, audit filters and notification thresholds; template creation/moderation/publication rights.
+
+Unresolved ownership/navigation questions
+- Whether and which delegation operations belong to Calendar. The Calendar tab is provisional and cannot mutate access.
+- Exact scope and atomicity of employee file/document transfer in Disk.
+- Whether the unspecified Mail organization entry MTS Link has an actionable counterpart in the delivered release.
+- Separate navigation does not resolve paired product deployment or runtime dependencies. The synthetic scenarios are not production discovery.
+
+Files changed by this task
+New:
+- src/on-prem/product-admin-model.ts
+- src/on-prem/product-admin-catalog.ts
+- src/on-prem/ProductInstallation.tsx
+- src/on-prem/ProductAdministration.tsx
+- src/on-prem/ProductAdminBoundary.tsx
+- scripts/test-product-admin.mjs
+- output/product-admin/implementation-report.txt
+Updated (existing working-tree edits preserved):
+- src/App.tsx (provider integration only)
+- src/app/routes.ts (product route union/labels)
+- src/on-prem/navigation.ts (existing child destinations)
+- src/on-prem/OnPremSidebar.tsx (five-product visibility and session navigation persistence)
+- src/on-prem/OnPremAdmin.tsx (stable product mounts and boundaries)
+- scripts/test-render.mjs (15 product routes and two installation-state renders)
+- package.json (include new focused model test in existing test command)
+No source documentation or migration files were edited.
+
+Verification
+- npm run build: passes. Existing large-JavaScript-chunk warning remains.
+- npm test: 51 model tests pass, existing render assertions pass, 15 new product route render cases and two installation render cases pass.
+- Read-only QA found the Node import extension and sidebar persistence issues; both were corrected.
+- Browser: Boards add, refresh persistence, confirmed delete, failure preserving domain state/history, successful retry; parent expand without navigation and multiple expanded groups; Cloud-to-Server expansion persistence; Mail outage keeps installed navigation and healthy Calendar/Disk/Documents accessible; reduced configuration hides Boards/Mail/Calendar; Disk and Documents inventory and control scope checked. No recorded browser warnings/errors in the verification tab.
+- Desktop dark layout visually inspected; initial narrow-layout domain dialog and table interactions checked. Full cross-browser, accessibility and exhaustive Cloud interaction coverage were not performed.
+No unrelated regressions were observed in the checks above. This is bounded verification, not a blanket guarantee or production parity claim.

@@ -9,10 +9,11 @@ import {
 } from '@mui/material';
 import { AddOutlined, ArrowBackOutlined, ContentCopyOutlined, FlagRounded, MoreVertOutlined, SearchOutlined, StarRounded } from '@mui/icons-material';
 import type { Group } from './data';
+import { cloudMemberId } from './sso-sync-model';
 import { defaultPermissions, defaultSettings, extraPeople, getDetails, newToken, people, productLabels, type GroupDetails, type Member, type Permissions, type Settings } from './group-model';
 
-import { PermissionControl, PermissionRow } from './PermissionControl';
-import { permissionState, systemGroups, type PermissionState } from './multi-model';
+import MultiGroupValueRow from './MultiGroupValueRow';
+import { normalizeBaseline, permissionState, systemGroups, type PermissionState } from './multi-model';
 import { roleConfig, everyoneSettings } from './role-model';
 import { RoleType, RoleQuotas, RoleRights, RoleSettings, RolePreview } from './MultiGroupControls';
 import type { GroupDefaultsTab } from './app/routes';
@@ -70,12 +71,19 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
   const [removeMember, setRemoveMember] = useState<Member | null>(null);
   const [addMembersOpen, setAddMembersOpen] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
-  const dirty = name !== group.name || manager !== group.manager || JSON.stringify(draft) !== JSON.stringify(getDetails(group));
+  const savedMembers = getDetails(group).members;
+  // Membership commits are immediate, including background SSO. Keep settings drafts intact.
+  useEffect(() => { setDraft(previous => ({ ...previous, members: savedMembers })); }, [savedMembers]);
+  const dirty = name !== group.name || manager !== group.manager || JSON.stringify({ ...draft, members: savedMembers }) !== JSON.stringify(getDetails(group));
   const inviteUrl = 'https://link.example/invite/' + draft.inviteToken;
   const filteredMembers = draft.members.filter(m => (m.name + ' ' + m.email + ' ' + m.position).toLocaleLowerCase('ru').includes(memberSearch.trim().toLocaleLowerCase('ru')));
-  const directory = [...people, ...extraPeople].filter(p => !draft.members.some(m => m.id === p.id));
+  const directory = [...people, ...extraPeople].filter(p => !savedMembers.some(m => cloudMemberId(m) === cloudMemberId(p)));
   const visibleCommunicationGroups = draft.permissions.communicationGroups.filter(id => groups.some(g => g.id === id));
+  const baseline = getDetails(normalizeBaseline(groups.find(group => group.systemGroup === 'everyone') ?? group));
   const config = roleConfig({ ...group, details: draft });
+  const roleTypeControl = system
+    ? <RoleType value={{ ...config, administrative: system === 'owner' || system === 'administrator' }} />
+    : <RoleType value={config} onChange={role => patch({ role })} />;
   const usedPercent = Math.min(100, Math.round(draft.storageUsed / draft.storageLimit * 100));
 
   function patch(values: Partial<GroupDetails>) { setDraft(previous => ({ ...previous, ...values })); setError(''); }
@@ -93,9 +101,9 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
     if (!system && groups.some(g => g.id !== group.id && g.name.trim().toLocaleLowerCase('ru') === name.trim().toLocaleLowerCase('ru'))) { setTab('main'); setError(roleMode ? 'Группа с таким названием уже существует.' : 'Группа с таким названием уже существует.'); return; }
     if (!roleMode && draft.passwordProtected && draft.invitePassword.trim().length < 6) { setTab('main'); setError('Укажите пароль для ссылки — минимум 6 символов.'); return; }
     if (communicationState === 'allow' && draft.permissions.communication === 'groups' && !visibleCommunicationGroups.length) { setTab('permissions'); setError(roleMode ? 'Выберите хотя бы одну группу для общения.' : 'Выберите хотя бы одну группу для общения.'); return; }
-    const normalized = { ...draft, permissions: { ...draft.permissions, communicationGroups: visibleCommunicationGroups } };
+    const normalized = getDetails(normalizeBaseline({ ...group, details: { ...draft, members: savedMembers, permissions: { ...draft.permissions, communicationGroups: visibleCommunicationGroups } } }));
     setDraft(normalized); setName(name.trim()); setError('');
-    onSave({ ...group, name: name.trim(), ...(roleMode ? { description: undefined, manager: '' } : { manager }), count: draft.members.length, details: normalized });
+    onSave({ ...group, name: name.trim(), ...(roleMode ? { description: undefined, manager: '' } : { manager }), count: savedMembers.length, details: normalized });
     notify(roleMode ? 'Изменения группы сохранены' : 'Изменения группы сохранены');
   }
   function resetTab() {
@@ -121,7 +129,8 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
     }
     if (tab === 'permissions') patch({ multiPermissions: {}, ...(roleMode ? { role: { ...config, adminPermissions: {} }, products: Object.fromEntries(multiGroupProducts.map(p => [p, false])) } : {}), permissions: { ...structuredClone(defaultPermissions), communicationGroups: roleMode ? defaultPermissions.communicationGroups.filter(id => groups.some(g => g.id === id)) : groups.filter(g => g.id !== group.id).slice(0, 3).map(g => g.id) } });
     if (tab === 'settings') patch(roleMode ? {
-      role: { ...config, preferences: { ...everyoneSettings, ...defaults?.role?.preferences } },
+      role: { ...config, preferences: { ...everyoneSettings, ...defaults?.role?.preferences }, settingStates: { ...defaults?.role?.settingStates }, recordingAccessUnset: false },
+      multiPermissions: { ...draft.multiPermissions, 'setting:invitation': 'allow' },
       meetingInvitationType: defaults?.meetingInvitationType ?? 'shared',
     } : { settings: { ...defaultSettings } });
     notify(roleMode ? 'Значения @everyone перенесены в черновик группы. Нажмите «Сохранить», чтобы сохранить.' : 'Значения восстановлены. Нажмите «Сохранить», чтобы сохранить.');
@@ -150,7 +159,12 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
 
   if (system && system !== 'everyone') return <>
     <Stack direction="row" gap={1.5} alignItems="center" sx={{ mb: 3 }}><IconButton aria-label="К списку групп" onClick={onBack}><ArrowBackOutlined /></IconButton><Typography variant="h4" component="h1">{group.name}</Typography><Chip size="small" color={systemInfo!.color} label={systemInfo!.caption} /></Stack>
-    <Paper variant="outlined" sx={{ p: 3, maxWidth: 820 }}><Typography variant="h6" sx={{ mb: 2 }}>Системная группа</Typography><Typography>{systemInfo!.description}</Typography><Alert severity="info" sx={{ mt: 3 }}>Состав и полномочия этой системной группы не редактируются здесь. Название и положение в списке закреплены; удалить группу нельзя.</Alert></Paper>
+    <Paper variant="outlined" sx={{ p: 3, maxWidth: 820 }}>
+      <Typography variant="h6" sx={{ mb: 2 }}>Системная группа</Typography>
+      <Typography>{systemInfo!.description}</Typography>
+      <Box sx={{ mt: 3 }}>{roleTypeControl}</Box>
+      <Alert severity="info" sx={{ mt: 3 }}>Состав и полномочия этой системной группы не редактируются здесь. Название и положение в списке закреплены; удалить группу нельзя.</Alert>
+    </Paper>
   </>;
   return <>
     {systemInfo && <Alert severity="info" sx={{ mb: 3 }}>{systemInfo.description}</Alert>}
@@ -175,7 +189,10 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
         <Stack spacing={2.5}>
           <Panel title={roleMode ? 'О группе' : 'О группе'}><Stack spacing={3}>
             <TextField label={roleMode ? 'Название группы' : 'Название группы'} fullWidth disabled={!!system} value={name} onChange={e => { setName(e.target.value); setError(''); }} inputProps={{ maxLength: 120 }} />
-            {roleMode ? (system ? <Typography variant="body2" color="text.secondary">Системная группа · название и состав определяются автоматически</Typography> : <RoleType value={config} onChange={role => patch({ role })} />) : <TextField select label="Администратор группы" fullWidth value={manager} onChange={e => setManager(e.target.value)} helperText="Назначьте администратора группы из списка сотрудников для управления составом.">
+            {roleMode ? <>
+              {roleTypeControl}
+              {system && <Typography variant="body2" color="text.secondary">Системная группа · название и состав определяются автоматически</Typography>}
+            </> : <TextField select label="Администратор группы" fullWidth value={manager} onChange={e => setManager(e.target.value)} helperText="Назначьте администратора группы из списка сотрудников для управления составом.">
               <MenuItem value="">Не назначен</MenuItem>{draft.members.map(m => <MenuItem key={m.id} value={m.name}>{m.name}</MenuItem>)}
             </TextField>}
           </Stack></Panel>
@@ -227,7 +244,7 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
       {tab === 'products' && <><Panel title="Продукты">
         {roleMode ? multiGroupProducts.map(product => {
           const key = 'product:' + product;
-          return <PermissionRow key={key} label={product} value={permissionState(draft.multiPermissions, key, !!draft.products[product])}
+          return <MultiGroupValueRow key={key} label={product} systemDefault={system === 'everyone'} baseline={baseline.multiPermissions?.[key] === 'allow'} value={permissionState(draft.multiPermissions, key, !!draft.products[product])}
             onChange={state => {
               changeState(key, state);
               patch({ products: { ...draft.products, [product]: state === 'allow' } });
@@ -235,8 +252,9 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
         }) : productLabels.map(product => <ToggleRow key={product} label={product} value={!!draft.products[product]}
           onChange={value => patch({ products: { ...draft.products, [product]: value } })} />)}
       </Panel>{actions}</>}
-      {tab === 'permissions' && roleMode && <><Panel title="Права"><RoleRights states={draft.multiPermissions} onState={changeState} systemDefault={!!system} permissions={draft.permissions} onPermission={permission} value={config} onChange={role => patch({ role })} communication={<>
-          <SettingRow label="Общение с сотрудниками" description="Личные чаты и звонки"><PermissionControl label="Общение с сотрудниками" value={communicationState} onChange={state => { changeState('communication', state); if (state === 'allow' && draft.permissions.communication === 'none') permission('communication', 'all'); }} /></SettingRow>
+      {tab === 'permissions' && roleMode && <><Panel title="Права"><RoleRights baseline={baseline} states={draft.multiPermissions} onState={changeState} systemDefault={!!system} permissions={draft.permissions} onPermission={permission} value={config} onChange={role => patch({ role })} communication={<>
+          <SettingRow label="Общение с сотрудниками" description="Личные чаты и звонки"><MultiGroupValueRow label="Общение с сотрудниками" systemDefault={system === 'everyone'}
+            baseline={baseline.multiPermissions?.communication === 'allow'} value={communicationState} onChange={state => { changeState('communication', state); if (state === 'allow' && draft.permissions.communication === 'none') permission('communication', 'all'); }} /></SettingRow>
           {communicationState === 'allow' && <SettingRow label="Область общения"><TextField select value={draft.permissions.communication === 'none' ? 'all' : draft.permissions.communication} onChange={e => permission('communication', e.target.value as Permissions['communication'])} slotProps={{ select: { inputProps: { 'aria-label': 'Область общения' } } }} sx={{ width: 205 }}><MenuItem value="all">Все сотрудники</MenuItem><MenuItem value="groups">Выбранные группы</MenuItem></TextField></SettingRow>}
           {communicationState === 'allow' && draft.permissions.communication === 'groups' && <SettingRow label={`Выбрано групп: ${visibleCommunicationGroups.length}`}><Button size="small" onClick={() => { setSelectedGroups(visibleCommunicationGroups); setGroupSelect(true); }}>Изменить</Button></SettingRow>}
       </>} /></Panel>{actions}</>}
@@ -262,8 +280,10 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
         </Section>
         <Section title="Курсы"><ToggleRow label="Возможность создавать курсы" value={draft.permissions.createCourses} onChange={v => permission('createCourses', v)} /></Section>
       </Panel>{actions}</>}
-      {tab === 'settings' && roleMode && <><Panel title="Настройки"><RoleSettings value={config} onChange={role => patch({ role })}
-        invitationType={draft.meetingInvitationType ?? 'shared'} onInvitationTypeChange={meetingInvitationType => patch({ meetingInvitationType })} /></Panel>{actions}</>}
+      {tab === 'settings' && roleMode && <><Panel title="Настройки"><RoleSettings systemDefault={system === 'everyone'} baseline={baseline}
+        invitationUnset={draft.multiPermissions?.['setting:invitation'] === 'unset' || (!draft.meetingInvitationType && !draft.multiPermissions?.['setting:invitation'])}
+        onInvitationUnset={() => changeState('setting:invitation', 'unset')} value={config} onChange={role => patch({ role })}
+        invitationType={draft.meetingInvitationType ?? 'shared'} onInvitationTypeChange={meetingInvitationType => { changeState('setting:invitation', 'allow'); patch({ meetingInvitationType }); }} /></Panel>{actions}</>}
       {tab === 'settings' && !roleMode && <><Panel title="Настройки">
         <Section title="Запись мероприятия" first>
           <ToggleRow label="Запускать запись при старте мероприятия" description="Запись начнётся автоматически после запуска мероприятия" value={draft.settings.autoRecord} onChange={v => setting('autoRecord', v)} />

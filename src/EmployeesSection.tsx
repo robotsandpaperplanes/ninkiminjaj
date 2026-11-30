@@ -1,13 +1,17 @@
 import { Dialog, Menu, TextField } from './app/ModeVisibility';
-import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, MenuItem, Pagination, PaginationItem, Paper, Stack, Switch, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
+import { useEffect, useId, useMemo, useRef, useState, type Dispatch, type FocusEvent, type SetStateAction } from 'react';
+import { Alert, Box, Button, Checkbox, Chip, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, MenuItem, Pagination, PaginationItem, Paper, Stack, Switch, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Tooltip, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { visuallyHidden } from '@mui/utils';
 import { SearchOutlined, ReplayOutlined, ChevronLeft, ChevronRight, MoreVertOutlined } from '@mui/icons-material';
 import EmployeeProfileDialog, { EmployeeAvatar } from './EmployeeProfileDialog';
 import EmployeeProfileFieldsDialog from './EmployeeProfileFieldsDialog';
 import { meetingPreferenceLabels, recordingAccessLabels } from './group-model';
 import { approveEmployee, createEmployeeDatabase, removeEmployees, saveEmployeeProfileField, type Employee, type EmployeeDatabase, type EmployeeSettings } from './employee-data';
+import type { Group } from './data';
+import { displayedEmployeeRoles, indexEmployeeRoles } from './employee-table-roles';
 
-type Props = { database: EmployeeDatabase; setDatabase: Dispatch<SetStateAction<EmployeeDatabase>>; notify: (value: string) => void };
+type Props = { database: EmployeeDatabase; roles: readonly Group[]; setDatabase: Dispatch<SetStateAction<EmployeeDatabase>>; notify: (value: string) => void };
 type EmployeeModal =
   | { kind: 'invite' | 'profile-fields' | 'reset' | 'tariff' }
   | { kind: 'remove'; ids: string[] }
@@ -15,8 +19,44 @@ type EmployeeModal =
 
 const menuItemHeight = 40;
 const menuHeight = 5 * menuItemHeight + 16;
+const tariffWidth = 140;
+const minRolesWidth = 260;
+const additionalWidth = 204;
+const approvalWidth = 144;
+const employeeRank = { owner: 0, admin: 1, employee: 2, guest: 3 } as const;
+const nameLineHeight = '24px';
+const rowLabelCell = { verticalAlign: 'top', py: 1.75 } as const;
 
-export default function EmployeesSection({ database, setDatabase, notify }: Props) {
+const pinnedCell = {
+  position: 'sticky', zIndex: 1, bgcolor: 'background.paper',
+  backgroundImage: 'linear-gradient(var(--employee-row-tint, transparent), var(--employee-row-tint, transparent))',
+} as const;
+const identityCell = { ...pinnedCell, left: 0, pl: { xs: 1, md: 2 }, pr: { xs: 1, md: 2 } } as const;
+const actionsCell = { ...pinnedCell, right: 0, px: 0.5, textAlign: 'center' } as const;
+const designationChip = { maxWidth: '100%', minHeight: 24, height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 } } as const;
+
+function updateScrollEdges(container: HTMLElement) {
+  container.toggleAttribute('data-scroll-left', container.scrollLeft > 1);
+  container.toggleAttribute('data-scroll-right', container.scrollWidth - container.clientWidth - container.scrollLeft > 1);
+}
+
+function revealMiddleControl(event: FocusEvent<HTMLTableRowElement>) {
+  const row = event.currentTarget;
+  const cell = event.target.closest('td');
+  const identity = row.cells[0];
+  const actions = row.cells[row.cells.length - 1];
+  if (!cell || cell.parentElement !== row || cell === identity || cell === actions) return;
+  const viewport = row.closest<HTMLElement>('.MuiTableContainer-root');
+  if (!viewport) return;
+  const target = event.target.getBoundingClientRect();
+  const left = identity.getBoundingClientRect().right;
+  const right = actions.getBoundingClientRect().left;
+  // Native focus scrolling cannot see when a sticky cell covers a middle control.
+  if (target.left < left) viewport.scrollLeft += target.left - left;
+  else if (target.right > right) viewport.scrollLeft += target.right - right;
+}
+
+export default function EmployeesSection({ database, roles, setDatabase, notify }: Props) {
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -26,24 +66,35 @@ export default function EmployeesSection({ database, setDatabase, notify }: Prop
   const [menu, setMenu] = useState<{ anchor: HTMLButtonElement; id: string; above: boolean } | null>(null);
   const menuId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
+  const tableViewport = useRef<HTMLDivElement>(null);
+  const roleIndex = useMemo(() => indexEmployeeRoles(roles), [roles]);
   const [draft, setDraft] = useState(database.settings);
+  useEffect(() => {
+    const container = tableViewport.current;
+    if (!container) return;
+    updateScrollEdges(container);
+    const observer = new ResizeObserver(() => updateScrollEdges(container));
+    observer.observe(container);
+    const table = container.querySelector('table');
+    if (table) observer.observe(table);
+    return () => observer.disconnect();
+  }, [tab]);
   useEffect(() => { setDraft(database.settings); }, [database.settings]);
   useEffect(() => { setSelected(ids => ids.filter(id => database.employees.some(e => e.id === id))); }, [database.employees]);
   const rows = database.employees.filter(e => e.status === (tab === 1 ? 'requested' : tab === 2 ? 'invited' : 'active')).filter(e => `${e.name} ${e.email}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')));
-  const rank = (e: Employee) => e.role === 'owner' || e.role === 'admin' ? 0 : e.role === 'guest' ? 2 : 1;
-  const orderedRows = tab === 0 ? [...rows].sort((a, b) => rank(a) - rank(b)) : rows;
+  const orderedRows = [...rows].sort((a, b) => employeeRank[a.role] - employeeRank[b.role]);
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pageRows = orderedRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const selectable = pageRows.filter(e => e.role !== 'owner');
-  const columnCount = tab > 0 ? 6 : 5;
+  const columnCount = tab === 1 ? 6 : 5;
+  const middleWidth = tariffWidth + minRolesWidth + additionalWidth + (tab === 1 ? approvalWidth : 0);
   const menuEmployee = pageRows.find(employee => employee.id === menu?.id);
   const profile = modal?.kind === 'employee-profile' ? database.employees.find(e => e.id === modal.id) : undefined;
   useEffect(() => { if (page !== currentPage) { setPage(currentPage); setSelected([]); } }, [page, currentPage]);
   const count = (status: Employee['status']) => database.employees.filter(e => e.status === status).length;
   const dirty = JSON.stringify(draft) !== JSON.stringify(database.settings);
   const change = <K extends keyof EmployeeSettings>(key: K, value: EmployeeSettings[K]) => setDraft(previous => ({ ...previous, [key]: value }));
-  const sections = tab === 0 ? [{ title: 'Администраторы', rows: pageRows.filter(e => ['owner', 'admin'].includes(e.role)) }, { title: 'Сотрудники', rows: pageRows.filter(e => e.role === 'employee') }, { title: 'Гости', rows: pageRows.filter(e => e.role === 'guest') }] : [{ title: '', rows: pageRows }];
 
   function openMenu(anchor: HTMLButtonElement, id: string) {
     anchor.focus({ preventScroll: true });
@@ -54,6 +105,16 @@ export default function EmployeesSection({ database, setDatabase, notify }: Prop
 
   function showProfile(id: string) {
     setModal({ kind: 'employee-profile', id });
+  }
+
+  function toggleEmployee(id: string) {
+    setSelected(ids => ids.includes(id) ? ids.filter(selectedId => selectedId !== id) : [...ids, id]);
+  }
+
+  function approveRequest(id: string) {
+    setSelected(ids => ids.filter(selectedId => selectedId !== id));
+    setDatabase(db => approveEmployee(db, id));
+    notify('Запрос одобрен. Пользователь добавлен в сотрудники.');
   }
 
   function focusSearchIfTriggerDisappeared() {
@@ -97,13 +158,55 @@ export default function EmployeesSection({ database, setDatabase, notify }: Prop
         <Typography color="text.secondary">Найдено: {rows.length}</Typography>
         {!!selected.length && <><Typography>Выбрано: {selected.length}</Typography><Button color="error" onClick={() => setModal({ kind: 'remove', ids: selected })}>{tab === 1 ? 'Отклонить запросы' : tab === 2 ? 'Отменить приглашения' : 'Удалить из организации'}</Button></>}
       </Stack>
-      <TableContainer component={Paper} variant="outlined"><Table aria-label={tab === 0 ? 'Сотрудники организации' : tab === 1 ? 'Запросы на вступление' : 'Приглашения сотрудников'} sx={{ minWidth: 700 }}>
-        <TableHead><TableRow><TableCell padding="checkbox"><Checkbox aria-label="Выбрать всех на странице" disabled={!selectable.length} checked={!!selectable.length && selectable.every(e => selected.includes(e.id))} indeterminate={selected.length > 0 && !selectable.every(e => selected.includes(e.id))} onChange={e => setSelected(e.target.checked ? selectable.map(p => p.id) : [])} /></TableCell><TableCell>Имя</TableCell><TableCell>Почта</TableCell><TableCell>Тариф</TableCell>{tab > 0 && <TableCell>Статус / действие</TableCell>}<TableCell aria-label="Действия" /></TableRow></TableHead>
-        <TableBody>{sections.map(section => <SectionRows key={section.title} {...section} tab={tab} columnCount={columnCount}
-          selected={selected} openMenu={openMenu} openProfile={showProfile} menuId={menuId} menuEmployeeId={menuEmployee?.id}
-          toggle={id => setSelected(ids => ids.includes(id) ? ids.filter(i => i !== id) : [...ids, id])}
-          approve={id => { setSelected(ids => ids.filter(selectedId => selectedId !== id)); setDatabase(db => approveEmployee(db, id)); notify('Запрос одобрен. Пользователь добавлен в сотрудники.'); }} />)}
-        {!rows.length && <TableRow><TableCell colSpan={columnCount} sx={{ textAlign: 'center', py: 6 }}><Typography>{query ? 'Ничего не найдено' : 'Список пуст'}</Typography>{query && <Button onClick={() => { setQuery(''); setPage(1); }}>Сбросить поиск</Button>}</TableCell></TableRow>}</TableBody>
+      <TableContainer component={Paper} variant="outlined" ref={tableViewport} role="region" tabIndex={0}
+        aria-label="Прокручиваемая таблица сотрудников" onScroll={event => updateScrollEdges(event.currentTarget)}
+        sx={{
+          '--employee-identity-width': 'min(400pt, calc(100cqw - var(--employee-actions-width) - var(--employee-middle-visible-width)))',
+          '--employee-actions-width': { xs: '48px', md: '56px' },
+          '--employee-middle-visible-width': { xs: '56px', sm: '96px' },
+          isolation: 'isolate', maxWidth: '100%', containerType: 'inline-size',
+          '&[data-scroll-left] .employee-identity-cell': { boxShadow: theme => `3px 0 4px -2px ${theme.palette.divider}` },
+          '&[data-scroll-right] .employee-actions-cell': { boxShadow: theme => `-3px 0 4px -2px ${theme.palette.divider}` },
+        }}>
+        <Table aria-label={tab === 0 ? 'Сотрудники организации' : tab === 1 ? 'Запросы на вступление' : 'Приглашения сотрудников'} sx={{
+          tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0,
+          minWidth: `calc(var(--employee-identity-width) + var(--employee-actions-width) + ${middleWidth}px)`,
+        }}>
+        <colgroup>
+          <col style={{ width: 'var(--employee-identity-width)' }} />
+          <col style={{ width: tariffWidth }} />
+          <col />
+          <col style={{ width: additionalWidth }} />
+          {tab === 1 && <col style={{ width: approvalWidth }} />}
+          <col style={{ width: 'var(--employee-actions-width)' }} />
+        </colgroup>
+        <TableHead><TableRow>
+          <TableCell className="employee-identity-cell" sx={{ ...identityCell, py: 0.5 }}>
+            <Stack direction="row" alignItems="center" gap={{ xs: 0.5, md: 1 }}>
+              <Checkbox size="small" disabled={!selectable.length}
+                checked={!!selectable.length && selectable.every(e => selected.includes(e.id))}
+                indeterminate={selected.length > 0 && !selectable.every(e => selected.includes(e.id))}
+                onChange={e => setSelected(e.target.checked ? selectable.map(p => p.id) : [])}
+                slotProps={{ input: { 'aria-label': 'Выбрать всех на странице' } }} />
+              Сотрудник
+            </Stack>
+          </TableCell>
+          <TableCell>Тариф</TableCell><TableCell>Роли</TableCell><TableCell>Дополнительно</TableCell>
+          {tab === 1 && <TableCell>Действие</TableCell>}
+          <TableCell className="employee-actions-cell" sx={{ ...actionsCell, px: 0 }}>
+            <Box component="span" sx={theme => ({ fontSize: { xs: 10, md: 11 }, [theme.breakpoints.down('sm')]: visuallyHidden })}>Действия</Box>
+          </TableCell>
+        </TableRow></TableHead>
+        <TableBody>{pageRows.map(employee => <EmployeeRow key={employee.id} employee={employee} tab={tab}
+          roles={displayedEmployeeRoles(employee, roleIndex)} selected={selected.includes(employee.id)}
+          menuOpen={menuEmployee?.id === employee.id} menuId={menuId}
+          openMenu={openMenu} openProfile={showProfile} toggle={toggleEmployee} approve={approveRequest} />)}
+        {!rows.length && <TableRow><TableCell colSpan={columnCount} sx={{ p: 0 }}>
+          <Box sx={{ position: 'sticky', left: 0, width: '100cqw', textAlign: 'center', py: 6 }}>
+            <Typography>{query ? 'Ничего не найдено' : 'Список пуст'}</Typography>
+            {query && <Button onClick={() => { setQuery(''); setPage(1); }}>Сбросить поиск</Button>}
+          </Box>
+        </TableCell></TableRow>}</TableBody>
       </Table></TableContainer>
       <Stack direction="row" flexWrap="wrap" alignItems="center" justifyContent="space-between" useFlexGap gap={2} sx={{ mt: 2 }}>
         <Stack direction="row" alignItems="center" gap={1.5}>
@@ -169,59 +272,92 @@ type RowActions = {
   menuId: string;
 };
 
-function SectionRows({ title, rows, tab, columnCount, selected, menuEmployeeId, ...actions }: RowActions & {
-  title: string; rows: Employee[]; tab: number; columnCount: number; selected: string[]; menuEmployeeId?: string;
-}) {
-  if (!rows.length) return null;
-  return <>
-    {title && <TableRow><TableCell colSpan={columnCount} sx={{ pt: 3, pb: 1, borderBottom: 0 }}><Typography fontWeight={500}>{title}</Typography></TableCell></TableRow>}
-    {rows.map(employee => <EmployeeRow key={employee.id} employee={employee} tab={tab}
-      selected={selected.includes(employee.id)} menuOpen={menuEmployeeId === employee.id} {...actions} />)}
-  </>;
-}
+const employeeDesignations = {
+  owner: { label: 'Владелец', color: 'warning' },
+  admin: { label: 'Админ', color: 'info' },
+  guest: { label: 'Гость', color: 'default' },
+} as const;
 
-function EmployeeRow({ employee, tab, selected, menuOpen, menuId, openMenu, openProfile, toggle, approve }: RowActions & {
+function EmployeeRow({ employee, roles, tab, selected, menuOpen, menuId, openMenu, openProfile, toggle, approve }: RowActions & {
   employee: Employee; tab: number; selected: boolean; menuOpen: boolean;
+  roles: ReturnType<typeof displayedEmployeeRoles>;
 }) {
   const profileButton = useRef<HTMLButtonElement>(null);
-  const { id, name, role, email, tariff } = employee;
+  const { id, name, role, email, tariff, status } = employee;
+  const designation = role === 'employee' ? undefined : employeeDesignations[role];
   function showProfile() {
     profileButton.current?.focus({ preventScroll: true });
     openProfile(id);
   }
 
-  return <TableRow hover selected={selected} onClick={showProfile} sx={{ cursor: 'pointer' }}>
-    <TableCell padding="checkbox" onClick={event => event.stopPropagation()}>
-      <Checkbox disabled={role === 'owner'} checked={selected} onChange={() => toggle(id)} inputProps={{ 'aria-label': `Выбрать: ${name}` }} />
-    </TableCell>
-    <TableCell sx={{ py: 2 }}>
-      <Stack direction="row" gap={2} alignItems="center">
-        <EmployeeAvatar employee={employee} size={44} />
-        <Box>
-          <Box component="button" type="button" ref={profileButton} aria-label={`Открыть профиль: ${name}`}
-            onClick={event => { event.stopPropagation(); showProfile(); }}
-            sx={{ font: 'inherit', fontSize: '1rem', color: 'inherit', bgcolor: 'transparent', border: 0, p: 0, textAlign: 'left', cursor: 'pointer', overflowWrap: 'anywhere' }}>
-            {name}
-          </Box>
-          {role === 'owner' && <Typography variant="body2" color="text.secondary">Создатель организации</Typography>}
-          {role === 'guest' && <Box><Chip size="small" variant="outlined" label="Гость" /></Box>}
+  return <TableRow hover selected={selected} onClick={showProfile} onFocus={revealMiddleControl} sx={theme => ({
+    cursor: 'pointer',
+    '&:hover': { '--employee-row-tint': theme.palette.action.hover },
+    '&.Mui-selected': { '--employee-row-tint': alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity) },
+    '&.Mui-selected:hover': {
+      '--employee-row-tint': alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity + theme.palette.action.hoverOpacity),
+    },
+  })}>
+    <TableCell className="employee-identity-cell" sx={{ ...identityCell, ...rowLabelCell }}>
+      <Stack direction="row" gap={{ xs: 0.5, md: 1 }} alignItems="center">
+        <Box onClick={event => event.stopPropagation()} sx={{ flexShrink: 0 }}>
+          <Checkbox size="small" disabled={role === 'owner'} checked={selected} onChange={() => toggle(id)}
+            slotProps={{ input: { 'aria-label': `Выбрать: ${name}` } }} />
         </Box>
+        <EmployeeAvatar employee={employee} size={44} />
+        <Tooltip title={<><div>{name}</div><div>{email}</div></>} describeChild>
+          <Box sx={{ flex: 1, minWidth: 0, minHeight: 44 }}>
+            <Box component="button" type="button" ref={profileButton} aria-label={`Открыть профиль: ${name}`}
+              onClick={event => { event.stopPropagation(); showProfile(); }}
+              sx={{
+                display: 'block', maxWidth: '100%', font: 'inherit', fontSize: '1rem', color: 'inherit',
+                bgcolor: 'transparent', border: 0, p: 0, textAlign: 'left', cursor: 'pointer',
+                lineHeight: nameLineHeight, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              }}>
+              {name}
+            </Box>
+            <Typography noWrap variant="body2" color="text.secondary">{email}</Typography>
+          </Box>
+        </Tooltip>
       </Stack>
     </TableCell>
-    <TableCell sx={{ overflowWrap: 'anywhere' }}>{email}</TableCell>
-    <TableCell sx={{ whiteSpace: 'nowrap' }}>{tariff}</TableCell>
-    {tab > 0 && <TableCell>{tab === 1
-      ? <Button onClick={event => { event.stopPropagation(); approve(id); }}>Одобрить</Button>
-      : <Chip size="small" variant="outlined" label="Ожидает подтверждения" />}</TableCell>}
-    <TableCell align="right" padding="checkbox">
+    <TableCell sx={{ ...rowLabelCell, lineHeight: nameLineHeight, whiteSpace: 'nowrap' }}>{tariff}</TableCell>
+    <TableCell sx={rowLabelCell}><EmployeeRoleChips roles={roles} /></TableCell>
+    <TableCell sx={rowLabelCell}>
+      <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.5}>
+        {designation && <Chip size="small" {...designation} sx={designationChip} />}
+        {status === 'invited' && <Chip size="small" label="Ожидает подтверждения" sx={designationChip} />}
+      </Stack>
+    </TableCell>
+    {tab === 1 && <TableCell sx={{ ...rowLabelCell, pt: 1 }}><Button onClick={event => { event.stopPropagation(); approve(id); }}>Одобрить</Button></TableCell>}
+    <TableCell className="employee-actions-cell" sx={{ ...actionsCell, verticalAlign: 'top', pt: '11px' }}>
       <IconButton aria-label={`Действия: ${name}`} aria-haspopup="menu" aria-expanded={menuOpen}
         aria-controls={menuOpen ? menuId : undefined} size="small"
         onClick={event => { event.stopPropagation(); openMenu(event.currentTarget, id); }}
-        sx={{ mr: 1, '&[aria-expanded="true"]': { bgcolor: 'action.selected' } }}>
+        sx={{ '&[aria-expanded="true"]': { bgcolor: 'action.selected' } }}>
         <MoreVertOutlined fontSize="small" />
       </IconButton>
     </TableCell>
   </TableRow>;
+}
+
+function EmployeeRoleChips({ roles }: { roles: ReturnType<typeof displayedEmployeeRoles> }) {
+  const hidden = roles.slice(3);
+  return <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.5}>
+    {roles.slice(0, 3).map(([id, label]) => (
+      <Tooltip key={id} title={label}>
+        <Chip size="small" variant="outlined" label={label} sx={{ maxWidth: '100%' }} />
+      </Tooltip>
+    ))}
+    {hidden.length > 0 && <Tooltip describeChild title={
+      <Box component="ul" sx={{ m: 0, pl: 2, overflowWrap: 'anywhere' }}>
+        {hidden.map(([id, label]) => <li key={id}>{label}</li>)}
+      </Box>
+    }>
+      <Chip component="button" type="button" size="small" variant="outlined" clickable label="···"
+        aria-label={`Скрытые роли: ${hidden.length}`} onClick={event => event.stopPropagation()} />
+    </Tooltip>}
+  </Stack>;
 }
 
 function PreviousPage() { return <Stack direction="row" alignItems="center"><ChevronLeft /><Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>Назад</Box></Stack>; }

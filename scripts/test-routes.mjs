@@ -25,6 +25,7 @@ test('route roundtrips preserve entity IDs and network tabs without mixing modes
     { mode: 'on-prem', section: 'network', tab: 'fqdn' },
     { mode: 'on-prem', section: 'network', tab: 'history' },
     { mode: 'on-prem', section: 'license' },
+    ...['accounts', 'security', 'servers', 'smtp'].map(section => ({ mode: 'on-prem', section })),
   ]) {
     const url = new URL(routePath(route), 'http://localhost');
     assert.deepEqual(parseRoute(url.pathname, url.search), route);
@@ -53,4 +54,23 @@ test('remembered destinations are mode-scoped and tolerate unavailable storage',
     assert.deepEqual(rememberedRoute('cloud'), { mode: 'cloud', section: 'groups' });
     assert.deepEqual(rememberedRoute('on-prem'), { mode: 'on-prem', section: 'certificates' });
   } finally { delete globalThis.localStorage; }
+});
+
+
+test('design-system route is development-only and preserves its product origin', () => {
+  assert.equal(parseRoute('/design-system'), null);
+  assert.equal(parseRoute('/design-system', '', '', false), null);
+  for (const origin of [
+    { mode: 'cloud', section: 'multi-groups', id: 'multi-system-everyone', groupTab: 'settings' },
+    { mode: 'on-prem', section: 'network', tab: 'fqdn' },
+  ]) {
+    const preview = { ...origin, page: 'design-system' };
+    assert.equal(routePath(preview), '/design-system');
+    assert.deepEqual(parseRoute('/design-system', '', '', true, origin), preview);
+    assert.equal(routePath({ ...preview, page: undefined }), routePath(origin));
+  }
+  assert.equal(parseRoute('/design-system/components', '', '', true), null);
+  globalThis.localStorage = { getItem: () => '/design-system' };
+  try { assert.equal(rememberedRoute('cloud').page, undefined); }
+  finally { delete globalThis.localStorage; }
 });

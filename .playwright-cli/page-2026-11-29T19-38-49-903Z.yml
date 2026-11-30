@@ -1,0 +1,281 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - separator [ref=e8]
+        - generic [ref=e9]:
+          - paragraph [ref=e10]: Бизнес
+          - button [ref=e376] [cursor=pointer]: Облако
+        - button [ref=e377] [cursor=pointer]: Тарифы
+        - button [ref=e378] [cursor=pointer]
+        - button [ref=e379] [cursor=pointer]
+        - button [ref=e380] [cursor=pointer]
+        - button [ref=e381] [cursor=pointer]
+    - navigation [ref=e382]:
+      - generic [ref=e32]:
+        - generic [ref=e33]: Dunder Mifflin Paper Co
+        - list [ref=e34]:
+          - button [ref=e383] [cursor=pointer]:
+            - generic [ref=e36]: Организация
+          - button [ref=e384] [cursor=pointer]:
+            - generic [ref=e39]: Сотрудники
+          - button [ref=e385] [cursor=pointer]:
+            - generic [ref=e44]: Группы (сейчас)
+          - button [ref=e386] [cursor=pointer]:
+            - generic [ref=e47]: Группы (мульти)
+          - button [ref=e387] [cursor=pointer]:
+            - generic [ref=e50]: Роли
+          - button [ref=e388] [cursor=pointer]:
+            - generic [ref=e53]: Федерации
+      - generic [ref=e55]:
+        - separator [ref=e56]
+        - generic [ref=e57]: Управление
+        - list [ref=e58]:
+          - button [ref=e389] [cursor=pointer]:
+            - generic [ref=e60]: Журнал событий
+          - button [ref=e390] [cursor=pointer]:
+            - generic [ref=e63]: Мониторинг
+          - button [ref=e391] [cursor=pointer]:
+            - generic [ref=e66]: Безопасность
+          - button [ref=e392] [cursor=pointer]:
+            - generic [ref=e69]: Интеграции
+      - generic [ref=e71]:
+        - separator [ref=e72]
+        - generic [ref=e73]: Счета и платные функции
+        - list [ref=e74]:
+          - button [ref=e393] [cursor=pointer]:
+            - generic [ref=e76]: Тарифы
+          - button [ref=e394] [cursor=pointer]:
+            - generic [ref=e79]: Брендирование
+          - button [ref=e395] [cursor=pointer]:
+            - generic [ref=e82]: Платные мероприятия
+          - button [ref=e396] [cursor=pointer]:
+            - generic [ref=e85]: Сертификат
+      - generic [ref=e87]:
+        - separator [ref=e88]
+        - generic [ref=e89]: Администрирование
+        - list [ref=e90]:
+          - button [ref=e397] [cursor=pointer]:
+            - generic [ref=e92]: Аналитика
+          - button [ref=e398] [cursor=pointer]:
+            - generic [ref=e95]: Устройства
+          - button [ref=e399] [cursor=pointer]:
+            - generic [ref=e98]: API и вебхуки
+          - button [ref=e400] [cursor=pointer]:
+            - generic [ref=e101]: SSO
+          - button [ref=e401] [cursor=pointer]:
+            - generic [ref=e104]: SIEM
+          - button [ref=e402] [cursor=pointer]:
+            - generic [ref=e107]: DLP
+    - main [ref=e109]:
+      - generic [ref=e111]:
+        - heading [level=1] [ref=e403]: Настройки SSO
+        - tablist [ref=e404]:
+          - tab [ref=e405] [cursor=pointer]: Идентификация
+          - tab [selected] [ref=e406] [cursor=pointer]: Синхронизация сотрудников
+        - tabpanel [ref=e407]:
+          - generic [ref=e208]:
+            - region [ref=e408]:
+              - generic [ref=e210]:
+                - generic [ref=e211]:
+                  - heading [level=2] [ref=e409]: LDAP-коннекторы
+                  - paragraph [ref=e213]: Синхронизация учётных записей из LDAP вашей компании и раздела «Сотрудники» МТС Линк
+                - button [ref=e410] [cursor=pointer]: Добавить
+              - alert [ref=e218]:
+                - generic [ref=e222]: "Демонстрация: подключения к LDAP не выполняются. Применение правил изменяет только состав выбранной группы в Cloud-прототипе."
+              - generic [ref=e223]:
+                - generic [ref=e224]:
+                  - generic [ref=e225]:
+                    - heading [level=3] [ref=e411]: Корпоративный каталог
+                    - button [ref=e412] [cursor=pointer]
+                  - generic [ref=e230]:
+                    - generic [ref=e231]: Синхронизировано
+                    - generic [ref=e233]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                    - paragraph [ref=e234]: "Последняя успешная синхронизация: 29.11.2026, 21:35"
+                    - paragraph [ref=e235]: Токен активен до 29.11.2027, 22:35 · демо
+                    - paragraph [ref=e239]: "Групп синхронизации: 3"
+                - generic [ref=e240]:
+                  - generic [ref=e241]:
+                    - heading [level=3] [ref=e413]: Каталог филиала
+                    - button [ref=e414] [cursor=pointer]
+                  - generic [ref=e246]:
+                    - generic [ref=e247]: Проблема с синхронизацией
+                    - generic [ref=e249]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                    - paragraph [ref=e250]: "Последняя успешная синхронизация: ещё не выполнялась"
+                    - paragraph [ref=e251]: Токен активен до 29.11.2027, 22:35 · демо
+                    - paragraph [ref=e255]: "Групп синхронизации: 3"
+                - generic [ref=e256]:
+                  - generic [ref=e257]:
+                    - heading [level=3] [ref=e415]: Новый каталог
+                    - button [ref=e416] [cursor=pointer]
+                  - generic [ref=e262]:
+                    - generic [ref=e263]: Не синхронизировано
+                    - generic [ref=e265]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                    - paragraph [ref=e266]: "Последняя успешная синхронизация: ещё не выполнялась"
+                    - paragraph [ref=e267]: Токен активен до 29.11.2027, 22:35 · демо
+                    - paragraph [ref=e271]: "Групп синхронизации: 0"
+                    - button [ref=e417] [cursor=pointer]: Добавить группы синхронизации
+                - generic [ref=e276]:
+                  - generic [ref=e277]:
+                    - heading [level=3] [ref=e418]: Архивный каталог
+                    - button [ref=e419] [cursor=pointer]
+                  - generic [ref=e282]:
+                    - generic [ref=e283]: Отключен
+                    - generic [ref=e285]: Коннектор МТС Линк · FreeIPA (Ald Pro)
+                    - paragraph [ref=e286]: "Последняя успешная синхронизация: ещё не выполнялась"
+                    - paragraph [ref=e287]: Токен активен до 29.11.2027, 22:35 · демо
+                    - paragraph [ref=e291]: "Групп синхронизации: 0"
+                    - button [ref=e420] [cursor=pointer]: Добавить группы синхронизации
+            - region [ref=e421]:
+              - generic [ref=e297]:
+                - heading [level=2] [ref=e422]: Правила
+                - button [ref=e423] [cursor=pointer]: Добавить
+              - table [ref=e424]:
+                - rowgroup [ref=e305]:
+                  - row [ref=e425]:
+                    - columnheader [ref=e426]: Правило
+                    - columnheader [ref=e427]: Состояние
+                    - columnheader [ref=e428]: Обновлено
+                    - columnheader [ref=e429]: Действия
+                - rowgroup [ref=e311]:
+                  - row [ref=e430]:
+                    - cell [ref=e431]:
+                      - paragraph [ref=e314]: "Каталог: сотрудники офиса"
+                      - generic [ref=e315]: Корпоративный каталог → Группа «Офис»
+                    - cell [ref=e432]:
+                      - generic [ref=e317]: Активно
+                    - cell [ref=e433]: 29.11.2026, 22:35
+                    - cell [ref=e434]:
+                      - button [ref=e435] [cursor=pointer]
+                  - row [ref=e436]:
+                    - cell [ref=e437]:
+                      - paragraph [ref=e326]: Продажи Санкт-Петербург
+                      - generic [ref=e327]: Корпоративный каталог → Группа «Образование»
+                    - cell [ref=e438]:
+                      - generic [ref=e329]: Готово к применению
+                    - cell [ref=e439]: 29.11.2026, 21:35
+                    - cell [ref=e440]:
+                      - button [ref=e441] [cursor=pointer]
+                  - row [ref=e442]:
+                    - cell [ref=e443]:
+                      - paragraph [ref=e338]: Проверка данных филиала
+                      - generic [ref=e339]: Каталог филиала → Группа «Образование»
+                    - cell [ref=e444]:
+                      - generic [ref=e341]: Ошибка синхронизации
+                    - cell [ref=e445]: 29.11.2026, 20:35
+                    - cell [ref=e446]:
+                      - button [ref=e447] [cursor=pointer]
+                  - row [ref=e448]:
+                    - cell [ref=e449]:
+                      - paragraph [ref=e350]: Новое назначение
+                      - generic [ref=e351]: Корпоративный каталог → Группа «Образование»
+                    - cell [ref=e450]:
+                      - generic [ref=e353]: Черновик
+                    - cell [ref=e451]: 29.11.2026, 19:35
+                    - cell [ref=e452]:
+                      - button [ref=e453] [cursor=pointer]
+                  - row [ref=e454]:
+                    - cell [ref=e455]:
+                      - paragraph [ref=e362]: Архивное назначение
+                      - generic [ref=e363]: Архивный каталог → Группа «Образование»
+                    - cell [ref=e456]:
+                      - generic [ref=e365]: Источник синхронизации отключен
+                    - cell [ref=e457]: 29.11.2026, 18:35
+                    - cell [ref=e458]:
+                      - button [ref=e459] [cursor=pointer]
+  - dialog "Данные подключения для синхронизации пользователей" [active] [ref=e462]:
+    - generic [ref=e463]:
+      - heading "Данные подключения для синхронизации пользователей" [level=2] [ref=e464]
+      - generic [ref=e466]:
+        - alert [ref=e467]:
+          - generic [ref=e471]: "Демонстрационная конфигурация. Используйте только тестовые данные. Пароль не сохраняется: хранится только признак его наличия."
+        - generic [ref=e472]:
+          - generic [ref=e473]:
+            - text: Название коннектора
+            - generic [aria-hidden] [ref=e474]: "*"
+          - generic [ref=e475]:
+            - textbox "Название коннектора" [ref=e476]: LDAP-коннектор
+            - group [aria-hidden]
+        - generic "Можно добавлять коннектор только того типа, который уже используется" [ref=e477]:
+          - generic [ref=e478]:
+            - generic [ref=e479]: Тип коннектора
+            - generic [ref=e480]:
+              - combobox "Тип коннектора Коннектор МТС Линк" [ref=e481] [cursor=pointer]: Коннектор МТС Линк
+              - textbox [aria-hidden]: mts
+              - group [aria-hidden]
+            - paragraph [ref=e482]: Можно добавлять коннектор только того типа, который уже используется
+        - generic [ref=e483]:
+          - generic [ref=e484]: SSO провайдер
+          - generic [ref=e485]:
+            - combobox "SSO провайдер FreeIPA (Ald Pro)" [ref=e486] [cursor=pointer]: FreeIPA (Ald Pro)
+            - textbox [aria-hidden]: FreeIPA (Ald Pro)
+            - group [aria-hidden]
+          - paragraph [ref=e487]: Показан провайдер из согласованного примера; полный каталог провайдеров не определён.
+        - generic [ref=e488]:
+          - generic [ref=e489]:
+            - generic [ref=e490]:
+              - text: Адрес сервера LDAP (без протокола)
+              - generic [aria-hidden] [ref=e491]: "*"
+            - generic [ref=e492]:
+              - textbox "Адрес сервера LDAP (без протокола)" [ref=e493]
+              - group [aria-hidden]
+          - generic [ref=e494]:
+            - generic [ref=e495]:
+              - text: Порт
+              - generic [aria-hidden] [ref=e496]: "*"
+            - generic [ref=e497]:
+              - textbox "Порт" [ref=e498]: "389"
+              - group [aria-hidden]
+        - generic [ref=e499]:
+          - generic [ref=e500]:
+            - generic [ref=e501]: Версия протокола LDAP
+            - generic [ref=e502]:
+              - combobox "Версия протокола LDAP 3" [ref=e503] [cursor=pointer]: "3"
+              - textbox [aria-hidden]: "3"
+              - group [aria-hidden]
+          - generic [ref=e504]:
+            - generic [ref=e505]: Шифрование
+            - generic [ref=e506]:
+              - combobox "Шифрование Не использовать" [ref=e507] [cursor=pointer]: Не использовать
+              - textbox [aria-hidden]: none
+              - group [aria-hidden]
+            - paragraph [ref=e508]: Только демонстрационный вариант из примера
+        - generic [ref=e509]:
+          - generic [ref=e510]:
+            - text: Домен LDAP
+            - generic [aria-hidden] [ref=e511]: "*"
+          - generic [ref=e512]:
+            - textbox "Домен LDAP" [ref=e513]
+            - group [aria-hidden]
+        - generic [ref=e514]:
+          - generic [ref=e515]:
+            - text: Базовый фильтр
+            - generic [aria-hidden] [ref=e516]: "*"
+          - generic [ref=e517]:
+            - textbox "Базовый фильтр" [ref=e518]: (objectClass=person)
+            - group [aria-hidden]
+          - paragraph [ref=e519]: Метаданные подключения; произвольные LDAP-запросы в прототипе не выполняются.
+        - generic [ref=e520]:
+          - generic [ref=e521] [cursor=pointer]:
+            - switch "Следовать по ссылкам" [ref=e524]
+            - generic [ref=e527]: Следовать по ссылкам
+          - paragraph [ref=e528]: Автоматически следовать по ссылкам, возвращаемым сервером LDAP
+        - generic [ref=e529]:
+          - generic [ref=e530]:
+            - text: Логин LDAP
+            - generic [aria-hidden] [ref=e531]: "*"
+          - generic [ref=e532]:
+            - textbox "Логин LDAP" [ref=e533]
+            - group [aria-hidden]
+        - generic [ref=e534]:
+          - generic [ref=e535]:
+            - text: Пароль
+            - generic [aria-hidden] [ref=e536]: "*"
+          - generic [ref=e537]:
+            - textbox "Пароль" [ref=e538]
+            - button "Показать пароль" [ref=e540] [cursor=pointer]
+            - group [aria-hidden]
+          - paragraph [ref=e543]: Введите демонстрационный пароль
+      - generic [ref=e544]:
+        - button "Отмена" [ref=e545] [cursor=pointer]
+        - button "Сохранить" [ref=e546] [cursor=pointer]

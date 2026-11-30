@@ -1,9 +1,19 @@
+import MonitoringPage from './cloud/monitoring/MonitoringPage';
+import RemainingCloudPages from './cloud/RemainingCloudPages';
+import { designSystemEnabled } from './design-system/environment';
+import { ProductInstallation } from './on-prem/ProductInstallation';
 import { ModeVisibility } from './app/ModeVisibility';
 import OnPremAdmin from './on-prem/OnPremAdmin';
+import OnPremSidebar from './on-prem/OnPremSidebar';
 import ModeSwitch from './app/ModeSwitch';
 import { useAdminRoute } from './app/useAdminRoute';
-import { rememberedRoute, routePath, storedValue, onPremLabels, type AdminRoute, type CloudSection, type GroupDefaultsTab, type OnPremSection } from './app/routes';
+import { remainingCloudLabels, type RemainingCloudSection, rememberedRoute, routePath, storedValue, onPremLabels, type AdminRoute, type CloudSection, type GroupDefaultsTab } from './app/routes';
 import EmployeesSection from './EmployeesSection';
+import { EmployeeLifecyclePolicyContext } from './app/EmployeeLifecyclePolicy';
+import { EMPLOYEE_LIFECYCLE_STORAGE, createEmployeeLifecyclePolicy, loadEmployeeLifecyclePolicy } from './employee-lifecycle-model';
+import SsoSection from './SsoSection';
+import { advanceSync, createSyncState, loadSyncState, SYNC_STORAGE } from './sso-sync-model';
+import { SSO_STORAGE, createSsoState, loadSsoState } from './sso-model';
 import OrganizationSection from './OrganizationSection';
 import SecuritySection, { SECURITY_STORAGE, createSecurityState, loadSecurityState } from './SecuritySection';
 import FederationsSection from './FederationsSection';
@@ -14,7 +24,7 @@ import SectionScenariosMenu from './SectionScenariosMenu';
 import ApiSection from './ApiSection';
 import { API_STORAGE, initialApiState, loadApiState } from './api-model';
 import { makeRoleDemo, roleExample, exampleRole, type RoleDemo } from './role-scenarios';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, AppBar, Avatar, Box, Button, ButtonBase, Chip, CssBaseline, Dialog,
   DialogActions, DialogContent, DialogTitle, Divider, Drawer, IconButton, InputAdornment,
@@ -36,6 +46,10 @@ import MultiGroupPage from './MultiGroupPage';
 import { ensureSystemGroups, systemGroups } from './multi-model';
 import { roleConfig } from './role-model';
 import { hydrateGroup, newToken } from './group-model';
+
+// Keep the direct Vite flag here so production builds omit the lazy page chunk.
+const DesignSystemPage = import.meta.env && import.meta.env.DEV ? lazy(() => import('./design-system/pages/DesignSystemPage')) : null;
+const designSystemIcon = new URL('./icons/palette_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24 1.svg', import.meta.url).href;
 
 const DATA_KEY = 'mts-link-groups-prototype-v1';
 const MULTI_KEY = 'mts-link-groups-prototype-v2';
@@ -75,20 +89,22 @@ function DialogHeading({ title, subtitle, onClose }: { title: string; subtitle?:
 }
 
 function cloudWorkspace(section: CloudSection): Exclude<CloudSection, 'multi-groups' | 'roles'> {
-  return section === 'federations' || section === 'organization' || section === 'api' || section === 'employees' || section === 'security' ? section : 'groups';
+  return section === 'roles' || section === 'multi-groups' ? 'groups' : section;
 }
 
 export default function App() {
   const { route, navigate } = useAdminRoute(next => {
     // Mode changes retain mounted drafts. Leaving a Cloud detail still uses its existing guard.
-    if (next.mode === 'on-prem' || (!selectedGroup && !organizationMode) || routePath(next) === lastCloudPath.current) return true;
+    if (next.page === 'design-system' || next.mode === 'on-prem' || (!selectedGroup && !organizationMode) || routePath(next) === lastCloudPath.current) return true;
     const currentSection = version === 3 ? 'roles' : version === 2 ? 'multi-groups' : 'groups';
     if (selectedGroup && next.section === currentSection && next.id === selectedId) return true;
     let allowed = !leaveRef.current;
     leaveRef.current?.(() => { allowed = true; });
+    if (!allowed && route.page) setNotice('Вернитесь к администрированию и сохраните или отмените изменения перед переходом.');
     return allowed;
   });
   const onPrem = route.mode === 'on-prem';
+  const designSystem = designSystemEnabled && route.page === 'design-system';
   const [initialCloud] = useState(() => route.mode === 'cloud' ? route : rememberedRoute('cloud') as Extract<AdminRoute, { mode: 'cloud' }>);
   const lastCloudPath = useRef(routePath(initialCloud));
   const [dark, setDark] = useState(storedDark);
@@ -101,7 +117,19 @@ export default function App() {
   const organizationMode = activeSection === 'organization';
   const organizationToBe = version === 2;
   const showOrganizationVariant = useCallback((toBe: boolean) => setVersion(toBe ? 2 : 1), []);
+  const remainingMode = Object.hasOwn(remainingCloudLabels, activeSection);
   const securityMode = activeSection === 'security';
+  const ssoMode = activeSection === 'sso';
+  const monitoringMode = activeSection === 'monitoring';
+  const [sso, setSso] = useState(loadSsoState);
+  const [ssoSync, setSsoSync] = useState(loadSyncState);
+  useEffect(() => {
+    try { localStorage.setItem(SYNC_STORAGE, JSON.stringify(ssoSync)); } catch { /* Retain in-memory operations. */ }
+  }, [ssoSync]);
+  const [ssoRevision, setSsoRevision] = useState(0);
+  useEffect(() => {
+    try { localStorage.setItem(SSO_STORAGE, JSON.stringify(sso)); } catch { /* Retain the in-memory working copy. */ }
+  }, [sso]);
   const [security, setSecurity] = useState(loadSecurityState);
   useEffect(() => {
     try { localStorage.setItem(SECURITY_STORAGE, JSON.stringify(security)); } catch { /* Retain the in-memory working copy. */ }
@@ -116,6 +144,8 @@ export default function App() {
   const employeeMode = activeSection === 'employees';
   const [employeeDatabase, setEmployeeDatabase] = useState(loadEmployeeDatabase);
   useEffect(() => { try { localStorage.setItem(EMPLOYEE_STORAGE, JSON.stringify(employeeDatabase)); } catch {} }, [employeeDatabase]);
+  const [employeeLifecyclePolicy, setEmployeeLifecyclePolicy] = useState(loadEmployeeLifecyclePolicy);
+  useEffect(() => { try { localStorage.setItem(EMPLOYEE_LIFECYCLE_STORAGE, JSON.stringify(employeeLifecyclePolicy)); } catch {} }, [employeeLifecyclePolicy]);
   const [apiState, setApiState] = useState(loadApiState);
   const roleMode = groupMode && version === 3;
   const advancedMode = version !== 1;
@@ -123,6 +153,18 @@ export default function App() {
   const [originalGroups, setOriginalGroups] = useState<Group[]>(() => storedGroups());
   const [multiGroups, setMultiGroups] = useState<Group[]>(() => ensureSystemGroups(storedGroups(MULTI_KEY, roleSeed(storedGroups()))));
   const [roles, setRoles] = useState<Group[]>(() => storedGroups(ROLE_KEY, roleSeed(storedGroups(MULTI_KEY, roleSeed(storedGroups())))));
+  // Operations belong to Cloud state, independently of the current section or comparison version.
+  useEffect(() => {
+    if (!ssoSync.operations.some(operation => operation.status === 'running')) return;
+    const tick = () => {
+      const next = advanceSync(ssoSync, multiGroups, employeeDatabase.employees);
+      if (next.state !== ssoSync) setSsoSync(next.state);
+      if (next.groups !== multiGroups) setMultiGroups(next.groups);
+    };
+    tick();
+    const timer = window.setInterval(tick, 200);
+    return () => window.clearInterval(timer);
+  }, [ssoSync, multiGroups, employeeDatabase.employees]);
   const [roleDemo, setRoleDemo] = useState<RoleDemo | null>(null);
   const [scenarioRevision, setScenarioRevision] = useState(0);
   const setDemoRoles: typeof setRoles = update => setRoleDemo(previous => previous ? { ...previous, roles: typeof update === 'function' ? update(previous.roles) : update } : previous);
@@ -154,7 +196,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(VERSION_KEY, String(version)); } catch {} }, [version]);
   useEffect(() => { try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* Theme remains usable. */ } }, [dark]);
   useEffect(() => {
-    if (route.mode !== 'cloud' || routePath(route) === lastCloudPath.current) return;
+    if (route.page || route.mode !== 'cloud' || routePath(route) === lastCloudPath.current) return;
     lastCloudPath.current = routePath(route);
     setActiveSection(cloudWorkspace(route.section));
     if (['groups', 'multi-groups', 'roles'].includes(route.section)) setVersion(route.section === 'roles' ? 3 : route.section === 'multi-groups' ? 2 : 1);
@@ -211,28 +253,29 @@ export default function App() {
     const group = multiGroups.find(group => group.systemGroup === 'everyone');
     if (group) navigate({ mode: 'cloud', section: 'multi-groups', id: group.id, groupTab });
   }
-  function openSection(next: 'api' | 'employees' | 'organization' | 'federations' | 'security') { navigate({ mode: 'cloud', section: next }); }
-  const activeMenu = onPrem ? onPremLabels[route.section] : federationsMode ? 'Федерации' : organizationMode ? 'Организация' : securityMode ? 'Безопасность' : employeeMode ? 'Сотрудники' : apiMode ? 'API и вебхуки' : sectionNames[version];
+  function openSection(next: CloudSection) { navigate({ mode: 'cloud', section: next }); }
+  const activeMenu = designSystem ? 'Design System' : onPrem ? onPremLabels[route.section] : remainingMode ? remainingCloudLabels[activeSection as RemainingCloudSection] : federationsMode ? 'Федерации' : organizationMode ? 'Организация' : securityMode ? 'Безопасность' : monitoringMode ? 'Мониторинг' : ssoMode ? 'SSO' : employeeMode ? 'Сотрудники' : apiMode ? 'API и вебхуки' : sectionNames[version];
   useEffect(() => { document.title = activeMenu + ' · МТС Линк Бизнес'; }, [activeMenu]);
   function sectionNotice(section: string) { setNotice('Раздел «' + section + '» пока не представлен.'); }
 
 
-  const sidebar = <Box component="nav" aria-label="Разделы админ-панели" sx={{ py: 3 }}>
-    {(onPrem ? [{ label: 'Серверное администрирование', items: Object.values(onPremLabels) }] : navigation).map((section, i) => <Box key={section.label}>
+  const sidebar = onPrem ? <OnPremSidebar organizationName={organization.overview.name} activeSection={route.section}
+    onNavigate={section => { setMobileNav(false); navigate({ mode: 'on-prem', section, ...(section === 'network' ? { tab: 'ip' as const } : {}) }); }} /> : <Box component="nav" aria-label="Разделы админ-панели" sx={{ py: 3 }}>
+    {navigation.map((section, i) => <Box key={section.label}>
       {i > 0 && <Divider sx={{ ml: 3, mr: 0, my: 1 }} />}
-      <Typography component="div" sx={{ px: 3, pt: i === 0 ? 2 : 1, pb: 1, color: 'text.secondary', fontSize: 14, lineHeight: '20px', fontWeight: 500, letterSpacing: '.1px', overflowWrap: 'anywhere' }}>{!onPrem && i === 0 ? organization.overview.name : section.label}</Typography>
+      <Typography component="div" sx={{ px: 3, pt: i === 0 ? 2 : 1, pb: 1, color: 'text.secondary', ...theme.foundation.typography.navigationHeading, overflowWrap: 'anywhere' }}>{i === 0 ? organization.overview.name : section.label}</Typography>
       <List disablePadding>
         {section.items.flatMap(item => item === 'Группы' ? Object.values(sectionNames) : [item]).map(item => <ListItemButton key={item} selected={item === activeMenu} aria-current={item === activeMenu ? 'page' : undefined}
-          onClick={() => { setMobileNav(false); if (onPrem) { const section = (Object.keys(onPremLabels) as OnPremSection[]).find(key => onPremLabels[key] === item)!; navigate({ mode: 'on-prem', section, ...(section === 'network' ? { tab: 'ip' as const } : {}) }); } else if (item === sectionNames[1]) switchVersion(1); else if (item === sectionNames[2]) switchVersion(2); else if (item === sectionNames[3]) switchVersion(3); else if (item === 'API и вебхуки') openSection('api'); else if (item === 'Сотрудники') openSection('employees'); else if (item === 'Организация') openSection('organization'); else if (item === 'Федерации') openSection('federations'); else if (item === 'Безопасность') openSection('security'); else sectionNotice(item); }}
+          onClick={() => { setMobileNav(false); if (item === sectionNames[1]) switchVersion(1); else if (item === sectionNames[2]) switchVersion(2); else if (item === sectionNames[3]) switchVersion(3); else if (item === 'API и вебхуки') openSection('api'); else if (item === 'Сотрудники') openSection('employees'); else if (item === 'Организация') openSection('organization'); else if (item === 'Федерации') openSection('federations'); else if (item === 'Безопасность') openSection('security'); else if (item === 'Мониторинг') openSection('monitoring'); else if (item === 'SSO') openSection('sso'); else { const entry = Object.entries(remainingCloudLabels).find(([, label]) => label === item); if (entry) openSection(entry[0] as RemainingCloudSection); else sectionNotice(item); } }}
           sx={{ minHeight: 40, height: 40, py: .5, pl: 3, pr: item === 'Сотрудники' ? 2 : 3, my: 0, '@media(pointer:coarse)': { minHeight: 44, height: 44 }, borderRadius: 0, color: 'text.primary', '&.Mui-selected': { bgcolor: 'action.selected', '&:hover': { bgcolor: 'action.selected' } } }}>
-          <ListItemText primary={item} sx={{ my: 0 }} primaryTypographyProps={{ fontSize: 16, lineHeight: '32px', fontWeight: 400 }} />
+          <ListItemText primary={item} sx={{ my: 0 }} primaryTypographyProps={theme.foundation.typography.navigationItem} />
           {item === 'Сотрудники' && <PersonAddAltOutlined sx={{ fontSize: 16, ml: 1, color: 'text.secondary' }} />}
         </ListItemButton>)}
       </List>
     </Box>)}
   </Box>;
 
-  return <ThemeProvider theme={theme}><OrganizationIdentity.Provider value={organization.overview.name}><CssBaseline />
+  return <ProductInstallation><ThemeProvider theme={theme}><OrganizationIdentity.Provider value={organization.overview.name}><CssBaseline />
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', color: 'text.primary' }}>
       <AppBar position="fixed" color="inherit" elevation={0} sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', zIndex: theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0, sm: 2 } }}>
@@ -245,10 +288,10 @@ export default function App() {
           <Stack direction="row" alignItems="center" gap={1.5} sx={{ flex: 1 }}><Typography sx={{ fontSize: 16, fontWeight: 500, display: { xs: 'none', md: 'block' } }}>Бизнес</Typography><ModeSwitch mode={route.mode} onChange={mode => { if (mode !== route.mode) { setMobileNav(false); navigate(rememberedRoute(mode)); } }} /></Stack>
           <Button variant="outlined" size="small" onClick={() => sectionNotice('Тарифы')} sx={{ display: { xs: 'none', sm: onPrem ? 'none' : 'inline-flex' }, px: 2, mr: .5 }}>Тарифы</Button>
           <Tooltip title={dark ? 'Включить светлую тему' : 'Включить тёмную тему'}><IconButton aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} onClick={() => setDark(value => !value)}>{dark ? <LightModeOutlined sx={{ fontSize: 22 }} /> : <DarkModeOutlined sx={{ fontSize: 22 }} />}</IconButton></Tooltip>
-          {!onPrem && groupMode && <Tooltip title={roleMode ? 'Поиск ролей' : 'Поиск групп'}><IconButton aria-label={roleMode ? 'Поиск ролей' : 'Поиск групп'} color={searchOpen ? 'primary' : 'default'} onClick={() => { if (selectedGroup) { leaveRef.current?.(); return; } setSearchOpen(v => !v); setQuery(''); }}><SearchOutlined sx={{ fontSize: 22 }} /></IconButton></Tooltip>}
+          {!designSystem && !onPrem && groupMode && <Tooltip title={roleMode ? 'Поиск ролей' : 'Поиск групп'}><IconButton aria-label={roleMode ? 'Поиск ролей' : 'Поиск групп'} color={searchOpen ? 'primary' : 'default'} onClick={() => { if (selectedGroup) { leaveRef.current?.(); return; } setSearchOpen(v => !v); setQuery(''); }}><SearchOutlined sx={{ fontSize: 22 }} /></IconButton></Tooltip>}
           <Tooltip title="Уведомления"><IconButton aria-label="Уведомления" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={() => setNotice('Новых уведомлений нет')}><FlagOutlined sx={{ fontSize: 21 }} /></IconButton></Tooltip>
-          <Box component="span" id="on-prem-scenarios" sx={{ display: onPrem ? 'inline-flex' : 'none' }} />
-          {!onPrem && <SectionScenariosMenu key={activeMenu} section={activeMenu} roles={roleMode} card={!!selectedGroup}
+          <Box component="span" id="on-prem-scenarios" sx={{ display: onPrem && !designSystem ? 'inline-flex' : 'none' }} />
+          {!designSystem && !onPrem && <SectionScenariosMenu key={activeMenu} section={activeMenu} roles={roleMode} card={!!selectedGroup}
             entries={organizationMode ? organizationScenarios : undefined}
             active={organizationMode ? (organizationToBe ? 'to-be' : 'as-is') : roleDemo?.id}
             onSelect={id => {
@@ -265,14 +308,17 @@ export default function App() {
       </Drawer>
       <Box component="main" sx={{ ml: { md: '240px' }, pt: '64px' }}>
         <Box sx={{ p: { xs: 2, sm: 3, md: 5 }, maxWidth: 1500, mx: 'auto' }}>
-          <OnPremAdmin active={onPrem} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} />
-          <ModeVisibility.Provider value={!onPrem}><Box hidden={onPrem} sx={{ display: onPrem ? 'none' : 'block' }}>
-          {!onPrem && route.mode === 'cloud' && route.id && !selectedGroup && !roleDemo && <Alert severity="warning" sx={{ mb: 3 }} action={<Button color="inherit" onClick={cloudList}>К списку</Button>}>Запись не найдена. Возможно, она была удалена или демоданные были сброшены.</Alert>}
-          {federationsMode ? <FederationsSection /> : organizationMode ? <OrganizationSection key={organizationRevision} state={organization} setState={setOrganization}
+          {designSystem && DesignSystemPage && <Suspense fallback={<Typography>Загрузка дизайн-системы…</Typography>}><DesignSystemPage dark={dark} onBack={() => navigate({ ...route, page: undefined })} /></Suspense>}
+          <OnPremAdmin active={onPrem && !designSystem} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} />
+          <EmployeeLifecyclePolicyContext.Provider value={{ policy: employeeLifecyclePolicy, setPolicy: setEmployeeLifecyclePolicy }}><ModeVisibility.Provider value={!onPrem && !designSystem}><Box hidden={onPrem || designSystem} sx={{ display: onPrem || designSystem ? 'none' : 'block' }}>
+          {!onPrem && route.mode === 'cloud' && route.id && !monitoringMode && !selectedGroup && !roleDemo && <Alert severity="warning" sx={{ mb: 3 }} action={<Button color="inherit" onClick={cloudList}>К списку</Button>}>Запись не найдена. Возможно, она была удалена или демоданные были сброшены.</Alert>}
+          <ModeVisibility.Provider value={!onPrem && !designSystem && remainingMode}><Box hidden={!remainingMode} sx={{ display: remainingMode ? 'block' : 'none' }}><RemainingCloudPages section={remainingMode ? activeSection as RemainingCloudSection : 'branding'} notify={setNotice} /></Box></ModeVisibility.Provider>
+          <ModeVisibility.Provider value={!onPrem && !designSystem && monitoringMode}><Box hidden={!monitoringMode} sx={{ display: monitoringMode ? 'block' : 'none', minWidth: 0 }}><MonitoringPage employees={employeeDatabase.employees} eventId={monitoringMode && route.mode === 'cloud' ? route.id : undefined} onEvent={id => navigate({ mode: 'cloud', section: 'monitoring', ...(id ? { id } : {}) })} /></Box></ModeVisibility.Provider>
+          {monitoringMode || remainingMode ? null : federationsMode ? <FederationsSection /> : organizationMode ? <OrganizationSection key={organizationRevision} state={organization} setState={setOrganization}
             employees={employeeDatabase.employees} notify={setNotice} leaveRef={leaveRef} onOpenGroupDefaults={openGroupDefaults}
             toBe={organizationToBe} onShowVariant={showOrganizationVariant} mobileBrowser={security.mobileBrowser}
             onSaveMobileBrowser={mobileBrowser => setSecurity(previous => ({ ...previous, mobileBrowser }))} /> : securityMode ?
-            <SecuritySection /> : employeeMode ? <EmployeesSection database={employeeDatabase} setDatabase={setEmployeeDatabase} notify={setNotice} /> : apiMode ? <ApiSection state={apiState} setState={setApiState} notify={setNotice} query={query} setQuery={setQuery} /> : <>
+            <SecuritySection /> : ssoMode ? <SsoSection key={ssoRevision} state={sso} setState={setSso} syncState={ssoSync} setSyncState={setSsoSync} groups={multiGroups} employees={employeeDatabase.employees} notify={setNotice} /> : employeeMode ? <EmployeesSection database={employeeDatabase} roles={roles} setDatabase={setEmployeeDatabase} notify={setNotice} /> : apiMode ? <ApiSection state={apiState} setState={setApiState} notify={setNotice} query={query} setQuery={setQuery} /> : <>
           {roleMode && roleDemo && <Alert severity="info" sx={{ mb: 3 }} action={<Button size="small" color="inherit" onClick={() => selectRoleScenario('restore')}>Вернуть исходный пример</Button>}>Сценарий: {roleDemo.label}. Изменения остаются в демонстрационном примере.</Alert>}
           {roleMode && roleDemo?.readOnly && <Alert severity="info" sx={{ mb: 3 }}>Вы можете просматривать роли. Для изменений нужно разрешение «Управление ролями и назначениями».</Alert>}
           {selectedGroup ? <DetailPage key={version + selectedGroup.id + (roleMode ? scenarioRevision : '')} readOnly={roleMode && !!roleDemo?.readOnly} scenario={roleMode && roleDemo?.card && selectedGroup.id === roleExample(roleDemo.card).id ? roleDemo.card : undefined} roleMode={advancedMode} group={selectedGroup} groups={groups} defaultTab={groupDefaultsTab}
@@ -328,12 +374,12 @@ export default function App() {
           </TableContainer>
           </>}
           </>}
-          </Box></ModeVisibility.Provider>
+          </Box></ModeVisibility.Provider></EmployeeLifecyclePolicyContext.Provider>
         </Box>
       </Box>
     </Box>
 
-    <Dialog open={!onPrem && edit !== null} onClose={closeGroup} fullWidth maxWidth="sm" fullScreen={phone} aria-labelledby="group-dialog-title">
+    <Dialog open={!designSystem && !onPrem && edit !== null} onClose={closeGroup} fullWidth maxWidth="sm" fullScreen={phone} aria-labelledby="group-dialog-title">
       <DialogHeading title={roleMode ? 'Создать роль' : edit === 'new' ? 'Добавить группу' : 'Настройки группы'} subtitle={roleMode ? 'Организация / Роли' : 'Организация / Группы'} onClose={closeGroup} />
       <Box component="form" onSubmit={e => { e.preventDefault(); saveGroup(); }}>
         <DialogContent dividers sx={{ p: 3 }}>
@@ -351,11 +397,11 @@ export default function App() {
       </Box>
     </Dialog>
 
-    <Dialog open={!onPrem && discardOpen} onClose={() => setDiscardOpen(false)} maxWidth="xs" fullWidth aria-labelledby="discard-title">
+    <Dialog open={!designSystem && !onPrem && discardOpen} onClose={() => setDiscardOpen(false)} maxWidth="xs" fullWidth aria-labelledby="discard-title">
       <DialogTitle id="discard-title">Отменить изменения?</DialogTitle><DialogContent><Typography variant="body2" color="text.secondary">Введённые данные не сохранятся.</Typography></DialogContent>
       <DialogActions sx={{ p: 2 }}><Button onClick={() => setDiscardOpen(false)}>Продолжить</Button><Button color="error" onClick={() => { setDiscardOpen(false); setEdit(null); }}>Отменить изменения</Button></DialogActions>
     </Dialog>
-    <Dialog open={!onPrem && defaultsOpen} onClose={() => setDefaultsOpen(false)} maxWidth="sm" fullWidth aria-labelledby="defaults-title">
+    <Dialog open={!designSystem && !onPrem && defaultsOpen} onClose={() => setDefaultsOpen(false)} maxWidth="sm" fullWidth aria-labelledby="defaults-title">
       <DialogHeading title="Права новых сотрудников" subtitle="Организация / Права по умолчанию" onClose={() => setDefaultsOpen(false)} />
       <DialogContent dividers sx={{ p: 3 }}>
         <Alert icon={<AdminPanelSettingsOutlined fontSize="small" />} severity="info" sx={{ mb: 3 }}><Typography variant="body2">Права по умолчанию распространяются на участников, не входящих в группы @nobs и @plebs.</Typography></Alert>
@@ -369,16 +415,17 @@ export default function App() {
       <Box sx={{ px: 2, py: 1 }}><Typography variant="subtitle1">{onPrem ? 'Администратор сервера' : 'Администратор организации'}</Typography><Typography variant="caption" color="text.secondary">{onPrem ? 'Серверное администрирование' : organization.overview.name}</Typography></Box><Divider />
       <MenuItem onClick={() => { setDark(false); setProfileAnchor(null); }}><ListItemIcon><LightModeOutlined fontSize="small" /></ListItemIcon><ListItemText>Светлая тема</ListItemText>{!dark && <CheckOutlined fontSize="small" color="primary" />}</MenuItem>
       <MenuItem onClick={() => { setDark(true); setProfileAnchor(null); }}><ListItemIcon><DarkModeOutlined fontSize="small" /></ListItemIcon><ListItemText>Тёмная тема</ListItemText>{dark && <CheckOutlined fontSize="small" color="primary" />}</MenuItem>
-      {!onPrem && !federationsMode && !securityMode && <Divider />}
-      {!onPrem && !federationsMode && !securityMode && <MenuItem onClick={() => { setProfileAnchor(null); setResetOpen(true); }}><ListItemIcon><ReplayOutlined fontSize="small" /></ListItemIcon><ListItemText primary="Сбросить изменения" secondary={activeMenu} /></MenuItem>}
+      {designSystemEnabled && <MenuItem onClick={() => { setProfileAnchor(null); navigate({ ...route, page: 'design-system' }); }}><ListItemIcon><Box component="span" aria-hidden="true" sx={{ width: 20, height: 20, bgcolor: 'currentColor', mask: `url("${designSystemIcon}") center / contain no-repeat` }} /></ListItemIcon><ListItemText>Дизайн-система</ListItemText></MenuItem>}
+      {!designSystem && !onPrem && !federationsMode && !securityMode && !remainingMode && !monitoringMode && <Divider />}
+      {!designSystem && !onPrem && !federationsMode && !securityMode && !remainingMode && !monitoringMode && <MenuItem onClick={() => { setProfileAnchor(null); setResetOpen(true); }}><ListItemIcon><ReplayOutlined fontSize="small" /></ListItemIcon><ListItemText primary="Сбросить изменения" secondary={activeMenu} /></MenuItem>}
     </Menu>
-    <Dialog open={!onPrem && !federationsMode && !securityMode && resetOpen} onClose={() => setResetOpen(false)} maxWidth="xs" fullWidth aria-labelledby="reset-title">
-      <DialogTitle id="reset-title">{organizationMode ? 'Вернуть исходные настройки организации?' : employeeMode ? 'Вернуть исходную базу сотрудников?' : apiMode ? 'Вернуть исходный пример API?' : roleMode ? 'Вернуть исходные роли?' : 'Вернуть исходные группы?'}</DialogTitle><DialogContent><Typography variant="body2" color="text.secondary">Изменения текущей версии будут сброшены. Данные остальных разделов сохранятся.</Typography></DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setResetOpen(false)}>Отмена</Button><Button color="error" onClick={() => { if (organizationMode) {
+    <Dialog open={!designSystem && !onPrem && !federationsMode && !securityMode && !remainingMode && !monitoringMode && resetOpen} onClose={() => setResetOpen(false)} maxWidth="xs" fullWidth aria-labelledby="reset-title">
+      <DialogTitle id="reset-title">{ssoMode ? 'Вернуть исходные настройки SSO?' : organizationMode ? 'Вернуть исходные настройки организации?' : employeeMode ? 'Вернуть исходную базу сотрудников?' : apiMode ? 'Вернуть исходный пример API?' : roleMode ? 'Вернуть исходные роли?' : 'Вернуть исходные группы?'}</DialogTitle><DialogContent><Typography variant="body2" color="text.secondary">Изменения текущей версии будут сброшены. Данные остальных разделов сохранятся.</Typography></DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setResetOpen(false)}>Отмена</Button><Button color="error" onClick={() => { if (ssoMode) { setSsoSync(createSyncState()); setSso(createSsoState()); setSsoRevision(value => value + 1); setResetOpen(false); setNotice('Исходные настройки SSO восстановлены'); return; } if (organizationMode) {
         setOrganization(createOrganizationState()); setOrganizationRevision(value => value + 1);
         if (organizationToBe) setSecurity(previous => ({ ...previous, mobileBrowser: createSecurityState().mobileBrowser }));
         setResetOpen(false); setNotice('Исходные настройки организации восстановлены'); return;
-      } if (employeeMode) { setEmployeeDatabase(createEmployeeDatabase()); setResetOpen(false); setNotice('Исходная база сотрудников восстановлена'); return; } if (apiMode) { setApiState(initialApiState()); setQuery(''); setResetOpen(false); setNotice('Исходный пример API восстановлен'); return; } setGroups(version === 2 ? ensureSystemGroups(roleSeed(initialGroups).map(hydrateGroup)) : (advancedMode ? roleSeed(initialGroups) : structuredClone(initialGroups)).map(hydrateGroup)); setSelectedId(null); navigate({ mode: 'cloud', section: cloudSection }, false, true); setQuery(''); setResetOpen(false); setNotice(roleMode ? 'Исходные роли восстановлены' : 'Исходные группы восстановлены'); }}>Вернуть</Button></DialogActions>
+      } if (employeeMode) { setEmployeeDatabase(createEmployeeDatabase()); setEmployeeLifecyclePolicy(createEmployeeLifecyclePolicy()); setResetOpen(false); setNotice('Исходная база сотрудников восстановлена'); return; } if (apiMode) { setApiState(initialApiState()); setQuery(''); setResetOpen(false); setNotice('Исходный пример API восстановлен'); return; } setGroups(version === 2 ? ensureSystemGroups(roleSeed(initialGroups).map(hydrateGroup)) : (advancedMode ? roleSeed(initialGroups) : structuredClone(initialGroups)).map(hydrateGroup)); setSelectedId(null); navigate({ mode: 'cloud', section: cloudSection }, false, true); setQuery(''); setResetOpen(false); setNotice(roleMode ? 'Исходные роли восстановлены' : 'Исходные группы восстановлены'); }}>Вернуть</Button></DialogActions>
     </Dialog>
     <Snackbar open={!!notice} autoHideDuration={4500} onClose={() => setNotice('')} anchorOrigin={{ horizontal: 'center', vertical: 'bottom' }} message={notice} action={<IconButton color="inherit" size="small" aria-label="Закрыть уведомление" onClick={() => setNotice('')}><CloseOutlined fontSize="small" /></IconButton>} />
-  </OrganizationIdentity.Provider></ThemeProvider>;
+  </OrganizationIdentity.Provider></ThemeProvider></ProductInstallation>;
 }

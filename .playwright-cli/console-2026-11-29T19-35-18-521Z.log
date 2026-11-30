@@ -1,0 +1,10 @@
+[     313ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=f5ab8220:14337
+[  225191ms] [WARNING] MUI: The `:focus-visible` pseudo class is not supported in this browser.
+Some components rely on this feature to work properly. @ http://127.0.0.1:5174/@vite/client:510
+[  250079ms] [WARNING] MUI: The `:focus-visible` pseudo class is not supported in this browser.
+Some components rely on this feature to work properly. @ http://127.0.0.1:5174/@vite/client:510
+[  362923ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=f5ab8220:14337
+[  365262ms] [WARNING] MUI: The `:focus-visible` pseudo class is not supported in this browser.
+Some components rely on this feature to work properly. @ http://127.0.0.1:5174/@vite/client:510
+[  439567ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=f5ab8220:14337
+[  763681ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=f5ab8220:14337
