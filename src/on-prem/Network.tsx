@@ -1,3 +1,5 @@
+import { useContext as useOverviewContext } from 'react';
+import { OverviewOperationContext } from './lab/session';
 import { TextField } from '../app/ModeVisibility';
 import { useContext, useEffect } from 'react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
@@ -7,7 +9,7 @@ import { applyNetworkOutcome, type NetworkConfiguration, type NetworkPayload } f
 import { Acknowledgement, CertificateFiles, ChangesTable, Checks, DemoControls, FeatureVisible, fileError, HistoryTable, OperationDialog, PageHeading, RunningNotice, useOperationClock, useStoredState, Wizard, type Files } from './shared';
 
 type TabName = 'ip' | 'fqdn' | 'history';
-type State = NetworkConfiguration & {
+export type State = NetworkConfiguration & {
   version: number; view: 'current' | 'wizard' | 'operation'; tab: TabName; kind: 'ip' | 'fqdn'; step: number;
   scenario: string; editIds: string[]; draftIPs: Record<string, string>; product: string; draftDomain: string;
   files: Files; certDemo: boolean; certSAN: string[]; checked: boolean; checking: boolean; ack: boolean; error: string;
@@ -28,6 +30,10 @@ function restore(value: State): State {
 export default function Network({ notify, networkTab, onNetworkTabChange }: { notify: (message: string) => void; networkTab?: TabName; onNetworkTabChange?: (tab: TabName) => void }) {
   const visible = useContext(FeatureVisible);
   const [s, set] = useStoredState('mts-link-on-prem-network-v1', seed, restore, value => ({ ...value, files: value.certDemo ? demoFiles : {}, certSAN: value.certDemo ? value.certSAN : [], checking: false, ack: false }));
+  const overviewRequest = useOverviewContext(OverviewOperationContext);
+  useEffect(() => {
+    if (overviewRequest?.section === 'network') set(previous => ({ ...previous, view: 'current', tab: 'history' }));
+  }, [overviewRequest]);
   const update = (patch: Partial<State>) => set(previous => ({ ...previous, ...patch }));
   useEffect(() => { if (visible && networkTab) set(previous => previous.tab === networkTab ? previous : { ...previous, tab: networkTab, view: 'current' }); }, [networkTab, visible]);
   useEffect(() => {

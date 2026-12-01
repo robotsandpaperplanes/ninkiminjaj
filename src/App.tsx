@@ -1,13 +1,19 @@
+import { createMonitoringStore, MonitoringContext } from './on-prem/lab/MonitoringState';
+import Overview from './on-prem/lab/Overview';
+import OverviewPanel, { overviewPanelWidth } from './on-prem/lab/OverviewPanel';
+import { createLabSession, LabSessionContext, OverviewOperationContext, type OperationRequest } from './on-prem/lab/session';
+import { useOverviewPreference } from './on-prem/lab/useOverviewPreference';
+import type { OverviewOperation } from './on-prem/lab/overview-model';
 import MonitoringPage from './cloud/monitoring/MonitoringPage';
 import RemainingCloudPages from './cloud/RemainingCloudPages';
 import { designSystemEnabled } from './design-system/environment';
-import { ProductInstallation } from './on-prem/ProductInstallation';
+import { ProductInstallation, ProductInstallationVariant } from './on-prem/ProductInstallation';
 import { ModeVisibility } from './app/ModeVisibility';
 import OnPremAdmin from './on-prem/OnPremAdmin';
 import OnPremSidebar from './on-prem/OnPremSidebar';
-import ModeSwitch from './app/ModeSwitch';
+import HeaderLeft from './app/HeaderLeft';
 import { useAdminRoute } from './app/useAdminRoute';
-import { remainingCloudLabels, type RemainingCloudSection, rememberedRoute, routePath, storedValue, onPremLabels, type AdminRoute, type CloudSection, type GroupDefaultsTab } from './app/routes';
+import { remainingCloudLabels, type RemainingCloudSection, rememberedRoute, switchModeRoute, routePath, storedValue, onPremLabels, type AdminRoute, type CloudSection, type GroupDefaultsTab } from './app/routes';
 import EmployeesSection from './EmployeesSection';
 import { EmployeeLifecyclePolicyContext } from './app/EmployeeLifecyclePolicy';
 import { EMPLOYEE_LIFECYCLE_STORAGE, createEmployeeLifecyclePolicy, loadEmployeeLifecyclePolicy } from './employee-lifecycle-model';
@@ -37,7 +43,7 @@ import {
   CheckOutlined, ChevronRightOutlined, CloseOutlined,
   DarkModeOutlined, FlagOutlined, GroupsOutlined, LightModeOutlined, MenuOutlined,
   PersonAddAltOutlined, PersonOutlineOutlined, ReplayOutlined, SearchOutlined,
-  ShieldOutlined, StarRounded,
+  ShieldOutlined, StarRounded, SpaceDashboardOutlined,
 } from '@mui/icons-material';
 import { initialGroups, navigation, type Group } from './data';
 import { makeTheme } from './theme';
@@ -95,7 +101,7 @@ function cloudWorkspace(section: CloudSection): Exclude<CloudSection, 'multi-gro
 export default function App() {
   const { route, navigate } = useAdminRoute(next => {
     // Mode changes retain mounted drafts. Leaving a Cloud detail still uses its existing guard.
-    if (next.page === 'design-system' || next.mode === 'on-prem' || (!selectedGroup && !organizationMode) || routePath(next) === lastCloudPath.current) return true;
+    if (next.page === 'design-system' || next.mode !== 'cloud' || (!selectedGroup && !organizationMode) || routePath(next) === lastCloudPath.current) return true;
     const currentSection = version === 3 ? 'roles' : version === 2 ? 'multi-groups' : 'groups';
     if (selectedGroup && next.section === currentSection && next.id === selectedId) return true;
     let allowed = !leaveRef.current;
@@ -103,13 +109,34 @@ export default function App() {
     if (!allowed && route.page) setNotice('Вернитесь к администрированию и сохраните или отмените изменения перед переходом.');
     return allowed;
   });
-  const onPrem = route.mode === 'on-prem';
+  const onPrem = route.mode !== 'cloud';
+  const lab = route.mode === 'on-prem-lab';
+  const [labSession] = useState(createLabSession);
+  const [monitoringStore] = useState(createMonitoringStore);
+  const [operationRequest, setOperationRequest] = useState<OperationRequest | null>(null);
   const designSystem = designSystemEnabled && route.page === 'design-system';
   const [initialCloud] = useState(() => route.mode === 'cloud' ? route : rememberedRoute('cloud') as Extract<AdminRoute, { mode: 'cloud' }>);
   const lastCloudPath = useRef(routePath(initialCloud));
   const [dark, setDark] = useState(storedDark);
   const theme = useMemo(() => makeTheme(dark), [dark]);
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
+  const wideOverview = useMediaQuery('(min-width:1600px)', { noSsr: true });
+  const wideLabNav = useMediaQuery('(min-width:1440px)', { noSsr: true });
+  const overviewPreference = useOverviewPreference(wideOverview);
+  const fullOverview = lab && route.section === 'overview' && !designSystem;
+  const overviewOpen = lab && !designSystem && !fullOverview && overviewPreference.open;
+  const sidebarWidth = lab && wideLabNav ? 280 : 240;
+  const labNavigate = (section: import('./app/routes').OnPremSection) => {
+    setOperationRequest(null); setMobileNav(false); navigate({ mode: 'on-prem-lab', section });
+  };
+  const openOverviewOperation = (operation: OverviewOperation) => {
+    setOperationRequest({ section: operation.section, id: operation.id, token: Date.now(), consume: () => setOperationRequest(null) });
+    navigate({ mode: 'on-prem-lab', section: operation.section, ...(operation.section === 'network' ? { tab: 'history' as const } : {}) });
+  };
+  const openServiceAction = (id: string, action: import('./on-prem/solution-model').Action) => {
+    setOperationRequest({ section: 'solution', id: '', token: Date.now(), serviceAction: { id, action }, consume: () => setOperationRequest(null) });
+    navigate({ mode: 'on-prem-lab', section: 'solution' });
+  };
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const [version, setVersion] = useState<1 | 2 | 3>(() => initialCloud.section === 'roles' ? 3 : initialCloud.section === 'multi-groups' ? 2 : initialCloud.section === 'groups' ? 1 : storedValue(VERSION_KEY) === '3' ? 3 : storedValue(VERSION_KEY) === '2' ? 2 : 1);
   const [activeSection, setActiveSection] = useState(() => cloudWorkspace(initialCloud.section));
@@ -259,8 +286,8 @@ export default function App() {
   function sectionNotice(section: string) { setNotice('Раздел «' + section + '» пока не представлен.'); }
 
 
-  const sidebar = onPrem ? <OnPremSidebar organizationName={organization.overview.name} activeSection={route.section}
-    onNavigate={section => { setMobileNav(false); navigate({ mode: 'on-prem', section, ...(section === 'network' ? { tab: 'ip' as const } : {}) }); }} /> : <Box component="nav" aria-label="Разделы админ-панели" sx={{ py: 3 }}>
+  const sidebar = onPrem ? <OnPremSidebar key={route.mode} lab={lab} organizationName={organization.overview.name} activeSection={route.section}
+    onNavigate={section => { setMobileNav(false); setOperationRequest(null); navigate({ mode: lab ? 'on-prem-lab' : 'on-prem', section, ...(section === 'network' ? { tab: 'ip' as const } : {}) }); }} /> : <Box component="nav" aria-label="Разделы админ-панели" sx={{ py: 3 }}>
     {navigation.map((section, i) => <Box key={section.label}>
       {i > 0 && <Divider sx={{ ml: 3, mr: 0, my: 1 }} />}
       <Typography component="div" sx={{ px: 3, pt: i === 0 ? 2 : 1, pb: 1, color: 'text.secondary', ...theme.foundation.typography.navigationHeading, overflowWrap: 'anywhere' }}>{i === 0 ? organization.overview.name : section.label}</Typography>
@@ -275,22 +302,28 @@ export default function App() {
     </Box>)}
   </Box>;
 
-  return <ProductInstallation><ThemeProvider theme={theme}><OrganizationIdentity.Provider value={organization.overview.name}><CssBaseline />
+  return <MonitoringContext.Provider value={monitoringStore}><ProductInstallation lab={lab} labSession={labSession}><ThemeProvider theme={theme}><OrganizationIdentity.Provider value={organization.overview.name}><CssBaseline />
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', color: 'text.primary' }}>
       <AppBar position="fixed" color="inherit" elevation={0} sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', zIndex: theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0, sm: 2 } }}>
           {mobile && <IconButton edge="start" aria-label="Открыть меню" onClick={() => setMobileNav(true)}><MenuOutlined /></IconButton>}
-          <Stack direction="row" alignItems="center" spacing={1.25} sx={{ flexShrink: 0 }}>
-            <Box component="img" src="/brand/mts-mark.svg" alt="" sx={{ width: 28, height: 28 }} />
-            <Box component="img" src={dark ? '/brand/mts-link.svg' : '/brand/mts-link-dark.svg'} alt="МТС Линк" sx={{ height: 29, width: 56, display: { xs: 'none', sm: 'block' } }} />
-          </Stack>
-          <Divider orientation="vertical" flexItem sx={{ height: 22, alignSelf: 'center', mx: { xs: 0, sm: 1 } }} />
-          <Stack direction="row" alignItems="center" gap={1.5} sx={{ flex: 1 }}><Typography sx={{ fontSize: 16, fontWeight: 500, display: { xs: 'none', md: 'block' } }}>Бизнес</Typography><ModeSwitch mode={route.mode} onChange={mode => { if (mode !== route.mode) { setMobileNav(false); navigate(rememberedRoute(mode)); } }} /></Stack>
+          <HeaderLeft dark={dark} mode={route.mode} onModeChange={mode => { if (mode !== route.mode) { setMobileNav(false); navigate(switchModeRoute(route, mode)); } }} />
           <Button variant="outlined" size="small" onClick={() => sectionNotice('Тарифы')} sx={{ display: { xs: 'none', sm: onPrem ? 'none' : 'inline-flex' }, px: 2, mr: .5 }}>Тарифы</Button>
           <Tooltip title={dark ? 'Включить светлую тему' : 'Включить тёмную тему'}><IconButton aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} onClick={() => setDark(value => !value)}>{dark ? <LightModeOutlined sx={{ fontSize: 22 }} /> : <DarkModeOutlined sx={{ fontSize: 22 }} />}</IconButton></Tooltip>
           {!designSystem && !onPrem && groupMode && <Tooltip title={roleMode ? 'Поиск ролей' : 'Поиск групп'}><IconButton aria-label={roleMode ? 'Поиск ролей' : 'Поиск групп'} color={searchOpen ? 'primary' : 'default'} onClick={() => { if (selectedGroup) { leaveRef.current?.(); return; } setSearchOpen(v => !v); setQuery(''); }}><SearchOutlined sx={{ fontSize: 22 }} /></IconButton></Tooltip>}
           <Tooltip title="Уведомления"><IconButton aria-label="Уведомления" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={() => setNotice('Новых уведомлений нет')}><FlagOutlined sx={{ fontSize: 21 }} /></IconButton></Tooltip>
+          {lab && !designSystem && <Tooltip title="Обзор системы"><span><IconButton aria-label="Обзор системы" aria-expanded={overviewOpen} aria-controls="lab-overview-panel" disabled={fullOverview} color={overviewOpen ? 'primary' : 'default'} onClick={() => overviewPreference.setOpen(!overviewOpen)}><SpaceDashboardOutlined sx={{ fontSize: 22 }} /></IconButton></span></Tooltip>}
           <Box component="span" id="on-prem-scenarios" sx={{ display: onPrem && !designSystem ? 'inline-flex' : 'none' }} />
+          {fullOverview && <SectionScenariosMenu section="Обзор системы" entries={[
+            { id: 'monitor-normal', label: 'Ресурсы LAB · обычная нагрузка' },
+            { id: 'monitor-hotspot', label: 'Ресурсы LAB · локальная перегрузка' },
+            { id: 'monitor-incomplete', label: 'Ресурсы LAB · неполные данные' },
+            { id: 'monitor-capacity-limit', label: 'Ёмкость LAB · лимит достигнут' },
+            { id: 'solution', label: 'Сценарии управления решением', helper: 'Изменить конфигурацию и проверить операции в существующем разделе' },
+            { id: 'servers', label: 'Сценарии серверов и сети' },
+            { id: 'license', label: 'Сценарии лицензии' },
+            { id: 'certificates', label: 'Сценарии сертификатов' },
+          ]} onSelect={section => section.startsWith('monitor-') ? monitoringStore.setScenario(section.slice(8) as import('./on-prem/lab/resource-model').MonitoringScenario) : labNavigate(section as import('./app/routes').OnPremSection)} />}
           {!designSystem && !onPrem && <SectionScenariosMenu key={activeMenu} section={activeMenu} roles={roleMode} card={!!selectedGroup}
             entries={organizationMode ? organizationScenarios : undefined}
             active={organizationMode ? (organizationToBe ? 'to-be' : 'as-is') : roleDemo?.id}
@@ -302,14 +335,18 @@ export default function App() {
         </Toolbar>
       </AppBar>
       <Drawer variant={mobile ? 'temporary' : 'permanent'} open={!mobile || mobileNav} onClose={() => setMobileNav(false)}
-        sx={{ width: { md: 240 }, flexShrink: 0, '& .MuiDrawer-paper': { width: 240, boxSizing: 'border-box', top: 64, height: 'calc(100% - 64px)', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider' } }}
+        sx={{ width: { md: sidebarWidth }, flexShrink: 0, '& .MuiDrawer-paper': { width: sidebarWidth, boxSizing: 'border-box', top: 64, height: 'calc(100% - 64px)', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider' } }}
         ModalProps={{ keepMounted: true }}>
         {sidebar}
       </Drawer>
-      <Box component="main" sx={{ ml: { md: '240px' }, pt: '64px' }}>
-        <Box sx={{ p: { xs: 2, sm: 3, md: 5 }, maxWidth: 1500, mx: 'auto' }}>
+      <Box component="main" sx={{ ml: { md: `${sidebarWidth}px` }, mr: overviewOpen && wideOverview ? `${overviewPanelWidth}px` : 0, minWidth: 0, pt: '64px' }}>
+        <Box sx={{ p: { xs: 2, sm: 3, md: lab ? 3 : 5 }, maxWidth: lab ? 'none' : 1500, minWidth: 0, mx: 'auto' }}>
           {designSystem && DesignSystemPage && <Suspense fallback={<Typography>Загрузка дизайн-системы…</Typography>}><DesignSystemPage dark={dark} onBack={() => navigate({ ...route, page: undefined })} /></Suspense>}
-          <OnPremAdmin active={onPrem && !designSystem} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} />
+          <ProductInstallationVariant lab={false}><OnPremAdmin active={route.mode === 'on-prem' && !designSystem} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} /></ProductInstallationVariant>
+          <LabSessionContext.Provider value={labSession}><ProductInstallationVariant lab><OverviewOperationContext.Provider value={operationRequest}>
+            <OnPremAdmin active={lab && !designSystem} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
+            {fullOverview && <Overview full serviceAction={openServiceAction} navigate={labNavigate} openOperation={openOverviewOperation} />}
+          </OverviewOperationContext.Provider></ProductInstallationVariant></LabSessionContext.Provider>
           <EmployeeLifecyclePolicyContext.Provider value={{ policy: employeeLifecyclePolicy, setPolicy: setEmployeeLifecyclePolicy }}><ModeVisibility.Provider value={!onPrem && !designSystem}><Box hidden={onPrem || designSystem} sx={{ display: onPrem || designSystem ? 'none' : 'block' }}>
           {!onPrem && route.mode === 'cloud' && route.id && !monitoringMode && !selectedGroup && !roleDemo && <Alert severity="warning" sx={{ mb: 3 }} action={<Button color="inherit" onClick={cloudList}>К списку</Button>}>Запись не найдена. Возможно, она была удалена или демоданные были сброшены.</Alert>}
           <ModeVisibility.Provider value={!onPrem && !designSystem && remainingMode}><Box hidden={!remainingMode} sx={{ display: remainingMode ? 'block' : 'none' }}><RemainingCloudPages section={remainingMode ? activeSection as RemainingCloudSection : 'branding'} notify={setNotice} /></Box></ModeVisibility.Provider>
@@ -379,6 +416,7 @@ export default function App() {
       </Box>
     </Box>
 
+    <LabSessionContext.Provider value={labSession}><OverviewPanel open={overviewOpen} persistent={wideOverview} onClose={() => overviewPreference.setOpen(false)} navigate={labNavigate} openOperation={openOverviewOperation} /></LabSessionContext.Provider>
     <Dialog open={!designSystem && !onPrem && edit !== null} onClose={closeGroup} fullWidth maxWidth="sm" fullScreen={phone} aria-labelledby="group-dialog-title">
       <DialogHeading title={roleMode ? 'Создать роль' : edit === 'new' ? 'Добавить группу' : 'Настройки группы'} subtitle={roleMode ? 'Организация / Роли' : 'Организация / Группы'} onClose={closeGroup} />
       <Box component="form" onSubmit={e => { e.preventDefault(); saveGroup(); }}>
@@ -427,5 +465,5 @@ export default function App() {
       } if (employeeMode) { setEmployeeDatabase(createEmployeeDatabase()); setEmployeeLifecyclePolicy(createEmployeeLifecyclePolicy()); setResetOpen(false); setNotice('Исходная база сотрудников восстановлена'); return; } if (apiMode) { setApiState(initialApiState()); setQuery(''); setResetOpen(false); setNotice('Исходный пример API восстановлен'); return; } setGroups(version === 2 ? ensureSystemGroups(roleSeed(initialGroups).map(hydrateGroup)) : (advancedMode ? roleSeed(initialGroups) : structuredClone(initialGroups)).map(hydrateGroup)); setSelectedId(null); navigate({ mode: 'cloud', section: cloudSection }, false, true); setQuery(''); setResetOpen(false); setNotice(roleMode ? 'Исходные роли восстановлены' : 'Исходные группы восстановлены'); }}>Вернуть</Button></DialogActions>
     </Dialog>
     <Snackbar open={!!notice} autoHideDuration={4500} onClose={() => setNotice('')} anchorOrigin={{ horizontal: 'center', vertical: 'bottom' }} message={notice} action={<IconButton color="inherit" size="small" aria-label="Закрыть уведомление" onClick={() => setNotice('')}><CloseOutlined fontSize="small" /></IconButton>} />
-  </OrganizationIdentity.Provider></ThemeProvider></ProductInstallation>;
+  </OrganizationIdentity.Provider></ThemeProvider></ProductInstallation></MonitoringContext.Provider>;
 }

@@ -1,3 +1,5 @@
+import { useContext as useOverviewContext } from 'react';
+import { OverviewOperationContext } from './lab/session';
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, IconButton, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Tooltip, Typography } from '@mui/material';
 import { InfoOutlined, SwapHorizOutlined } from '@mui/icons-material';
@@ -6,7 +8,7 @@ import { operationDate, operationId, recordOperation, retryOperation, type Opera
 import { Acknowledgement, CertificateFiles, ChangesTable, Checks, DemoControls, fileError, HistoryTable, OperationDialog, PageHeading, RunningNotice, Status, useOperationClock, useStoredState, Wizard, type Files } from './shared';
 
 type Payload = { selected: string[] };
-type State = { version: number; view: 'current' | 'wizard' | 'operation' | 'history'; step: number; scenario: string; files: Files; demo: boolean; selected: string[]; checked: boolean; checking: boolean; ack: boolean; error: string; operation: Operation<Payload> | null; history: Operation<Payload>[]; updated: string[] };
+export type State = { version: number; view: 'current' | 'wizard' | 'operation' | 'history'; step: number; scenario: string; files: Files; demo: boolean; selected: string[]; checked: boolean; checking: boolean; ack: boolean; error: string; operation: Operation<Payload> | null; history: Operation<Payload>[]; updated: string[] };
 const demoFiles: Files = { crt: 'example-ru-2027.crt', key: 'example-ru-2027.key', chain: 'ca-chain.crt' };
 function prior(id: string, date: string, selected: string[]): Operation<Payload> {
   const chosen = groups.filter(group => selected.includes(group.id));
@@ -23,6 +25,10 @@ function restore(value: State): State {
 export default function Certificates({ notify }: { notify: (message: string) => void }) {
   const [s, set] = useStoredState('mts-link-on-prem-certificates-v1', seed, restore, value => ({ ...value, files: value.demo ? demoFiles : {}, checking: false, ack: false }));
   const [expanded, setExpanded] = useState<string | null>(null);
+  const overviewRequest = useOverviewContext(OverviewOperationContext);
+  useEffect(() => {
+    if (overviewRequest?.section === 'certificates') set(previous => ({ ...previous, view: 'history' }));
+  }, [overviewRequest]);
   const update = (patch: Partial<State>) => set(previous => ({ ...previous, ...patch }));
   const now = useOperationClock(s.operation, done => set(previous => {
     if (previous.operation?.id !== done.id || previous.operation.status !== 'running') return previous;

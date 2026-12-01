@@ -5,14 +5,14 @@ import { productPages, type ProductSection } from '../on-prem/product-admin-mode
 export const remainingCloudLabels = { branding: 'Брендирование', certificate: 'Сертификат', analytics: 'Аналитика', 'paid-events': 'Платные мероприятия', integrations: 'Интеграции', devices: 'Устройства', siem: 'SIEM', dlp: 'DLP' } as const;
 export type RemainingCloudSection = keyof typeof remainingCloudLabels;
 export type CloudSection = RemainingCloudSection | 'federations' | 'organization' | 'employees' | 'groups' | 'multi-groups' | 'roles' | 'api' | 'security' | 'sso' | 'monitoring';
-export type OnPremSection = ProductSection | 'branding' | 'accounts' | 'security' | 'servers' | 'smtp' | 'certificates' | 'license' | 'network' | 'solution' | 'logs' | 'meetings-media' | 'meetings-settings' | 'chats-settings';
+export type OnPremSection = ProductSection | 'overview' | 'branding' | 'accounts' | 'security' | 'servers' | 'smtp' | 'certificates' | 'license' | 'network' | 'solution' | 'logs' | 'meetings-media' | 'meetings-settings' | 'chats-settings';
 export type NetworkTab = 'ip' | 'fqdn' | 'history';
 export type GroupDefaultsTab = 'permissions' | 'settings' | 'products';
 export type AdminRoute = (
   | { mode: 'cloud'; section: CloudSection; id?: string; groupTab?: GroupDefaultsTab }
-  | { mode: 'on-prem'; section: OnPremSection; tab?: NetworkTab }) & { page?: 'design-system' };
+  | { mode: 'on-prem' | 'on-prem-lab'; section: OnPremSection; tab?: NetworkTab }) & { page?: 'design-system' };
 
-export const onPremLabels: Record<OnPremSection, string> = { ...Object.fromEntries(Object.entries(productPages).map(([key, page]) => [key, page.title])) as Record<ProductSection, string>, branding: 'Брендирование', accounts: 'Аккаунты', security: 'Безопасность', servers: 'Серверы и сеть', smtp: 'Настройки SMTP', certificates: 'Сертификаты', license: 'Лицензия', network: 'Сетевые настройки', solution: 'Управление решением', logs: 'Логи и диагностика', 'meetings-media': 'ВКС и медиа', 'meetings-settings': 'Управление функциональностью', 'chats-settings': 'Управление функциональностью' };
+export const onPremLabels: Record<OnPremSection, string> = { ...Object.fromEntries(Object.entries(productPages).map(([key, page]) => [key, page.title])) as Record<ProductSection, string>, overview: 'Обзор системы', branding: 'Брендирование', accounts: 'Аккаунты', security: 'Безопасность', servers: 'Серверы и сеть', smtp: 'Настройки SMTP', certificates: 'Сертификаты', license: 'Лицензия', network: 'Сетевые настройки', solution: 'Управление решением', logs: 'Логи и диагностика', 'meetings-media': 'ВКС и медиа', 'meetings-settings': 'Управление функциональностью', 'chats-settings': 'Управление функциональностью' };
 export function storedValue(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
@@ -36,11 +36,11 @@ export function parseRoute(pathname: string, search = '', hash = '', internal = 
     const groupTab = section === 'multi-groups' && parts[2] && (tab === 'permissions' || tab === 'settings' || tab === 'products') ? tab : undefined;
     try { return { mode: 'cloud', section, ...(parts[2] ? { id: decodeURIComponent(parts[2]) } : {}), ...(groupTab ? { groupTab } : {}) }; } catch { return null; }
   }
-  if (parts[0] === 'on-prem') {
+  if (parts[0] === 'on-prem' || parts[0] === 'on-prem-lab') {
     const section = (parts[1] || 'certificates') as OnPremSection;
-    if (parts.length > 2 || !Object.hasOwn(onPremLabels, section)) return null;
+    if (parts.length > 2 || !Object.hasOwn(onPremLabels, section) || section === 'overview' && parts[0] !== 'on-prem-lab') return null;
     const tab = new URLSearchParams(search).get('tab');
-    return { mode: 'on-prem', section, ...(section === 'network' ? { tab: tab === 'fqdn' || tab === 'history' ? tab : 'ip' } : {}) };
+    return { mode: parts[0], section, ...(section === 'network' ? { tab: tab === 'fqdn' || tab === 'history' ? tab : 'ip' } : {}) };
   }
   return null;
 }
@@ -48,7 +48,7 @@ export function routePath(route: AdminRoute): string {
   if (route.page === 'design-system') return '/design-system';
   if (route.mode === 'cloud') return '/cloud/' + route.section + (route.id ? '/' + encodeURIComponent(route.id) : '') +
     (route.section === 'multi-groups' && route.id && route.groupTab ? '?tab=' + route.groupTab : '');
-  return '/on-prem/' + route.section + (route.section === 'network' && route.tab && route.tab !== 'ip' ? '?tab=' + route.tab : '');
+  return '/' + route.mode + '/' + route.section + (route.section === 'network' && route.tab && route.tab !== 'ip' ? '?tab=' + route.tab : '');
 }
 export function locationRoute(): AdminRoute | null {
   if (typeof location === 'undefined') return null;
@@ -68,4 +68,23 @@ export function rememberedRoute(mode: AdminRoute['mode']): AdminRoute {
     if (route?.mode === mode && !route.page) return route;
   }
   return mode === 'cloud' ? defaultCloudRoute() : { mode, section: 'certificates' };
+}
+
+// Preserve corresponding sections between server variants; otherwise use the destination's default.
+export function switchModeRoute(current: AdminRoute, mode: AdminRoute['mode']): AdminRoute {
+  if (current.mode !== 'cloud' && mode !== 'cloud') {
+    if (current.section === 'overview' && mode === 'on-prem') return { mode, section: 'certificates' };
+    return { ...current, mode, page: undefined };
+  }
+  if (current.mode === 'cloud' && current.section === 'employees' && mode !== 'cloud') return { mode, section: 'accounts' };
+  if (current.mode === 'cloud' && mode !== 'cloud' && Object.hasOwn(onPremLabels, current.section)) {
+    return { mode, section: current.section as OnPremSection };
+  }
+  if (mode === 'cloud' && current.mode !== 'cloud' && ['accounts', 'overview'].includes(current.section)) {
+    return current.section === 'accounts' ? { mode, section: 'employees' } : rememberedRoute(mode);
+  }
+  if (mode === 'cloud' && current.mode !== 'cloud' && ['branding', 'security'].includes(current.section)) {
+    return { mode, section: current.section as CloudSection };
+  }
+  return rememberedRoute(mode);
 }

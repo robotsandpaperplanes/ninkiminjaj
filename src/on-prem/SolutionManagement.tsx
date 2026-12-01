@@ -6,6 +6,7 @@ import {
   ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
 import { BlockOutlined, CheckCircleOutline, CloseOutlined, ErrorOutline, ExpandMoreOutlined, InfoOutlined, WarningAmberOutlined } from '@mui/icons-material';
+import { OverviewOperationContext } from './lab/session';
 import { DemoControls, FeatureVisible, PageHeading, useStoredState } from './shared';
 import {
   actionNames, advanceOperation, applyOperationStates, buildPlan, currentSnapshotReady, initialServiceStates, inventoryFor, newOperation,
@@ -14,7 +15,7 @@ import {
 } from './solution-model';
 
 const STORAGE_KEY = 'mts-link-on-prem-solution-v1';
-type State = { version: 1; scenario: Scenario; scope: Scope; target: string; action: Action; states: Record<string, ServiceState>; operations: SolutionOperation[] };
+export type State = { version: 1; scenario: Scenario; scope: Scope; target: string; action: Action; states: Record<string, ServiceState>; operations: SolutionOperation[] };
 const scenarios: [Scenario, string][] = [
   ['distributed', 'Распределённая инсталляция'], ['aio', 'All-in-One'], ['reduced', 'Сокращённый состав'],
   ['dedicated', 'Выделенные БД, брокер и хранилище'], ['shared', 'Общая зависимость'],
@@ -112,6 +113,23 @@ function FinalResult({ op, inventory }: { op: SolutionOperation; inventory: Inve
 export default function SolutionManagement({ notify }: { notify: (message: string) => void }) {
   const [s, set] = useStoredState<State>(STORAGE_KEY, () => seed(), value => value?.operations && value?.states && scenarios.some(([id]) => id === value.scenario) ? value : seed());
   const visible = useContext(FeatureVisible);
+  const overviewRequest = useContext(OverviewOperationContext);
+  useEffect(() => {
+    if (!visible || overviewRequest?.section !== 'solution') return;
+    if (overviewRequest.serviceAction) {
+      const intent = overviewRequest.serviceAction;
+      const inventory = inventoryFor(s.scenario);
+      if (inventory.services.some(service => service.id === intent.id) && !s.operations.some(op => op.status === 'running' || op.status === 'pending')) {
+        set(current => ({ ...current, scope: 'product', target: 'service:' + intent.id, action: intent.action }));
+        starting.current = false;
+        setSelectedOperationId(null); setWizardView('configure'); setAck(false); setComposerOpen(true);
+      }
+      overviewRequest.consume?.(); return;
+    }
+    if (s.operations.some(op => op.id === overviewRequest.id)) {
+      setSelectedOperationId(overviewRequest.id); setWizardView('report'); setComposerOpen(true); overviewRequest.consume?.();
+    }
+  }, [overviewRequest, visible]);
   const [composerOpen, setComposerOpen] = useState(false);
   const [wizardView, setWizardView] = useState<'configure' | 'confirm' | 'progress' | 'report'>('configure');
   const [ack, setAck] = useState(false);

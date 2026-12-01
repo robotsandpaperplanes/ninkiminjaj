@@ -210,7 +210,7 @@ try {
     globalThis.location = { pathname: path, hash: '', search: '' };
     const html = renderToStaticMarkup(React.createElement(App));
     assert.match(html, new RegExp(`<h1[^>]*>${title.replace(/[()]/g, '\\$&')}</h1>`));
-    assert(html.includes('Режим администрирования: ' + (path.startsWith('/cloud') ? 'Облако' : 'Сервер')));
+    assert(html.includes('Режим администрирования: ' + (path.startsWith('/cloud') ? 'Cloud' : 'On-prem')));
     if (path === '/cloud/sso') {
       for (const label of ['Идентификация', 'Синхронизация сотрудников', 'Протокол и настройки провайдера идентификации', 'Домены', 'Проверить работу', 'Изменить данные', '••••••••••••']) assert(html.includes(label));
       assert.equal((html.match(/aria-label="Действия: [^"]*?paper\.example"/g) || []).length, 2);

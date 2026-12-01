@@ -1,3 +1,5 @@
+import { useContext as useOverviewContext } from 'react';
+import { OverviewOperationContext } from './lab/session';
 import { useEffect } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
 import { incomingLicense, licenseBaseline, licenseProducts as products, type LicenseValues } from './fixtures';
@@ -5,7 +7,7 @@ import { operationDate, operationId, recordOperation, retryOperation, type Chang
 import { Acknowledgement, ChangesTable, Checks, DemoControls, FileField, HistoryTable, OperationDialog, PageHeading, RunningNotice, useOperationClock, useStoredState, Wizard } from './shared';
 
 type Payload = { next: LicenseValues; file: string };
-type State = { version: number; view: 'current' | 'wizard' | 'operation' | 'history'; step: number; scenario: string; file: string; demo: boolean; checked: boolean; checking: boolean; ack: boolean; riskAck: boolean; changesOnly: boolean; error: string; current: LicenseValues; operation: Operation<Payload> | null; history: Operation<Payload>[] };
+export type State = { version: number; view: 'current' | 'wizard' | 'operation' | 'history'; step: number; scenario: string; file: string; demo: boolean; checked: boolean; checking: boolean; ack: boolean; riskAck: boolean; changesOnly: boolean; error: string; current: LicenseValues; operation: Operation<Payload> | null; history: Operation<Payload>[] };
 function seed(): State {
   return { version: 1, view: 'current', step: 0, scenario: 'success', file: '', demo: false, checked: false, checking: false, ack: false, riskAck: false, changesOnly: true, error: '', current: structuredClone(licenseBaseline), operation: null, history: [{ id: 'LIC-0108', date: '01.12.2025, 10:24', started: 0, status: 'success', scenario: 'success', nodes: products.map(product => product.id), results: Object.fromEntries(products.map(product => [product.id, 'success'])), attempt: 1, mode: 'apply', summary: 'Активация лицензии', rows: [], payload: { next: structuredClone(licenseBaseline), file: 'license-2026.lic' } }] };
 }
@@ -25,6 +27,10 @@ export function licenseChanges(current: LicenseValues, next: LicenseValues): Cha
 }
 export default function License({ notify }: { notify: (message: string) => void }) {
   const [s, set] = useStoredState('mts-link-on-prem-license-v1', seed, restore, value => ({ ...value, file: value.demo ? 'license-2027.lic' : '', checking: false, ack: false, riskAck: false }));
+  const overviewRequest = useOverviewContext(OverviewOperationContext);
+  useEffect(() => {
+    if (overviewRequest?.section === 'license') set(previous => ({ ...previous, view: 'history' }));
+  }, [overviewRequest]);
   const update = (patch: Partial<State>) => set(previous => ({ ...previous, ...patch }));
   const now = useOperationClock(s.operation, done => set(previous => {
     if (previous.operation?.id !== done.id || previous.operation.status !== 'running') return previous;

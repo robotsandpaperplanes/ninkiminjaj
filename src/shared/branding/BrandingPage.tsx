@@ -6,8 +6,8 @@ import BrandingForm from './BrandingForm';
 import { brandingErrors, brandingKey, brandingSeed, isBrandingState, newTemplate, reminderPreview, type BrandingTemplate } from './model';
 import { ConfirmAction, FormDialog, PageHeading, readWorkingCopy, writeWorkingCopy } from '../admin-ui';
 
-export default function BrandingPage({ environment, notify }: { environment: 'cloud' | 'on-prem'; notify: (message: string) => void }) {
-  const [state, setState] = useState(() => readWorkingCopy(brandingKey(environment), brandingSeed, isBrandingState));
+export default function BrandingPage({ environment, notify, storageKey = brandingKey(environment) }: { storageKey?: string; environment: 'cloud' | 'on-prem'; notify: (message: string) => void }) {
+  const [state, setState] = useState(() => readWorkingCopy(storageKey, brandingSeed, isBrandingState));
   const [draft, setDraft] = useState<BrandingTemplate | null>(null);
   const [makeDefault, setMakeDefault] = useState(false);
   const [password, setPassword] = useState('');
@@ -23,7 +23,7 @@ export default function BrandingPage({ environment, notify }: { environment: 'cl
     setSubmitted(true);
     if (!draft || Object.keys(errors).length) { notify('Проверьте поля формы'); return; }
     const next = { templates: original ? state.templates.map(item => item.id === draft.id ? { ...draft, name: draft.name.trim() } : item) : [...state.templates, { ...draft, name: draft.name.trim() }], defaultId: makeDefault ? draft.id : state.defaultId };
-    const persisted = writeWorkingCopy(brandingKey(environment), next);
+    const persisted = writeWorkingCopy(storageKey, next);
     setState(next); close();
     notify(persisted ? 'Шаблон брендирования сохранён' : 'Шаблон сохранён в сеансе. Хранилище браузера недоступно или заполнено.');
   };
@@ -36,6 +36,6 @@ export default function BrandingPage({ environment, notify }: { environment: 'cl
       <Paper variant="outlined" sx={{ p: 2, position: 'sticky', bottom: 16, zIndex: 1 }}><Stack direction="row" gap={1} flexWrap="wrap" justifyContent="flex-end"><Button color="inherit" onClick={() => dirty ? setConfirm('discard') : close()}>Отмена</Button><Button onClick={() => setPreview(true)}>Предпросмотр</Button></Stack></Paper>
     </Stack></Stack></Dialog>}
     <FormDialog title="Предпросмотр брендирования" open={preview && !!draft} onClose={() => setPreview(false)}>{draft && <Stack gap={3}><Paper variant="outlined" sx={{ p: 3 }}>{draft.logo && <Box component="img" src={draft.logo} alt="Логотип в предпросмотре" sx={{ maxWidth: 200, maxHeight: 70, bgcolor: 'common.white', p: 1, borderRadius: 1 }} />}<Typography variant="h6" sx={{ mt: 2 }}>{draft.webinarName || draft.name}</Typography><Typography variant="body2">{draft.linkName}</Typography><Typography variant="body2">От: {draft.sender || draft.name}</Typography>{draft.signatureEnabled && <Typography variant="body2">{draft.signature}</Typography>}<Button sx={{ color: /^#[0-9a-f]{6}$/i.test(draft.color) ? draft.color : 'primary.main', mt: 2 }} onClick={() => notify('Это пример кнопки на странице мероприятия')}>Присоединиться</Button>{draft.social && <Typography variant="body2">Кнопки социальных сетей включены</Typography>}{draft.questions && <Typography variant="body2">Задать вопрос: {draft.questionEmail}</Typography>}</Paper>{draft.htmlEnabled && <Box component="iframe" title="Предпросмотр письма" sandbox="" referrerPolicy="no-referrer" srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${reminderPreview(draft)}`} sx={{ width: '100%', height: 260, border: 1, borderColor: 'divider', bgcolor: 'common.white' }} />}{draft.agreements.map(item => <Typography key={item.id} variant="body2">{item.text}{item.required ? ' · Обязательное' : ''}</Typography>)}</Stack>}</FormDialog>
-    <ConfirmAction title={confirm === 'reset' ? 'Сбросить демоданные брендирования?' : 'Отменить несохранённые изменения?'} open={!!confirm} label={confirm === 'reset' ? 'Сбросить' : 'Отменить изменения'} onClose={() => setConfirm(null)} onConfirm={() => { if (confirm === 'reset') { const next = brandingSeed(); const persisted = writeWorkingCopy(brandingKey(environment), next); setState(next); notify(persisted ? 'Демоданные брендирования восстановлены' : 'Демоданные восстановлены в сеансе. Хранилище браузера недоступно.'); } else close(); setConfirm(null); }}>Изменения текущего раздела будут сброшены. Данные остальных разделов и другого режима сохранятся.</ConfirmAction>
+    <ConfirmAction title={confirm === 'reset' ? 'Сбросить демоданные брендирования?' : 'Отменить несохранённые изменения?'} open={!!confirm} label={confirm === 'reset' ? 'Сбросить' : 'Отменить изменения'} onClose={() => setConfirm(null)} onConfirm={() => { if (confirm === 'reset') { const next = brandingSeed(); const persisted = writeWorkingCopy(storageKey, next); setState(next); notify(persisted ? 'Демоданные брендирования восстановлены' : 'Демоданные восстановлены в сеансе. Хранилище браузера недоступно.'); } else close(); setConfirm(null); }}>Изменения текущего раздела будут сброшены. Данные остальных разделов и другого режима сохранятся.</ConfirmAction>
   </>;
 }

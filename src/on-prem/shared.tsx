@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { LabSessionContext, labStorageKey, OverviewOperationContext } from './lab/session';
 import { createPortal } from 'react-dom';
 import SectionScenariosMenu from '../SectionScenariosMenu';
 import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, LinearProgress, MenuItem, Paper, Stack, Step, StepLabel, Stepper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -7,16 +8,19 @@ import { finishOperation, resultFor, type ChangeRow, type Operation, type Result
 export const FeatureVisible = createContext(true);
 
 export function useStoredState<T extends { version: number }>(key: string, seed: () => T, restore: (value: T) => T, persist: (value: T) => T = value => value) {
+  const session = useContext(LabSessionContext);
+  const storageKey = session ? labStorageKey(key) : key;
   const [state, setState] = useState<T>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
       if (saved?.version === 1) return restore(saved);
     } catch { /* Invalid or unavailable storage falls back to the synthetic seed. */ }
     return seed();
   });
   useEffect(() => {
-    try { localStorage.setItem(key, JSON.stringify(persist(state))); } catch { /* The prototype remains usable in memory. */ }
-  }, [key, state]);
+    session?.publish(key, state);
+    try { localStorage.setItem(storageKey, JSON.stringify(persist(state))); } catch { /* The prototype remains usable in memory. */ }
+  }, [storageKey, state, session]);
   return [state, setState] as [T, Dispatch<SetStateAction<T>>];
 }
 
@@ -128,6 +132,12 @@ export function RunningNotice({ operation, onOpen }: { operation: Operation | nu
 export function HistoryTable({ history, operation, now, onOpen, describe }: { history: Operation[]; operation: Operation | null; now: number; onOpen: () => void; describe?: (id: string) => string }) {
   const [detail, setDetail] = useState<Operation | null>(null);
   const visible = useContext(FeatureVisible);
+  const request = useContext(OverviewOperationContext);
+  useEffect(() => {
+    if (!visible || !request) return;
+    const item = history.find(item => item.id === request.id) ?? (operation?.id === request.id ? operation : null);
+    if (item) { setDetail(item); request.consume?.(); }
+  }, [request, visible]);
   const rows = operation?.status === 'running' ? [operation, ...history.filter(item => item.id !== operation.id)] : history;
   return <><TableContainer component={Paper} variant="outlined"><Table aria-label="История операций"><TableHead><TableRow><TableCell>Операция / время, МСК</TableCell><TableCell>Изменения</TableCell><TableCell>Результат</TableCell><TableCell>Действия</TableCell></TableRow></TableHead><TableBody>{rows.map(item => <TableRow key={item.id}><TableCell sx={{ overflowWrap: 'anywhere' }}>{item.id}<Typography variant="body2" color="text.secondary">{item.date}</Typography></TableCell><TableCell>{item.summary}</TableCell><TableCell><Status value={item.status} /></TableCell><TableCell><Button onClick={() => item.id === operation?.id ? onOpen() : setDetail(item)}>Подробнее</Button></TableCell></TableRow>)}{!rows.length && <TableRow><TableCell colSpan={4}>Операций пока нет</TableCell></TableRow>}</TableBody></Table></TableContainer><Dialog open={!!detail && visible} onClose={() => setDetail(null)} fullWidth maxWidth="md" aria-labelledby="operation-detail-title"><DialogTitle id="operation-detail-title">{detail?.summary}</DialogTitle><DialogContent>{detail && <><Typography variant="body2">{detail.date} МСК · {detail.id}</Typography>{detail.rows.length > 0 && <ChangesTable rows={detail.rows} />}<OperationResults operation={detail} now={now} describe={describe} /></>}</DialogContent><DialogActions><Button onClick={() => setDetail(null)}>Закрыть</Button></DialogActions></Dialog></>;
 }

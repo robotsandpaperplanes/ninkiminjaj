@@ -1,3 +1,4 @@
+import { SpaceDashboardOutlined } from '@mui/icons-material';
 import { typographyRoles } from '../design-system/tokens/typography';
 import { useProductInstallation } from './ProductInstallation';
 import { productAvailability, type Product } from './product-admin-model';
@@ -7,6 +8,7 @@ import type { OnPremSection } from '../app/routes';
 import { accountActionIcon, navigationChevron, onPremNavigation, type NavigationItem } from './navigation';
 
 type Props = {
+  lab?: boolean;
   organizationName: string;
   activeSection: OnPremSection;
   onNavigate: (section: OnPremSection) => void;
@@ -30,16 +32,17 @@ const rowSx = {
   '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
 } as const;
 
-export default function OnPremSidebar({ organizationName, activeSection, onNavigate }: Props) {
+export default function OnPremSidebar({ organizationName, activeSection, onNavigate, lab = false }: Props) {
+  const prefix = lab ? 'mts-link-on-prem-lab-sidebar-' : 'mts-link-on-prem-sidebar-';
   const { scenario } = useProductInstallation();
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
-    try { const saved = JSON.parse(sessionStorage.getItem('mts-link-on-prem-sidebar-expanded-v1') || 'null'); if (saved && typeof saved === 'object' && Object.values(saved).every(value => typeof value === 'boolean')) return saved; } catch { /* Keep navigation usable without browser storage. */ }
+    try { const saved = JSON.parse(sessionStorage.getItem(prefix + 'expanded-v1') || 'null'); if (saved && typeof saved === 'object' && Object.values(saved).every(value => typeof value === 'boolean')) return saved; } catch { /* Keep navigation usable without browser storage. */ }
     return Object.fromEntries(onPremNavigation.flatMap(group => group.items).filter(item => item.children).map(item => [item.id, item.children!.some(child => child.section === activeSection)]));
   });
   const scrollRef = useRef<HTMLElement>(null);
-  useLayoutEffect(() => { try { if (scrollRef.current) scrollRef.current.scrollTop = Number(sessionStorage.getItem('mts-link-on-prem-sidebar-scroll-v1') || 0); } catch { /* Storage is optional. */ } }, []);
+  useLayoutEffect(() => { try { if (scrollRef.current) scrollRef.current.scrollTop = Number(sessionStorage.getItem(prefix + 'scroll-v1') || 0); } catch { /* Storage is optional. */ } }, []);
   function toggle(id: string) {
-    setExpanded(previous => { const next = { ...previous, [id]: !previous[id] }; try { sessionStorage.setItem('mts-link-on-prem-sidebar-expanded-v1', JSON.stringify(next)); } catch { /* Storage is optional. */ } return next; });
+    setExpanded(previous => { const next = { ...previous, [id]: !previous[id] }; try { sessionStorage.setItem(prefix + 'expanded-v1', JSON.stringify(next)); } catch { /* Storage is optional. */ } return next; });
   }
 
   function destination(item: NavigationItem, nested = false) {
@@ -48,13 +51,14 @@ export default function OnPremSidebar({ organizationName, activeSection, onNavig
       selected={selected} aria-current={selected ? 'page' : undefined}
       onClick={() => { if (item.section) onNavigate(item.section); }}
       sx={{ ...rowSx, width: '100%', textAlign: 'left', ...(nested ? { pl: 7 } : {}) }}>
+      {item.id === 'overview' && <ListItemIcon sx={{ minWidth: 32 }}><SpaceDashboardOutlined sx={{ fontSize: 16 }} /></ListItemIcon>}
       {!nested && item.icon && <ListItemIcon sx={{ minWidth: 32 }}><NavigationIcon src={item.icon} /></ListItemIcon>}
       <ListItemText primary={item.label} sx={{ my: 0 }} primaryTypographyProps={typographyRoles.navigationItem} />
       {item.id === 'accounts' && <NavigationIcon src={accountActionIcon} size={24} />}
     </ListItemButton>;
   }
 
-  return <Box component="nav" ref={scrollRef} onScroll={event => { try { sessionStorage.setItem('mts-link-on-prem-sidebar-scroll-v1', String(event.currentTarget.scrollTop)); } catch { /* Storage is optional. */ } }} aria-label="Разделы админ-панели" data-on-prem-sidebar sx={{
+  return <Box component="nav" ref={scrollRef} onScroll={event => { try { sessionStorage.setItem(prefix + 'scroll-v1', String(event.currentTarget.scrollTop)); } catch { /* Storage is optional. */ } }} aria-label="Разделы админ-панели" data-on-prem-sidebar sx={{
     py: 3, height: '100%', overflowY: 'auto', overflowAnchor: 'none', flexShrink: 1,
   }}>
     {onPremNavigation.map((section, index) => <Box key={section.id}>
@@ -63,7 +67,7 @@ export default function OnPremSidebar({ organizationName, activeSection, onNavig
         {section.label ?? organizationName}
       </Typography>
       <List disablePadding>
-        {section.items.filter(item => !['boards', 'mail', 'calendar', 'drive', 'documents'].includes(item.id) || productAvailability(scenario, item.id as Product).installed).map(item => item.children ? <Box key={item.id}>
+        {(lab && section.id === 'operations' ? [{ id: 'overview', label: 'Обзор системы', section: 'overview' as const }, ...section.items] : section.items).filter(item => !['boards', 'mail', 'calendar', 'drive', 'documents'].includes(item.id) || productAvailability(scenario, item.id as Product).installed).map(item => item.children ? <Box key={item.id}>
           <ListItemButton component="button" type="button" id={`on-prem-${item.id}-toggle`}
             aria-expanded={!!expanded[item.id]} aria-controls={`on-prem-${item.id}-children`}
             onClick={() => toggle(item.id)}

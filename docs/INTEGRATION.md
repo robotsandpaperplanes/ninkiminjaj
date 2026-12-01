@@ -91,3 +91,14 @@ The existing Monitoring sidebar entry now opens `/cloud/monitoring` and event de
 ## Cloud employee deletion policy
 
 SSO Synchronization now shows the shared Cloud employee deletion policy above its LDAP connectors. A configuration-only dialog supports enabled/disabled, immediately/1/7/30/60-day retention and pause/delete-anyway transfer handling, as approved in the user follow-up. `App.tsx` owns one policy context and storage key (`mts-link-cloud-employee-lifecycle-v1`); Employees reset restores it, while SSO reset and On-Prem remain isolated. No employee deletion or pending-deletion queue is executed. See [policy scope, state relationship and verification](requirements/cloud-sso/EMPLOYEE_DELETION_POLICY.md).
+
+
+## Experimental On-Prem LAB
+
+`/on-prem-lab/...` is a third selectable administration mode that reuses the existing On-Prem pages and models with isolated mutable working copies. Only LAB adds the responsive System Overview preview/full page and wider large-screen navigation. Cloud and Standard retain their default shell styles. This user-approved experiment does not extend ARC-A-2383 requirements. See [architecture, data sources, validation, limitations and removal instructions](ON_PREM_LAB.md).
+
+The LAB Overview capacity/resource iteration adds shared illustrative monitoring selectors and existing individual-service operation handoff. See [data definitions, limitations, changed files and verification](LAB_CAPACITY_RESOURCES.md).
+
+## Active project directory
+
+The current project directory is `/Users/js/Documents/ninkiminjaj`, on `main`, with remote `https://github.com/robotsandpaperplanes/ninkiminjaj.git`. All future development, validation and pushes must use this directory. The complete latest LAB and shared-header implementation was migrated from `/Users/js/Documents/ninkiminjaj-overview` on December 1, 2026. That directory remains preserved as a historical copy; references to it in earlier implementation reports describe the former development location.
