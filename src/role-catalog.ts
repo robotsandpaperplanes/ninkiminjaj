@@ -62,33 +62,32 @@ export function rightEnabled(right: RoleRight, config: RoleConfig, permissions: 
 export function rightScope(right: RoleRight, config: RoleConfig): 'own' | 'organization' {
   return config.scopes?.[right.key] ?? (right.legacy === 'editAllEvents' ? 'organization' : 'own');
 }
-export type RoleChange = { label: string; before: string; after: string };
+export type RoleChange = { field: string; label: string; before: string; after: string };
 export function roleChanges(saved: Group, next: Group): RoleChange[] {
   const a = getDetails(saved), b = getDetails(next), ac = roleConfig(saved), bc = roleConfig(next);
   const changes: RoleChange[] = [];
-  const add = (label: string, before: string, after: string) => { if (before !== after) changes.push({ label, before, after }); };
-  const bool = (v: boolean) => v ? 'Разрешено' : 'Не разрешено';
-  add('Название роли', saved.name || 'Не задано', next.name || 'Не задано');
-  add('Тип роли', ac.administrative ? 'Административная' : 'Пользовательская', bc.administrative ? 'Административная' : 'Пользовательская');
-  roleProducts.forEach(p => add('Доступ · ' + p, stateLabel(productState(p, ac, a.products)), stateLabel(productState(p, bc, b.products))));
+  const add = (field: string, label: string, before: string, after: string) => { if (before !== after) changes.push({ field, label, before, after }); };
+  add('name', 'Название роли', saved.name || 'Не задано', next.name || 'Не задано');
+  add('administrative', 'Тип роли', ac.administrative ? 'Административная' : 'Пользовательская', bc.administrative ? 'Административная' : 'Пользовательская');
+  roleProducts.forEach(p => add('products.' + p, 'Доступ · ' + p, stateLabel(productState(p, ac, a.products)), stateLabel(productState(p, bc, b.products))));
   for (const section of roleSections) for (const right of section.items) {
     const display = (c: RoleConfig, p: Permissions) => permissionState(right, c, p) !== 'allow' ? stateLabel(permissionState(right, c, p)) : right.scope ? right.scope[rightScope(right, c) === 'own' ? 0 : 1] : 'Разрешено';
-    add(right.label, display(ac, a.permissions), display(bc, b.permissions));
+    add('permissions.' + right.key, right.label, display(ac, a.permissions), display(bc, b.permissions));
   }
   const comm = { all: 'Все сотрудники', groups: 'Выбранные роли', none: 'Запрещено' };
   const communicationDisplay = (c: RoleConfig, p: Permissions) => communicationState(c, p) === 'allow' ? comm[p.communication === 'none' ? 'all' : p.communication] : stateLabel(communicationState(c, p));
-  add('Общение с сотрудниками', communicationDisplay(ac, a.permissions), communicationDisplay(bc, b.permissions));
-  if (communicationState(bc, b.permissions) === 'allow' && b.permissions.communication === 'groups') add('Роли для общения', [...a.permissions.communicationGroups].sort().join(', ') || 'Не выбраны', [...b.permissions.communicationGroups].sort().join(', ') || 'Не выбраны');
-  roleAdminRights.forEach(r => add(r.label, stateLabel(adminState(r.key, ac)), stateLabel(adminState(r.key, bc))));
+  add('communication', 'Общение с сотрудниками', communicationDisplay(ac, a.permissions), communicationDisplay(bc, b.permissions));
+  if (communicationState(bc, b.permissions) === 'allow' && b.permissions.communication === 'groups') add('communicationGroups', 'Роли для общения', [...a.permissions.communicationGroups].sort().join(', ') || 'Не выбраны', [...b.permissions.communicationGroups].sort().join(', ') || 'Не выбраны');
+  roleAdminRights.forEach(r => add('adminPermissions.' + r.key, r.label, stateLabel(adminState(r.key, ac)), stateLabel(adminState(r.key, bc))));
   for (const [key, label, options] of [['meetingQuota', 'Квота · Встречи', quotaCatalog.meetings], ['diskQuota', 'Квота · Диск', quotaCatalog.disk]] as const) {
     const display = (id: string) => options.find(q => q.id === id)?.name ?? (id ? 'Недоступная квота' : 'Не назначена');
-    add(label, display(ac[key]), display(bc[key]));
+    add(key, label, display(ac[key]), display(bc[key]));
   }
   const labels = ['Автозапись', 'Авторасшифровка', 'Доступ к записи', 'Камера при подключении', 'Микрофон при подключении', 'Десктопное приложение для себя', 'Десктопное приложение для участников', 'Добавлять в календарь', 'Кабинет встреч'];
   Object.keys(everyoneSettings).forEach((key, i) => {
     const k = key as keyof typeof everyoneSettings;
     const display = (c: RoleConfig) => k !== 'recordingAccess' ? settingLabel(preferenceState(k, c)) : ({ unset: 'Не задано', self: 'Только мне', participants: 'Для участников', organization: 'Всем из организации' }[recordingValue(c)]);
-    add(labels[i], display(ac), display(bc));
+    add('preferences.' + k, labels[i], display(ac), display(bc));
   });
   return changes;
 }

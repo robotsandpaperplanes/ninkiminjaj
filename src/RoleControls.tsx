@@ -1,12 +1,12 @@
-import { Dialog, TextField } from './app/ModeVisibility';
+import { TextField } from './app/ModeVisibility';
 import { PermissionRow } from './PermissionControl';
 import { permissionState, productState, adminState, preferenceState, recordingValue, withRecordingAccess, type RoleState } from './role-states';
 import { roleSections, roleProducts, roleAdminRights, rightEnabled, rightScope } from './role-catalog';
 import RoleTypeSelect from './RoleTypeSelect';
-import { PreviewChat } from './PreviewChat';
+import AccessPreview from './AccessPreview';
 import { RoleExplanation } from './RoleExplanation';
 import { useState, type ReactNode } from 'react';
-import { Alert, Box, Button, Chip, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, Switch, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, Switch, Typography } from '@mui/material';
 import { CloseOutlined, SearchOutlined, VisibilityOutlined } from '@mui/icons-material';
 import { productLabels, type Permissions } from './group-model';
 import { quotaCatalog, type BooleanPermission, type RoleConfig, type RolePreferences, everyoneSettings } from './role-model';
@@ -84,17 +84,11 @@ export function RolePreview({ name, value, products, permissions }: { name: stri
   return <>
     <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Посмотрите доступные продукты и разделы организации с текущими правами роли.</Typography>
     <Button variant="outlined" startIcon={<VisibilityOutlined />} onClick={() => { setSection('Чаты'); setOpen(true); }}>Посмотреть организацию как эта роль</Button>
-    <Dialog open={open} onClose={() => setOpen(false)} fullScreen aria-labelledby="role-preview-title">
-      <DialogTitle id="role-preview-title" sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'action.selected' }}><Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" gap={1}><Box><Typography variant="h6">Просмотр организации · {name}</Typography><Typography variant="body2" color="text.secondary">Демонстрационный режим · текущие значения роли, включая несохранённые</Typography></Box><Button onClick={() => setOpen(false)} startIcon={<CloseOutlined />}>Выйти из просмотра</Button></Stack></DialogTitle>
-      <DialogContent sx={{ p: { xs: 2, sm: 3 }, bgcolor: 'background.default' }}>
-        <Alert severity="info" sx={{ mb: 3 }}>Статичный макет интерфейса. Меню показано для примера; фактические доступы роли указаны в панели слева.</Alert>
-        <Stack direction={{ xs: 'column', md: 'row' }} alignItems="flex-start" gap={3}>
-          <Box sx={{ width: { xs: '100%', md: 300 }, flexShrink: 0, position: { md: 'sticky' }, top: 0, maxHeight: { md: 'calc(100dvh - 170px)' }, overflowY: 'auto' }}><RoleExplanation name={name} section={section} value={value} products={products} permissions={permissions} /></Box>
-          <Box sx={{ flex: 1, minWidth: 0, width: '100%' }}>
-          <PreviewChat section={section} onSection={setSection} />
-          </Box>
-        </Stack>
-      </DialogContent>
-    </Dialog>
+    <AccessPreview open={open} onClose={() => setOpen(false)} section={section} onSection={setSection}
+      title={<Typography variant="h6">Просмотр организации · {name}</Typography>}
+      subtitle={<Typography variant="body2" color="text.secondary">Демонстрационный режим · текущие значения роли, включая несохранённые</Typography>}
+      exitLabel="Выйти из просмотра"
+      notice="Статичный макет интерфейса. Меню показано для примера; фактические доступы роли указаны в панели слева."
+      explanation={<RoleExplanation name={name} section={section} value={value} products={products} permissions={permissions} />} />
   </>;
 }

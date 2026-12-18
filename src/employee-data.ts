@@ -1,4 +1,4 @@
-export type Employee = { id: string; name: string; email: string; role: 'owner' | 'admin' | 'employee' | 'guest'; status: 'active' | 'invited' | 'requested'; tariff: string; avatar?: string; customFieldValues?: Record<string, string> };
+export type Employee = { id: string; name: string; email: string; role: 'owner' | 'admin' | 'employee' | 'guest'; status: 'active' | 'invited' | 'requested'; tariff: string; avatar?: string; position?: string; department?: string; individualSettings?: Partial<EmployeeSettings>; customFieldValues?: Record<string, string> };
 export type EmployeeSettings = { autoRecord: boolean; autoTranscript: boolean; recordingAccess: 'self' | 'participants' | 'link'; camera: boolean; microphone: boolean };
 export type EmployeeProfileFieldDraft = { name: string; hint: string; ssoKey: string };
 export type EmployeeProfileField = EmployeeProfileFieldDraft & { id: string };
@@ -284,11 +284,23 @@ export function loadEmployeeDatabase(): EmployeeDatabase {
     const value = JSON.parse(localStorage.getItem(EMPLOYEE_STORAGE) || 'null');
     if ([1, 2, 3].includes(value?.version) && Array.isArray(value.employees) && value.employees.every((e: Employee) => e && typeof e.id === 'string' && typeof e.name === 'string' && typeof e.email === 'string' && typeof e.tariff === 'string' && ['owner','admin','employee','guest'].includes(e.role) && ['active','invited','requested'].includes(e.status)) && value.settings && ['autoRecord','autoTranscript','camera','microphone'].every(k => typeof value.settings[k] === 'boolean') && ['self','participants','link'].includes(value.settings.recordingAccess)) {
       return value.version === 3
-        ? { ...value, profileFields: loadProfileFields(value.profileFields) }
+        ? { ...value, employees: value.employees.map(loadIndividualSettings), profileFields: loadProfileFields(value.profileFields) }
         : migrateEmployeeDatabase(value);
     }
   } catch { /* Unavailable/corrupt storage starts from the immutable seed. */ }
   return createEmployeeDatabase();
+}
+
+function loadIndividualSettings(employee: Employee): Employee {
+  if (!employee.individualSettings) return employee;
+  const settings: Partial<EmployeeSettings> = {};
+  for (const key of ['autoRecord', 'autoTranscript', 'camera', 'microphone'] as const) {
+    const value = employee.individualSettings[key];
+    if (typeof value === 'boolean') settings[key] = value;
+  }
+  const access = employee.individualSettings.recordingAccess;
+  if (access === 'self' || access === 'participants' || access === 'link') settings.recordingAccess = access;
+  return { ...employee, individualSettings: settings };
 }
 // Upgrade v1 aliases and guest conversion first, then append only the new v3 IDs.
 // A v2 working copy may have intentional deletions; they stay deleted.

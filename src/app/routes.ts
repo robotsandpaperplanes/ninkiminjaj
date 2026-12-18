@@ -3,13 +3,14 @@ import { designSystemEnabled } from '../design-system/environment.ts';
 // @ts-expect-error Native Node model tests require an explicit TypeScript extension.
 import { productPages, type ProductSection } from '../on-prem/product-admin-model.ts';
 export const remainingCloudLabels = { branding: 'Брендирование', certificate: 'Сертификат', analytics: 'Аналитика', 'paid-events': 'Платные мероприятия', integrations: 'Интеграции', devices: 'Устройства', siem: 'SIEM', dlp: 'DLP' } as const;
+export const collaborationCloudLabels = { teams: 'Команды', 'chats-moderation': 'Модерирование' } as const;
 export type RemainingCloudSection = keyof typeof remainingCloudLabels;
-export type CloudSection = RemainingCloudSection | 'federations' | 'organization' | 'employees' | 'groups' | 'multi-groups' | 'roles' | 'api' | 'security' | 'sso' | 'monitoring';
+export type CloudSection = RemainingCloudSection | keyof typeof collaborationCloudLabels | 'federations' | 'organization' | 'employees' | 'groups' | 'multi-groups' | 'roles' | 'api' | 'security' | 'sso' | 'monitoring' | 'audit' | 'products';
 export type OnPremSection = ProductSection | 'overview' | 'branding' | 'accounts' | 'security' | 'servers' | 'smtp' | 'certificates' | 'license' | 'network' | 'solution' | 'logs' | 'meetings-media' | 'meetings-settings' | 'chats-settings';
 export type NetworkTab = 'ip' | 'fqdn' | 'history';
 export type GroupDefaultsTab = 'permissions' | 'settings' | 'products';
 export type AdminRoute = (
-  | { mode: 'cloud'; section: CloudSection; id?: string; groupTab?: GroupDefaultsTab }
+  | { mode: 'cloud'; section: CloudSection; id?: string; groupTab?: GroupDefaultsTab; actorId?: string }
   | { mode: 'on-prem' | 'on-prem-lab'; section: OnPremSection; tab?: NetworkTab }) & { page?: 'design-system' };
 
 export const onPremLabels: Record<OnPremSection, string> = { ...Object.fromEntries(Object.entries(productPages).map(([key, page]) => [key, page.title])) as Record<ProductSection, string>, overview: 'Обзор системы', branding: 'Брендирование', accounts: 'Аккаунты', security: 'Безопасность', servers: 'Серверы и сеть', smtp: 'Настройки SMTP', certificates: 'Сертификаты', license: 'Лицензия', network: 'Сетевые настройки', solution: 'Управление решением', logs: 'Логи и диагностика', 'meetings-media': 'ВКС и медиа', 'meetings-settings': 'Управление функциональностью', 'chats-settings': 'Управление функциональностью' };
@@ -19,7 +20,7 @@ export function storedValue(key: string) {
 export function defaultCloudRoute(): AdminRoute {
   const section = storedValue('mts-link-admin-active-section');
   const version = storedValue('mts-link-groups-active-version');
-  return { mode: 'cloud', section: section === 'federations' || section === 'organization' || section === 'employees' || section === 'api' || section === 'security' || section === 'sso' || section === 'monitoring' || (section !== null && Object.hasOwn(remainingCloudLabels, section)) ? section as CloudSection : version === '3' ? 'roles' : version === '2' ? 'multi-groups' : 'groups' };
+  return { mode: 'cloud', section: section === 'federations' || section === 'organization' || section === 'employees' || section === 'api' || section === 'security' || section === 'sso' || section === 'monitoring' || section === 'audit' || section === 'products' || (section !== null && (Object.hasOwn(remainingCloudLabels, section) || Object.hasOwn(collaborationCloudLabels, section))) ? section as CloudSection : version === '3' ? 'roles' : version === '2' ? 'multi-groups' : 'groups' };
 }
 export function parseRoute(pathname: string, search = '', hash = '', internal = designSystemEnabled, origin?: AdminRoute): AdminRoute | null {
   if (pathname === '/design-system' || pathname === '/design-system/') {
@@ -30,11 +31,13 @@ export function parseRoute(pathname: string, search = '', hash = '', internal = 
   if (parts[0] === 'cloud') {
     if (parts.length === 1) return defaultCloudRoute();
     const section = parts[1] as CloudSection;
-    if (!['federations', 'organization', 'employees', 'groups', 'multi-groups', 'roles', 'api', 'security', 'sso', 'monitoring', ...Object.keys(remainingCloudLabels)].includes(section)) return null;
-    if (parts.length > 3 || (parts.length === 3 && !['groups', 'multi-groups', 'roles', 'monitoring'].includes(section))) return null;
-    const tab = new URLSearchParams(search).get('tab');
+    if (!['federations', 'organization', 'employees', 'groups', 'multi-groups', 'roles', 'api', 'security', 'sso', 'monitoring', 'audit', 'products', ...Object.keys(remainingCloudLabels), ...Object.keys(collaborationCloudLabels)].includes(section)) return null;
+    if (parts.length > 3 || (parts.length === 3 && !['employees', 'groups', 'multi-groups', 'roles', 'monitoring'].includes(section))) return null;
+    const params = new URLSearchParams(search);
+    const tab = params.get('tab');
+    const actorId = section === 'audit' ? params.get('actor') : null;
     const groupTab = section === 'multi-groups' && parts[2] && (tab === 'permissions' || tab === 'settings' || tab === 'products') ? tab : undefined;
-    try { return { mode: 'cloud', section, ...(parts[2] ? { id: decodeURIComponent(parts[2]) } : {}), ...(groupTab ? { groupTab } : {}) }; } catch { return null; }
+    try { return { mode: 'cloud', section, ...(parts[2] ? { id: decodeURIComponent(parts[2]) } : {}), ...(groupTab ? { groupTab } : {}), ...(actorId ? { actorId } : {}) }; } catch { return null; }
   }
   if (parts[0] === 'on-prem' || parts[0] === 'on-prem-lab') {
     const section = (parts[1] || 'certificates') as OnPremSection;
@@ -47,7 +50,8 @@ export function parseRoute(pathname: string, search = '', hash = '', internal = 
 export function routePath(route: AdminRoute): string {
   if (route.page === 'design-system') return '/design-system';
   if (route.mode === 'cloud') return '/cloud/' + route.section + (route.id ? '/' + encodeURIComponent(route.id) : '') +
-    (route.section === 'multi-groups' && route.id && route.groupTab ? '?tab=' + route.groupTab : '');
+    (route.section === 'multi-groups' && route.id && route.groupTab ? '?tab=' + route.groupTab : '') +
+    (route.section === 'audit' && route.actorId ? '?actor=' + encodeURIComponent(route.actorId) : '');
   return '/' + route.mode + '/' + route.section + (route.section === 'network' && route.tab && route.tab !== 'ip' ? '?tab=' + route.tab : '');
 }
 export function locationRoute(): AdminRoute | null {

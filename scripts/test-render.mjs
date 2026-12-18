@@ -61,6 +61,59 @@ try {
   assert(!productionHtml.includes('data-design-system'));
   console.log('PASS design-system route unavailable outside development');
 
+  globalThis.location = { pathname: '/cloud/products', hash: '', search: '' };
+  const productsHtml = renderToStaticMarkup(React.createElement(App));
+  assert(productsHtml.includes('Управление продуктами организации'));
+  const sidebar = productsHtml.match(/<nav[^>]+aria-label="Разделы админ-панели"[^>]*>(.*?)<\/nav>/s)?.[1];
+  assert(sidebar, 'Cloud sidebar is present');
+  assert.equal((sidebar.match(/id="cloud-sidebar-products"/g) ?? []).length, 1);
+  assert.match(sidebar, /<div[^>]+id="cloud-sidebar-products"[^>]*>Продукты<\/div>/);
+  assert.doesNotMatch(sidebar, /aria-current="page"|>Продукты<\/span>/);
+  const organizationGroup = sidebar.match(/<section[^>]+aria-labelledby="cloud-sidebar-organization"[^>]*>(.*?)<\/section>/s)?.[1];
+  assert(organizationGroup, 'Cloud organization entries are present');
+  assert.deepEqual(Array.from(organizationGroup.matchAll(/<span[^>]*>([^<]+)<\/span>/g), match => match[1]), [
+    'Организация', 'Сотрудники', 'Группы (сейчас)', 'Группы (мульти)', 'Роли', 'Команды', 'Домены', 'Федерации', 'Брендирование',
+  ]);
+  const productGroup = sidebar.match(/<section[^>]+aria-labelledby="cloud-sidebar-products"[^>]*>(.*?)<\/section>/s)?.[1];
+  assert(productGroup, 'Product entries belong to an independently labelled group');
+  assert.doesNotMatch(productGroup, /<a\b|<button[^>]+\sdisabled(?:\s|=|>)/);
+  assert.equal((productGroup.match(/aria-expanded="false"/g) ?? []).length, 2);
+  assert.equal((productGroup.match(/aria-description="Внешняя админ-панель не подключена"/g) ?? []).length, 5);
+  assert.match(productGroup, /icons-sidebar\/IconButton-2\.svg/);
+  const productNames = ['Чаты', 'Встречи', 'Доски', 'Диск', 'Почта', 'Календарь', 'Документы'];
+  const labels = Array.from(productGroup.matchAll(/<span[^>]*>(Встречи и мероприятия|Чаты|Доски|Почта|Календарь|Диск|Документы)<\/span>/g), match => match[1]);
+  assert.deepEqual(labels, productNames.map(label => label === 'Встречи' ? 'Встречи и мероприятия' : label));
+  const catalog = productsHtml.match(/<ul[^>]+aria-label="Продукты"[^>]*>(.*?)<\/ul>/s)?.[1];
+  assert(catalog, 'Products render as a separate catalog list');
+  for (const product of productNames) {
+    assert(catalog.includes(`>${product}</h2>`));
+  }
+  assert.equal((catalog.match(/Настройки пока недоступны/g) ?? []).length, 1);
+  assert.equal((catalog.match(/Внешняя админ-панель не подключена/g) ?? []).length, 5);
+  assert.equal((catalog.match(/<button\b/g) ?? []).length, 1);
+  assert(catalog.includes('Чаты — открыть администрирование'));
+  assert.doesNotMatch(catalog, /<a\b/);
+  console.log('PASS Cloud Products catalog exposes chat moderation and keeps unconfigured destinations inactive');
+
+  globalThis.location = { pathname: '/cloud/chats-moderation', hash: '', search: '' };
+  const moderation = renderToStaticMarkup(React.createElement(App));
+  assert.match(moderation, /<h1\b[^>]*>Модерирование<\/h1>/);
+  const chatMenu = moderation.match(/<ul[^>]+id="cloud-sidebar-chats-children"[^>]*>(.*?)<\/ul>/s)?.[1];
+  assert(chatMenu, 'Chats has a submenu');
+  assert.equal((chatMenu.match(/<button\b/g) ?? []).length, 1);
+  assert.match(chatMenu, /aria-current="page"/);
+  assert(chatMenu.includes('>Модерирование</span>'));
+  const tabs = Array.from(moderation.matchAll(/<button[^>]+role="tab"[^>]*>(.*?)<\/button>/gs), match => match[1]);
+  for (const label of ['Каналы', 'Групповые чаты', 'Личные сообщения']) assert(tabs.some(tab => tab.includes(label)));
+  for (const heading of ['Каналов пока нет', 'Групповых чатов пока нет', 'Личных сообщений пока нет']) {
+    assert(moderation.includes(`>${heading}</h2>`));
+  }
+  globalThis.location = { pathname: '/cloud/teams', hash: '', search: '' };
+  const teams = renderToStaticMarkup(React.createElement(App));
+  assert.match(teams, /<h1\b[^>]*>Команды<\/h1>/);
+  assert(teams.includes('>Команд пока нет</h2>') && teams.includes('Добавить команду'));
+  console.log('PASS Cloud chat moderation and Teams render their tabs and empty states');
+
   for (const path of ['/cloud/monitoring', '/cloud/monitoring/245690378', '/cloud/monitoring/missing']) {
     globalThis.location = { pathname: path, hash: '', search: '' };
     const html = renderToStaticMarkup(React.createElement(App));
@@ -68,6 +121,151 @@ try {
     assert(!html.includes('Запись не найдена. Возможно'));
   }
   console.log('PASS Cloud monitoring list, selected event and missing-event routed renders');
+
+  const { activityByActor, commitRoleUpdate, groupAuditEvents, isStoredRoleEvent, recordPermissionOverride, sampleRoleEvents } = await import(pathToFileURL(join(temporary, 'cloud/role-audit.mjs')).href);
+  const { employeeSeed, createEmployeeDatabase } = await import(pathToFileURL(join(temporary, 'employee-data.mjs')).href);
+  const { people } = await import(pathToFileURL(join(temporary, 'group-model.mjs')).href);
+  const { exampleRole } = await import(pathToFileURL(join(temporary, 'role-scenarios.mjs')).href);
+  const auditContext = {
+    at: '2026-12-01T11:00:00Z', organization: 'Организация для проверки', employees: employeeSeed, source: 'interaction',
+  };
+  const role = exampleRole('role-test', 'Роль для проверки');
+  let roleState = commitRoleUpdate({ roles: [], events: [] }, [role], { ...auditContext, id: 'create' });
+  const editedRole = structuredClone(role);
+  editedRole.name = 'Роль после переименования';
+  editedRole.details.role.permissionStates.createChannels = 'allow';
+  editedRole.details.role.permissionStates.inviteGuests = 'deny';
+  roleState = commitRoleUpdate(roleState, [editedRole], { ...auditContext, id: 'edit' });
+  assert.deepEqual(roleState.events.map(event => event.type), ['role.renamed', 'role.permissions-changed', 'role.created']);
+  assert.deepEqual(roleState.events[1].changes.map(({ field, before, after }) => [field, before, after]), [
+    ['permissions.createChannels', 'Не задано', 'Разрешено'], ['permissions.inviteGuests', 'Не задано', 'Запрещено'],
+  ]);
+  assert.equal(commitRoleUpdate(roleState, [structuredClone(editedRole)], { ...auditContext, id: 'no-op' }).events, roleState.events);
+  const preferenceOnly = structuredClone(editedRole);
+  preferenceOnly.details.role.settingStates = { camera: 'allow' };
+  assert.equal(commitRoleUpdate(roleState, [preferenceOnly], { ...auditContext, id: 'preference' }).events, roleState.events);
+
+  const scopeTarget = exampleRole('scope-target', 'Доступная цель');
+  const scopedRole = structuredClone(role);
+  scopedRole.details.role.permissionStates.communication = 'allow';
+  scopedRole.details.permissions.communication = 'groups';
+  scopedRole.details.permissions.communicationGroups = ['deleted-role', scopeTarget.id];
+  const normalizedRole = structuredClone(scopedRole);
+  normalizedRole.name = 'Уточнённое название';
+  normalizedRole.details.permissions.communicationGroups = [scopeTarget.id];
+  const scopeState = { roles: [scopedRole, scopeTarget], events: [] };
+  const normalizedScope = commitRoleUpdate(scopeState, [normalizedRole, scopeTarget], { ...auditContext, id: 'normalize' });
+  assert.deepEqual(normalizedScope.events.map(event => event.type), ['role.renamed']);
+  const widerRole = structuredClone(normalizedRole);
+  widerRole.details.permissions.communication = 'all';
+  const scopeChanges = commitRoleUpdate(normalizedScope, [widerRole, scopeTarget], { ...auditContext, id: 'scope' }).events[0].changes;
+  assert.deepEqual(scopeChanges.at(-1), { field: 'communicationGroups', label: 'Роли для общения', before: scopeTarget.name, after: 'Не выбраны' });
+  const member = people.find(person => person.id === 'yorke');
+  const assignedRole = { ...editedRole, details: { ...editedRole.details, members: [member] } };
+  roleState = commitRoleUpdate(roleState, [assignedRole], { ...auditContext, id: 'assign' });
+  const [assignment] = roleState.events;
+  assert.equal(assignment.type, 'role.assigned');
+  assert.deepEqual(assignment.employee, { id: employeeSeed[0].id, name: employeeSeed[0].name });
+  assert.equal(assignment.organization, auditContext.organization);
+  roleState = commitRoleUpdate(roleState, [editedRole], { ...auditContext, id: 'revoke' });
+  assert.equal(roleState.events[0].type, 'role.revoked');
+  roleState = commitRoleUpdate(roleState, [], { ...auditContext, id: 'delete' });
+  assert.equal(roleState.events[0].type, 'role.deleted');
+  assert.equal(roleState.events[0].role.name, editedRole.name);
+  assert.equal(roleState.events.at(-1).role.name, role.name);
+  assert.equal(new Set(roleState.events.map(event => event.id)).size, 6);
+  assert.ok(JSON.parse(JSON.stringify(roleState.events)).every(isStoredRoleEvent));
+  const bulkRole = { ...editedRole, details: { ...editedRole.details, members: [member, people.find(person => person.id === 'scott')] } };
+  const bulkAssignment = commitRoleUpdate({ roles: [editedRole], events: [] }, [bulkRole], { ...auditContext, id: 'bulk-assign' }).events;
+  assert.equal(bulkAssignment.length, 1);
+  assert.equal(bulkAssignment[0].type, 'role.assigned');
+  assert.deepEqual(bulkAssignment[0].employees.map(employee => employee.id), [employeeSeed[0].id, 'scott']);
+  assert(isStoredRoleEvent(JSON.parse(JSON.stringify(bulkAssignment[0]))));
+  assert.deepEqual(sampleRoleEvents(employeeSeed), sampleRoleEvents(employeeSeed));
+  {
+    const { resolveEmployeeAccess, readEmployeeOverrides } = await import(pathToFileURL(join(temporary, 'cloud/employee-access.mjs')).href);
+    const { ensureSystemGroups } = await import(pathToFileURL(join(temporary, 'multi-model.mjs')).href);
+    const { createOrganizationState } = await import(pathToFileURL(join(temporary, 'organization-model.mjs')).href);
+    const ordinary = employeeSeed.find(item => item.id === 'employee-002');
+    const baseline = ensureSystemGroups([]).find(group => group.systemGroup === 'everyone');
+    baseline.details.multiPermissions['product:Чаты'] = 'allow';
+    const custom = exampleRole('test-access', 'Назначенная роль');
+    custom.details.members = [{ ...ordinary, position: 'Разработчик', source: 'manual' }];
+    const accessInput = {
+      employee: ordinary, roles: [custom], groups: [baseline],
+      defaults: createEmployeeDatabase().settings, organization: createOrganizationState(),
+    };
+    const channels = input => resolveEmployeeAccess(input).rights.find(right => right.id === 'createChannels');
+    const inherited = channels(accessInput);
+    assert.equal(inherited.inherited, 'allow');
+    assert.equal(inherited.applied[0].type, 'baseline');
+    assert.equal(inherited.restriction, undefined);
+    const exception = channels({ ...accessInput, overrides: { createChannels: 'deny' } });
+    assert.equal(exception.effective, 'deny');
+    assert.equal(exception.inherited, 'allow');
+    assert.equal(exception.overrideApplied, true);
+    const group = ensureSystemGroups([{ ...custom, id: 'test-group' }]).find(item => item.id === 'test-group');
+    const denied = { ...custom, details: { ...custom.details, role: { ...custom.details.role, permissionStates: { createChannels: 'deny' } } } };
+    group.details.multiPermissions = { createChannels: 'allow' };
+    const conflict = channels({ ...accessInput, roles: [denied], groups: [group, baseline], overrides: { createChannels: 'allow' } });
+    assert.equal(conflict.effective, 'conflict');
+    assert.equal(conflict.overrideApplied, false);
+    for (const protectedEmployee of [{ ...ordinary, role: 'guest' }, { ...ordinary, role: 'owner' }, { ...ordinary, status: 'invited' }]) {
+      assert.equal(channels({ ...accessInput, employee: protectedEmployee, overrides: { createChannels: 'allow' } }).effective, 'unknown');
+    }
+    const blockedProduct = structuredClone(baseline);
+    blockedProduct.details.multiPermissions['product:Чаты'] = 'deny';
+    assert.equal(channels({ ...accessInput, groups: [blockedProduct], overrides: { createChannels: 'allow' } }).overrideApplied, false);
+    const preferences = resolveEmployeeAccess({ ...accessInput, employee: { ...ordinary, individualSettings: { camera: true, recordingAccess: 'link' } } }).preferences;
+    assert.equal(preferences.find(item => item.key === 'camera').effective, true);
+    assert.equal(preferences.find(item => item.key === 'recordingAccess').effective, 'link');
+
+    const actor = { id: employeeSeed[0].id, name: employeeSeed[0].name };
+    const context = { ...auditContext, id: 'employee-exception', actor };
+    const exceptionState = recordPermissionOverride(roleState, context, ordinary, 'createChannels', 'Создавать каналы', 'deny');
+    assert.equal(exceptionState.events[0].employee.id, ordinary.id);
+    assert.equal(activityByActor(exceptionState.events, ordinary.id).length, 0);
+    assert.equal(activityByActor(exceptionState.events, actor.id).length, 1);
+    assert.equal(recordPermissionOverride(exceptionState, context, ordinary, 'createChannels', 'Создавать каналы', 'deny'), exceptionState);
+    assert.deepEqual(readEmployeeOverrides({ ...exceptionState.permissionOverrides, bad: { upload: 'allow' } }), exceptionState.permissionOverrides);
+    const resetState = recordPermissionOverride(exceptionState, { ...context, id: 'reset-exception' }, ordinary, 'createChannels', 'Создавать каналы', 'inherit');
+    assert.deepEqual(resetState.permissionOverrides, {});
+    assert(resetState.events.every(isStoredRoleEvent));
+    const newGroup = structuredClone(group);
+    newGroup.details.inviteToken = 'test-token-must-not-be-in-audit';
+    const rotations = groupAuditEvents([group], [newGroup], context);
+    assert.equal(rotations[0].type, 'group.invitation-rotated');
+    assert(!JSON.stringify(rotations).includes(newGroup.details.inviteToken));
+    console.log('PASS Employee access precedence, experimental limits, settings, and actor/target audit separation');
+
+    for (const [path, title] of [['/cloud/employees/employee-001', 'Фома Йоркин'], ['/cloud/employees/missing', 'Сотрудник не найден']]) {
+      globalThis.location = { pathname: path, hash: '', search: '' };
+      const html = renderToStaticMarkup(React.createElement(App));
+      assert(html.includes(title));
+      assert(!html.includes('Запись не найдена. Возможно'));
+      if (!path.endsWith('/missing')) assert(html.includes('Посмотреть как сотрудник'));
+    }
+    globalThis.location = { pathname: '/cloud/audit', hash: '', search: '?actor=employee-001' };
+    const actorAudit = renderToStaticMarkup(React.createElement(App));
+    assert(actorAudit.includes('Инициатор · Фома Йоркин'));
+    assert(!actorAudit.includes('Майкл Скотт'));
+    console.log('PASS Employee profile, missing record, and actor-filtered journal routes');
+  }
+
+  globalThis.location = { pathname: '/cloud/audit', hash: '', search: '' };
+  const roleCopies = new Map([['mts-link-roles-prototype-v1', JSON.stringify({ version: 2, ...roleState })]]);
+  globalThis.localStorage = { getItem: key => roleCopies.get(key) ?? null };
+  const auditHtml = renderToStaticMarkup(React.createElement(App));
+  assert(auditHtml.includes('События управления доступом'));
+  assert(auditHtml.includes('Роль после переименования'));
+  assert(auditHtml.includes('3 сотрудника'));
+  assert(auditHtml.includes('Сведения о событии'));
+  assert(!auditHtml.includes('В журнале пока отображаются только события'));
+  roleCopies.set('mts-link-roles-prototype-v1', JSON.stringify([role]));
+  globalThis.location = { pathname: '/cloud/roles/role-test', hash: '', search: '' };
+  assert(renderToStaticMarkup(React.createElement(App)).includes('Роль для проверки'));
+  delete globalThis.localStorage;
+  console.log('PASS role audit snapshots, diff grouping, assignments, storage compatibility and routed render');
 
   const { readWorkingCopy, writeWorkingCopy } = await import(pathToFileURL(join(temporary, 'shared/admin-ui.mjs')).href);
   const { brandingKey, brandingSeed, isBrandingState } = await import(pathToFileURL(join(temporary, 'shared/branding/model.mjs')).href);

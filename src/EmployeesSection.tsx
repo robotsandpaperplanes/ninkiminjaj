@@ -1,17 +1,17 @@
 import { Dialog, Menu, TextField } from './app/ModeVisibility';
 import { useEffect, useId, useMemo, useRef, useState, type Dispatch, type FocusEvent, type SetStateAction } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, MenuItem, Pagination, PaginationItem, Paper, Stack, Switch, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, DialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Pagination, PaginationItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { visuallyHidden } from '@mui/utils';
 import { SearchOutlined, ReplayOutlined, ChevronLeft, ChevronRight, MoreVertOutlined } from '@mui/icons-material';
 import EmployeeProfileDialog, { EmployeeAvatar } from './EmployeeProfileDialog';
 import EmployeeProfileFieldsDialog from './EmployeeProfileFieldsDialog';
-import { meetingPreferenceLabels, recordingAccessLabels } from './group-model';
+import { EmployeeSettingInput } from './EmployeeSettingsFields';
 import { approveEmployee, createEmployeeDatabase, removeEmployees, saveEmployeeProfileField, type Employee, type EmployeeDatabase, type EmployeeSettings } from './employee-data';
 import type { Group } from './data';
 import { displayedEmployeeRoles, indexEmployeeRoles } from './employee-table-roles';
 
-type Props = { database: EmployeeDatabase; roles: readonly Group[]; setDatabase: Dispatch<SetStateAction<EmployeeDatabase>>; notify: (value: string) => void };
+type Props = { database: EmployeeDatabase; roles: readonly Group[]; setDatabase: Dispatch<SetStateAction<EmployeeDatabase>>; notify: (value: string) => void; onOpenProfile?: (id: string) => void; onRemove?: (ids: readonly string[]) => void; onReset?: () => void; sectionActive?: boolean };
 type EmployeeModal =
   | { kind: 'invite' | 'profile-fields' | 'reset' | 'tariff' }
   | { kind: 'remove'; ids: string[] }
@@ -56,7 +56,7 @@ function revealMiddleControl(event: FocusEvent<HTMLTableRowElement>) {
   else if (target.right > right) viewport.scrollLeft += target.right - right;
 }
 
-export default function EmployeesSection({ database, roles, setDatabase, notify }: Props) {
+export default function EmployeesSection({ database, roles, setDatabase, notify, onOpenProfile, onRemove, onReset, sectionActive = true }: Props) {
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -69,6 +69,12 @@ export default function EmployeesSection({ database, roles, setDatabase, notify 
   const tableViewport = useRef<HTMLDivElement>(null);
   const roleIndex = useMemo(() => indexEmployeeRoles(roles), [roles]);
   const [draft, setDraft] = useState(database.settings);
+  useEffect(() => {
+    if (sectionActive) return;
+    setModal(null);
+    setMenu(null);
+    setDraft(database.settings);
+  }, [sectionActive, database.settings]);
   useEffect(() => {
     const container = tableViewport.current;
     if (!container) return;
@@ -125,6 +131,7 @@ export default function EmployeesSection({ database, roles, setDatabase, notify 
 
   function confirmRemoval(ids: string[]) {
     setDatabase(db => removeEmployees(db, ids));
+    onRemove?.(ids.filter(id => database.employees.some(employee => employee.id === id && employee.role !== 'owner')));
     setSelected(current => current.filter(id => !ids.includes(id)));
     setModal(null);
     focusSearchIfTriggerDisappeared();
@@ -200,7 +207,7 @@ export default function EmployeesSection({ database, roles, setDatabase, notify 
         <TableBody>{pageRows.map(employee => <EmployeeRow key={employee.id} employee={employee} tab={tab}
           roles={displayedEmployeeRoles(employee, roleIndex)} selected={selected.includes(employee.id)}
           menuOpen={menuEmployee?.id === employee.id} menuId={menuId}
-          openMenu={openMenu} openProfile={showProfile} toggle={toggleEmployee} approve={approveRequest} />)}
+          openMenu={openMenu} openProfile={onOpenProfile ?? showProfile} toggle={toggleEmployee} approve={approveRequest} />)}
         {!rows.length && <TableRow><TableCell colSpan={columnCount} sx={{ p: 0 }}>
           <Box sx={{ position: 'sticky', left: 0, width: '100cqw', textAlign: 'center', py: 6 }}>
             <Typography>{query ? 'Ничего не найдено' : 'Список пуст'}</Typography>
@@ -226,9 +233,17 @@ export default function EmployeesSection({ database, roles, setDatabase, notify 
       <Typography variant="h6" sx={{ mb: 1 }}>Настройки сотрудников по умолчанию</Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>Сотрудники могут выставить настройки индивидуально.</Typography>
       <Paper variant="outlined" sx={{ p: 3 }}><Typography variant="h6" sx={{ mb: 1 }}>Запись мероприятия</Typography>
-        <Stack><FormControlLabel control={<Switch checked={draft.autoRecord} onChange={e => change('autoRecord', e.target.checked)} />} label={meetingPreferenceLabels.autoRecord} /><FormControlLabel control={<Switch checked={draft.autoTranscript} onChange={e => change('autoTranscript', e.target.checked)} />} label="Запускать текстовую расшифровку при старте мероприятия" /></Stack>
-        <TextField sx={{ mt: 2, minWidth: 260 }} select label={meetingPreferenceLabels.recordingAccess} value={draft.recordingAccess} onChange={e => change('recordingAccess', e.target.value as EmployeeSettings['recordingAccess'])}>{Object.entries(recordingAccessLabels).map(([value, label]) => <MenuItem value={value} key={value}>{label}</MenuItem>)}</TextField>
-        <Divider sx={{ my: 3 }} /><Typography variant="h6" sx={{ mb: 1 }}>Подключение к встрече</Typography><Stack><FormControlLabel control={<Switch checked={draft.camera} onChange={e => change('camera', e.target.checked)} />} label={meetingPreferenceLabels.camera} /><FormControlLabel control={<Switch checked={draft.microphone} onChange={e => change('microphone', e.target.checked)} />} label={meetingPreferenceLabels.microphone} /></Stack>
+        <Stack gap={1}>
+          <EmployeeSettingInput setting="autoRecord" value={draft.autoRecord} onChange={value => change('autoRecord', value === true)} />
+          <EmployeeSettingInput setting="autoTranscript" value={draft.autoTranscript} onChange={value => change('autoTranscript', value === true)} />
+          <EmployeeSettingInput setting="recordingAccess" value={draft.recordingAccess} onChange={value => change('recordingAccess', value as EmployeeSettings['recordingAccess'])} />
+        </Stack>
+        <Divider sx={{ my: 3 }} />
+        <Typography variant="h6" sx={{ mb: 1 }}>Подключение к встрече</Typography>
+        <Stack>
+          <EmployeeSettingInput setting="camera" value={draft.camera} onChange={value => change('camera', value === true)} />
+          <EmployeeSettingInput setting="microphone" value={draft.microphone} onChange={value => change('microphone', value === true)} />
+        </Stack>
       </Paper><Stack direction="row" gap={1} sx={{ mt: 2 }}><Button variant="contained" disabled={!dirty} onClick={() => { setDatabase(db => ({ ...db, settings: { ...draft } })); notify('Настройки по умолчанию сохранены'); }}>Сохранить</Button><Button disabled={!dirty} onClick={() => setDraft(database.settings)}>Отмена</Button></Stack>
     </Box>}
     </Box>
@@ -260,7 +275,7 @@ export default function EmployeesSection({ database, roles, setDatabase, notify 
     {modal && modal.kind !== 'employee-profile' && modal.kind !== 'profile-fields' && <Dialog open onClose={() => setModal(null)} fullWidth maxWidth="sm" aria-labelledby="employee-modal-title"><DialogTitle id="employee-modal-title">{modal.kind === 'invite' ? 'Приглашение сотрудников' : modal.kind === 'reset' ? 'Сбросить демоданные сотрудников?' : modal.kind === 'tariff' ? 'Изменение тарифа' : tab === 1 ? 'Отклонить запросы?' : tab === 2 ? 'Отменить приглашения?' : 'Удалить выбранных сотрудников?'}</DialogTitle><DialogContent>
       <Typography>{modal.kind === 'invite' ? 'Это модальное окно приглашения сотрудников. Детализируем его в следующей итерации.' : modal.kind === 'tariff' ? 'Это модальное окно изменения тарифа выбранных сотрудников. Пока здесь демонстрационная заглушка.' : modal.kind === 'reset' ? 'Восстановятся исходный список, статусы и настройки сотрудников. Все изменения этого раздела будут отменены. Остальные разделы сохранятся.' : modal.kind === 'remove' ? `Будут удалены выбранные записи: ${modal.ids.length}. В прототипе их можно вернуть сбросом демоданных.` : null}</Typography>
       {modal.kind === 'remove' && modal.ids.length === 1 && <Typography sx={{ mt: 1 }}>{database.employees.find(e => e.id === modal.ids[0])?.name}</Typography>}
-    </DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setModal(null)}>{modal.kind === 'reset' || modal.kind === 'remove' ? 'Отмена' : 'Закрыть'}</Button>{modal.kind === 'reset' && <Button color="error" onClick={() => { setDatabase(createEmployeeDatabase()); setPage(1); setSelected([]); setQuery(''); setModal(null); notify('Исходная база сотрудников восстановлена'); }}>Сбросить</Button>}{modal.kind === 'remove' && <Button color="error" onClick={() => confirmRemoval(modal.ids)}>Подтвердить</Button>}</DialogActions></Dialog>}
+    </DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setModal(null)}>{modal.kind === 'reset' || modal.kind === 'remove' ? 'Отмена' : 'Закрыть'}</Button>{modal.kind === 'reset' && <Button color="error" onClick={() => { setDatabase(createEmployeeDatabase()); onReset?.(); setPage(1); setSelected([]); setQuery(''); setModal(null); notify('Исходная база сотрудников восстановлена'); }}>Сбросить</Button>}{modal.kind === 'remove' && <Button color="error" onClick={() => confirmRemoval(modal.ids)}>Подтвердить</Button>}</DialogActions></Dialog>}
   </Box>;
 }
 

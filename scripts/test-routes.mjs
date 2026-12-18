@@ -1,6 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, routePath, rememberedRoute } from '../src/app/routes.ts';
+import { parseRoute, routePath, rememberedRoute, switchModeRoute } from '../src/app/routes.ts';
+
+test('Cloud Products is a remembered catalog route with server-only product pages', () => {
+  const products = { mode: 'cloud', section: 'products' };
+  assert.deepEqual(parseRoute(routePath(products)), products);
+  for (const pathname of ['/cloud/products/chats', '/cloud/chats-settings', '/on-prem/products', '/on-prem-lab/products']) {
+    assert.equal(parseRoute(pathname), null);
+  }
+  for (const mode of ['on-prem', 'on-prem-lab']) {
+    assert.deepEqual(parseRoute(`/${mode}/chats-settings`), { mode, section: 'chats-settings' });
+  }
+  globalThis.localStorage = { getItem: key => key === 'mts-link-admin-active-section' ? 'products' : null };
+  try {
+    assert.deepEqual(parseRoute('/cloud'), products);
+    const lab = switchModeRoute(products, 'on-prem-lab');
+    assert.deepEqual(lab, { mode: 'on-prem-lab', section: 'certificates' });
+    assert.deepEqual(switchModeRoute(lab, 'cloud'), products);
+  } finally { delete globalThis.localStorage; }
+});
+
+test('Teams and chat moderation are separate Cloud-only destinations', () => {
+  for (const section of ['teams', 'chats-moderation']) {
+    const route = { mode: 'cloud', section };
+    const path = `/cloud/${section}`;
+    assert.equal(routePath(route), path);
+    assert.deepEqual(parseRoute(path), route);
+    assert.equal(parseRoute(`${path}/unknown`), null);
+    assert.equal(parseRoute(`/on-prem/${section}`), null);
+    assert.equal(parseRoute(`/on-prem-lab/${section}`), null);
+    globalThis.localStorage = { getItem: key => key === 'mts-link-admin-active-section' ? section : null };
+    try { assert.deepEqual(rememberedRoute('cloud'), route); }
+    finally { delete globalThis.localStorage; }
+  }
+});
 
 test('legacy URLs and remembered Cloud versions keep their destinations', () => {
   globalThis.localStorage = { getItem: key => key === 'mts-link-groups-active-version' ? '3' : null };
@@ -15,6 +48,14 @@ test('legacy URLs and remembered Cloud versions keep their destinations', () => 
 });
 
 test('route roundtrips preserve entity IDs and network tabs without mixing modes', () => {
+  const employee = { mode: 'cloud', section: 'employees', id: 'employee/007' };
+  assert.deepEqual(parseRoute(routePath(employee)), employee);
+  const audit = { mode: 'cloud', section: 'audit', actorId: 'actor/1+2' };
+  const auditUrl = new URL(routePath(audit), 'https://example.test');
+  assert.deepEqual(parseRoute(auditUrl.pathname, auditUrl.search), audit);
+  assert.deepEqual(parseRoute('/cloud/employees/employee-001', '?actor=someone'), { mode: 'cloud', section: 'employees', id: 'employee-001' });
+  assert.equal(parseRoute('/on-prem/accounts/employee-001'), null);
+  assert.equal(parseRoute('/on-prem-lab/accounts/employee-001'), null);
   for (const route of [
     { mode: 'cloud', section: 'roles', id: 'role / Кириллица' },
     { mode: 'cloud', section: 'multi-groups', id: 'everyone' },

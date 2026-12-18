@@ -12,7 +12,7 @@ The primary Cloud Employees seed now contains 200 records. Its version-3 working
 
 `src/App.tsx` remains the shared shell and Cloud state owner. Keeping it in place limits changes to existing Cloud components. `src/app/` adds the mode menu and a small History API adapter; no routing dependency is added.
 
-- Cloud: `/cloud/federations`, `/cloud/organization`, `/cloud/employees`, `/cloud/groups`, `/cloud/multi-groups`, `/cloud/roles`, `/cloud/api`; group/role detail routes append an encoded entity ID.
+- Cloud: `/cloud/federations`, `/cloud/organization`, `/cloud/employees`, `/cloud/groups`, `/cloud/multi-groups`, `/cloud/roles`, `/cloud/api`, `/cloud/audit`; group/role detail routes append an encoded entity ID.
 - On-Prem: `/on-prem/certificates`, `/on-prem/license`, `/on-prem/network`, `/on-prem/solution`; network tabs use `?tab=fqdn` or `?tab=history` (IP is the default).
 - `/`, `/cloud`, `/#employees` and `/#api` resolve to explicit Cloud routes. `/on-prem` opens Certificates. Unknown initial paths fall back to the remembered Cloud section. Missing entity IDs show a notice and a list action.
 - The header selector shows `Облако` / `Сервер`. Each mode remembers its own last destination. Explicit routes take precedence over preferences.
@@ -38,6 +38,16 @@ Navigation preferences use `mts-link-admin-last-cloud` and `mts-link-admin-last-
 Simulated operations persist their start time and outcome inputs and can finish after refresh. Manual files require reselection after reload; file contents are never read or stored. Demo files are synthetic filename placeholders. Storage failures retain in-memory use.
 
 Solution Management uses a separate synthetic inventory and operation model. Its scenario menu covers all-in-one, distributed and reduced installations, dedicated infrastructure nodes, shared dependencies, partial or failed execution, unavailable VMs, restart and recovery. The preflight blocks separate stops that would interrupt running dependents; whole-solution shutdown follows the dependency order. Per-service and per-node results, readiness checks and history are stored in the browser. Snapshot readiness is a simulated result only and requires every modeled managed component and consistency check to succeed. No infrastructure, hypervisor, backup, VM power, or backend operation API is connected. Production capability discovery, dependency policy, ordered execution, consistency evidence, service readiness probes, operation reconnection and administrator identity require approved contracts under ARC-A-2383 P-1–P-3/P-5.
+
+## Cloud role audit
+
+The existing Event Log navigation entry opens `/cloud/audit`. It shows role creation, deletion, renaming, permission changes, assignments and revocations. The Cloud shell captures records from committed Roles updates, including immediate membership changes. A bulk assignment produces one record for the role and exposes the affected employee count and a paginated list that reads the saved snapshots when expanded in the centered event details dialog. Earlier single-employee records remain readable. A role save groups permission, product access, role type, scope, quota and recording access changes into one permission event. Deleting a role records the role snapshot and its final assignment count. The journal uses the existing demo administrator, organization name, role catalog and membership IDs. Employee IDs use the established crosswalk where available. Role-only members keep their original identity.
+
+The existing Roles key, `mts-link-roles-prototype-v1`, accepts legacy role arrays and now writes a version-2 working copy containing roles and interaction history together. Demonstration history is derived from fixed seed data and marked in the event details. Temporary role scenario events are marked and kept with the scenario in memory. The Roles fixture reset preserves prior history without recording fixture restoration as role activity. Personal defaults such as camera and microphone are outside the access audit. Event Log filters and selection are local UI state. The calendar range filter includes both endpoints in Moscow time. On-Prem and On-Prem LAB keep their existing navigation. Production identities, ingestion, retention and delivery remain future contracts.
+
+## Cloud Employee Profile
+
+`/cloud/employees/:id` opens a dedicated profile using the saved Cloud employee ID. It reads saved Roles, Groups (multi), and Everyone, links to the existing detail pages, and opens the existing identity editor. The profile and shared Roles preview shell use one prototype access calculation. Experimental chat and channel creation exceptions stay Cloud-only, and the Event Log actor filter uses the same records as the profile activity Drawer. See [profile architecture, precedence, audit coverage, and persistence](EMPLOYEE_PROFILE.md).
 
 ## Feature boundaries
 
@@ -93,9 +103,17 @@ The existing Monitoring sidebar entry now opens `/cloud/monitoring` and event de
 SSO Synchronization now shows the shared Cloud employee deletion policy above its LDAP connectors. A configuration-only dialog supports enabled/disabled, immediately/1/7/30/60-day retention and pause/delete-anyway transfer handling, as approved in the user follow-up. `App.tsx` owns one policy context and storage key (`mts-link-cloud-employee-lifecycle-v1`); Employees reset restores it, while SSO reset and On-Prem remain isolated. No employee deletion or pending-deletion queue is executed. See [policy scope, state relationship and verification](requirements/cloud-sso/EMPLOYEE_DELETION_POLICY.md).
 
 
+## Cloud Products navigation
+
+Cloud uses the supplied `src/icons/icons-sidebar` artwork, the reference row spacing, and a 320 px drawer from 1440 px. LAB uses a 280 px drawer at that breakpoint. Cloud and LAB use a 240 px drawer below it and the temporary drawer below 900 px. Standard On-Prem uses 240 px navigation. The Cloud organization group includes Branding and separate Groups and Roles routes that share the same artwork. Domains shows an availability hint. The LAB System Overview navigation icon uses the shared secondary text color.
+
+The Cloud Products group contains Chats, Meetings and events, Boards, Drive, Mail, Calendar and Documents. Chats has one Moderation submenu item that opens `/cloud/chats-moderation`, with tabbed empty states for channels, group chats and direct messages. The catalog at `/cloud/products` links to the same page. Meetings retains its prototype submenu items. Boards, Drive, Mail, Calendar and Documents display an external navigation indicator and stay on the current page until their administration URLs and authentication handoff are verified. Server modes retain Chats feature management.
+
+`/cloud/teams` opens the Teams empty state. Its Add Team action displays an availability notice because the prototype has no team creation workflow.
+
 ## Experimental On-Prem LAB
 
-`/on-prem-lab/...` is a third selectable administration mode that reuses the existing On-Prem pages and models with isolated mutable working copies. Only LAB adds the responsive System Overview preview/full page and wider large-screen navigation. Cloud and Standard retain their default shell styles. This user-approved experiment does not extend ARC-A-2383 requirements. See [architecture, data sources, validation, limitations and removal instructions](ON_PREM_LAB.md).
+`/on-prem-lab/...` is a third selectable administration mode that reuses the existing On-Prem pages and models with isolated mutable working copies. LAB adds the responsive System Overview preview and full page. This user-approved experiment does not extend ARC-A-2383 requirements. See [architecture, data sources, validation, limitations and removal instructions](ON_PREM_LAB.md).
 
 The LAB Overview capacity/resource iteration adds shared illustrative monitoring selectors and existing individual-service operation handoff. See [data definitions, limitations, changed files and verification](LAB_CAPACITY_RESOURCES.md).
 

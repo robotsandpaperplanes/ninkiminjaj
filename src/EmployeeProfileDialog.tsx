@@ -13,12 +13,13 @@ export function EmployeeAvatar({ employee, size }: { employee: Employee; size: n
   }}>{employeeInitials(employee.name)}</Avatar>;
 }
 
-export default function EmployeeProfileDialog({ employee, profileFields, onClose, onSave, isEmailTaken }: {
+export default function EmployeeProfileDialog({ employee, profileFields, onClose, onSave, isEmailTaken, standalone = true }: {
   employee: Employee;
   profileFields: EmployeeProfileField[];
   onClose: () => void;
   onSave: (update: ProfileUpdate) => void;
   isEmailTaken: (email: string) => boolean;
+  standalone?: boolean;
 }) {
   const titleId = useId();
   const organizationName = useContext(OrganizationIdentity);
@@ -96,7 +97,7 @@ export default function EmployeeProfileDialog({ employee, profileFields, onClose
           })}
         </Box>
 
-        <Typography variant="h6" component="h3" sx={{ mt: 4, mb: 1 }}>Настройки</Typography>
+        {standalone ? <><Typography variant="h6" component="h3" sx={{ mt: 4, mb: 1 }}>Настройки</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Индивидуальные настройки недоступны в демоверсии.</Typography>
         <Typography component="h4" fontWeight={500}>Мероприятие</Typography>
         <Stack spacing={2} sx={{ mt: 1.5 }}>
@@ -114,7 +115,9 @@ export default function EmployeeProfileDialog({ employee, profileFields, onClose
           <UnavailableSetting label="Включать мою камеру при подключении" />
           <UnavailableSetting label="Включать мой микрофон при подключении" />
           <UnavailableSetting label="Разрешить подключаться через мобильный браузер" />
-        </Stack>
+        </Stack></> : <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
+          Настройки встреч доступны на вкладке «Индивидуальные настройки» в профиле сотрудника.
+        </Typography>}
       </DialogContent>
       <DialogActions sx={{ px: { xs: 2, sm: 3 }, minHeight: { xs: 64, sm: 84 }, borderTop: 1, borderColor: 'divider' }}>
         <Button onClick={onClose} sx={actions}>Отмена</Button>

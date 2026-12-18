@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { LabSessionContext, labStorageKey, OverviewOperationContext } from './lab/session';
 import { createPortal } from 'react-dom';
+import { ChangesTable } from '../shared/ChangesTable';
 import SectionScenariosMenu from '../SectionScenariosMenu';
 import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, LinearProgress, MenuItem, Paper, Stack, Step, StepLabel, Stepper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { CheckCircleOutline, CloseOutlined, ErrorOutline, ReplayOutlined, UploadFileOutlined, WarningAmberOutlined } from '@mui/icons-material';
-import { finishOperation, resultFor, type ChangeRow, type Operation, type Result } from './model';
+import { finishOperation, resultFor, type Operation, type Result } from './model';
 export const FeatureVisible = createContext(true);
 
 export function useStoredState<T extends { version: number }>(key: string, seed: () => T, restore: (value: T) => T, persist: (value: T) => T = value => value) {
@@ -69,9 +70,7 @@ export function fileError(key: keyof Files, file: File) {
   const valid = key === 'key' ? /\.key$/i.test(file.name) : key === 'crt' ? /\.crt$/i.test(file.name) : /\.(crt|pem)$/i.test(file.name);
   return valid ? '' : `Неверный формат файла. ${key === 'key' ? 'Нужен .key.' : key === 'crt' ? 'Нужен .crt.' : 'Нужен .crt или .pem.'}`;
 }
-export function ChangesTable({ rows }: { rows: ChangeRow[] }) {
-  return <TableContainer component={Paper} variant="outlined"><Table aria-label="Изменения: сейчас и после"><TableHead><TableRow><TableCell>Параметр</TableCell><TableCell>Сейчас</TableCell><TableCell>После</TableCell></TableRow></TableHead><TableBody>{rows.map((row, index) => <TableRow key={index}><TableCell sx={{ overflowWrap: 'anywhere' }}>{row.label}</TableCell><TableCell sx={{ overflowWrap: 'anywhere', color: 'text.secondary' }}>{row.before}</TableCell><TableCell sx={{ overflowWrap: 'anywhere', color: row.reduced ? 'warning.main' : undefined }}>{row.after}</TableCell></TableRow>)}</TableBody></Table></TableContainer>;
-}
+export { ChangesTable };
 export function Acknowledgement({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
   return <FormControlLabel sx={{ mt: 2 }} control={<Checkbox checked={checked} onChange={event => onChange(event.target.checked)} />} label={children} />;
 }

@@ -20,7 +20,7 @@ export const cardScenarios = [
   { id: 'dirty', label: 'Несохранённые изменения', helper: 'Изменение разрешений и последствия сохранения' },
   { id: 'save-error', label: 'Сохранение не удалось', helper: 'Первое сохранение завершится ошибкой · повтор успешен' },
 ];
-export type RoleDemo = { id: string; label: string; roles: Group[]; card?: string; readOnly?: boolean };
+export type RoleDemo = { id: string; label: string; roles: Group[]; card?: string; readOnly?: boolean; auditUnavailable?: boolean };
 export function exampleRole(id: string, name: string, count = 0): Group {
   const group = hydrateGroup({ id, name, manager: '', count });
   const details = getDetails(group);
@@ -74,5 +74,5 @@ export function makeRoleDemo(id: string): RoleDemo {
   if (id === 'system-only') roles = systems;
   if (id === 'many') roles = [...systems.slice(0, 2), ...Array.from({ length: 40 }, (_, i) => { const g = roleExample(i % 3 ? 'employee' : 'organizer'); return { ...g, id: 'many-' + i, name: `${i % 4 ? 'Команда проекта' : 'Организаторы межрегиональных образовательных мероприятий'} ${i + 1}` }; }), ...systems.slice(2)];
   if (card) { const g = roleExample(id); roles = [...roles.filter(r => r.id !== g.id && r.name !== g.name), g]; }
-  return { id, label: entry.label, roles, card: card ? id : undefined, readOnly: id === 'read-only' };
+  return { id, label: entry.label, roles, card: card ? id : undefined, readOnly: id === 'read-only', auditUnavailable: id === 'read-only' };
 }

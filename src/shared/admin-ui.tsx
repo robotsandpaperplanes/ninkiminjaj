@@ -13,6 +13,14 @@ export function writeWorkingCopy(key: string, value: unknown): boolean {
 export function PageHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return <Stack gap={1} sx={{ mb: 3 }}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} gap={2}><Typography component="h1" variant="h4">{title}</Typography>{action}</Stack>{description && <Typography color="text.secondary" variant="body2">{description}</Typography>}</Stack>;
 }
+export function EmptyState({ title, action }: { title: string; action?: ReactNode }) {
+  return <Paper variant="outlined" sx={{ px: 2, py: { xs: 6, sm: 8 }, textAlign: 'center' }}>
+    <Stack gap={2} alignItems="center">
+      <Typography component="h2" variant="h6">{title}</Typography>
+      {action}
+    </Stack>
+  </Paper>;
+}
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return <Paper component="section" variant="outlined" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}><Typography component="h2" variant="h6" sx={{ mb: 2 }}>{title}</Typography><Stack gap={2}>{children}</Stack></Paper>;
 }

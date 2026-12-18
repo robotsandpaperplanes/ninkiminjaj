@@ -162,3 +162,12 @@ The first visual pass was blocked by logo contrast. Post-fix paired captures and
 Live delivery, integration installation, payment processing, certificate issuance, analytics scripts, SIEM transport and DLP enforcement remain outside the prototype because their contracts are absent. Storage-denial handling is covered by helper tests and a stable-owner code review; denial was not injected into the connected browser. Browser verification is representative Chromium coverage, not cross-browser or exhaustive accessibility certification.
 
 Implementation checklist: complete for all nine supplied references and shared Branding in both environments. Follow-up polish: none required for this scope.
+
+## Cloud sidebar artwork and layout
+
+Final result: passed.
+
+- Compared the 640 × 3000 px reference at half scale against the 320 × 1500 CSS px light-theme sidebar at a 1440 px desktop viewport. The post-fix capture aligns the divider spacing and the shorter Meetings and events row. [Side-by-side comparison](/Users/js/.codex/visualizations/2026/12/17/01a28386-1eda-74f3-a576-ecb190df3755/sidebar-reference/comparison.png)
+- The reference indentation, row rhythm, muted icon color, and selected background are represented. All 30 supplied SVGs decoded in Chromium. The application uses its bundled Roboto typography and the localized API label. Selection follows the open route. The three separately requested Groups and Roles rows add 80 px above the later sections and share one icon.
+- Verified the three routes and their selected states, Branding, both product disclosures, the Teams and Domains availability hints, and the placeholder behavior for Boards. Measured the 240 px drawer at 1024 px and 390 px and confirmed mobile dismissal after selecting a route. The server mode drawers measured 280 px for LAB and 240 px for Standard at 1440 px.
+- All 110 tests, the static render checks, and the production build passed. Vite reported the existing bundle-size warning.
