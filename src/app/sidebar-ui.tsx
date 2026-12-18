@@ -21,9 +21,9 @@ export const sidebarRowSx = {
   '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
 } as const;
 
-export function SidebarSectionHeading({ id, label, first, divider = !first }: { id?: string; label: string; first: boolean; divider?: boolean }) {
+export function SidebarSectionHeading({ id, label, first }: { id?: string; label: string; first: boolean }) {
   return <>
-    {divider && <Divider sx={{ ml: 3, mr: 0, my: 1 }} />}
+    {!first && <Divider sx={{ ml: 3, mr: 0, my: 1 }} />}
     <Typography id={id} component="div" sx={{
       px: 3, pt: first ? 2 : 1, pb: 1, color: 'text.secondary', ...typographyRoles.navigationHeading, overflowWrap: 'anywhere',
     }}>{label}</Typography>

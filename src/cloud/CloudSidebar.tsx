@@ -89,7 +89,7 @@ export default function CloudSidebar({ organizationName, activeSection, onNaviga
     {cloudNavigation.map((group, index) => {
       const headingId = `cloud-sidebar-${group.id}`;
       return <Box component="section" key={group.id} aria-labelledby={headingId}>
-        <SidebarSectionHeading id={headingId} label={group.label ?? organizationName} first={index === 0} divider={group.divider} />
+        <SidebarSectionHeading id={headingId} label={group.label ?? organizationName} first={index === 0} />
         <List disablePadding>
           {group.items.map(item => <li key={item.id}>
             <SidebarItem item={item} activeSection={activeSection} onNavigate={onNavigate} onNotice={onNotice} />

@@ -20,7 +20,7 @@ type Destination =
   | { unavailable: string }
   | { notice: true };
 export type CloudNavigationItem = { id: string; label: string; icon: string } & Destination;
-type NavigationGroup = { id: string; label?: string; divider?: false; items: readonly CloudNavigationItem[] };
+type NavigationGroup = { id: string; label?: string; items: readonly CloudNavigationItem[] };
 
 const unavailableSectionLabel = 'Раздел пока недоступен';
 
@@ -51,7 +51,7 @@ export const cloudNavigation: readonly NavigationGroup[] = [
     item('paid-events', icons.paidEvents),
     item('certificate', icons.certificate),
   ] },
-  { id: 'administration', label: 'Администрирование', divider: false, items: [
+  { id: 'administration', label: 'Администрирование', items: [
     item('analytics', icons.analytics),
     item('devices', icons.devices),
     item('api', icons.api),
