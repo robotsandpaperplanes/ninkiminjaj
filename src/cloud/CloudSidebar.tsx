@@ -32,10 +32,9 @@ function ProductBranch({ item, activeSection, onNavigate }: Pick<Props, 'activeS
   const [expanded, setExpanded] = useState(hasActiveChild);
   useEffect(() => { if (hasActiveChild) setExpanded(true); }, [hasActiveChild]);
   const id = `cloud-sidebar-${item.id}`;
-  const toggleSx = item.id === 'meetings' ? { ...trailingRowSx, minHeight: 32, py: 0 } : trailingRowSx;
 
   return <>
-    <ListItemButton component="button" type="button" id={`${id}-toggle`} sx={toggleSx}
+    <ListItemButton component="button" type="button" id={`${id}-toggle`} sx={trailingRowSx}
       aria-expanded={expanded} aria-controls={`${id}-children`} selected={hasActiveChild && !expanded}
       onClick={() => setExpanded(current => !current)}>
       <SidebarItemContent item={item} />
