@@ -1,8 +1,9 @@
+import ServerPageLayout from './ServerPageLayout';
 import { productTableDensity } from './AdministrationShared';
 import { TextField } from '../app/ModeVisibility';
 import { useContext, useEffect, useState } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
-import { Acknowledgement, ChangesTable, DemoControls, FeatureVisible, PageHeading, useStoredState, Wizard } from './shared';
+import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Acknowledgement, ChangesTable, DemoControls, FeatureVisible, useStoredState, Wizard } from './shared';
 import { finishMedia, mediaError, mediaNodes, mediaSeed, startMedia, supportedProfiles, type MediaConfig, type MediaOperation, type MediaScenario } from './meetings-model';
 
 const scenarios: [MediaScenario, string][] = [['success', 'Один внешний IP · успешное применение'], ['dual', 'Поддержка двух внешних IP'], ['partial', 'Частичный сбой медиа'], ['unavailable', 'Недоступный Odin-узел'], ['reduced', 'Ограниченный набор профилей']];
@@ -34,9 +35,15 @@ export default function MeetingsMedia() {
     if (next === s) return;
     set(next); setKind(null); setReport(next.operations[0].id);
   }
-  return <>
-    <PageHeading title="ВКС и медиа" subtitle="Медиаконфигурация Встреч" />
-    <Tabs value={tab} onChange={(_, value) => setTab(value)} aria-label="Настройки медиа" sx={{ mb: 3 }}><Tab id="meetings-quality-tab" aria-controls="meetings-quality-panel" label="Качество видео" /><Tab id="meetings-address-tab" aria-controls="meetings-address-panel" label="Сетевые адреса" /></Tabs>
+  return <ServerPageLayout title="ВКС и медиа" caption="Медиаконфигурация Встреч"
+    tabs={{
+      value: tab, onChange: (_, value) => setTab(value), 'aria-label': 'Настройки медиа',
+      children: [
+        <Tab key="meetings-quality-tab" id="meetings-quality-tab" aria-controls="meetings-quality-panel" label="Качество видео" />,
+        <Tab key="meetings-address-tab" id="meetings-address-tab" aria-controls="meetings-address-panel" label="Сетевые адреса" />,
+      ],
+    }}
+    legacyTabs={{ sx: { mb: 3 } }}>
     {unresolved && <Alert severity="warning" sx={{ mb: 2 }} action={<Button color="inherit" onClick={() => open('restore')}>Восстановить конфигурацию</Button>}>Конфигурация применена частично. Общее текущее значение не подтверждено. Последняя полностью подтверждённая конфигурация сохранена; восстановление также требует проверки узлов.</Alert>}
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }} role="tabpanel" id={tab === 0 ? 'meetings-quality-panel' : 'meetings-address-panel'} aria-labelledby={tab === 0 ? 'meetings-quality-tab' : 'meetings-address-tab'}>
       <Stack gap={2}>
@@ -58,5 +65,5 @@ export default function MeetingsMedia() {
     </Wizard>}
     <Dialog open={!!selected && visible} onClose={() => setReport(null)} maxWidth={false} aria-labelledby="meetings-media-result" slotProps={{ paper: { sx: { width: 800, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100dvh - 80px)', my: '40px' } } }}><DialogTitle id="meetings-media-result">Результаты применения медиа</DialogTitle><DialogContent dividers>{selected && <Stack gap={2} aria-live="polite"><Alert severity={selected.status === 'running' ? 'info' : selected.status === 'success' ? 'success' : 'warning'}>{selected.status === 'running' ? 'Применяем и проверяем. Операция продолжится при закрытии окна.' : selected.status === 'success' ? 'Все узлы подтвердили конфигурацию.' : 'Частичный результат. Общее текущее значение не подтверждено.'}</Alert>{selected.status === 'running' && <LinearProgress />}<Typography>Запрошено: {selected.target.quality} · {selected.target.ips.join(', ')} · порт 1030</Typography>{mediaNodes.map(id => <Paper variant="outlined" sx={{ p: 2 }} key={id}><Typography>{id} · медиакомпонент</Typography><Typography>{selected.results[id] ? resultLabel[selected.results[id]] : 'Применение и проверка…'}</Typography>{selected.results[id] === 'success' && <Typography variant="body2">Проверенное значение этой операции: {selected.target.quality} · {selected.target.ips.join(', ')}</Typography>}</Paper>)}</Stack>}</DialogContent><DialogActions><Button onClick={() => setReport(null)}>Закрыть</Button></DialogActions></Dialog>
     <DemoControls scenario={s.scenario} scenarios={scenarios} disabled={running || !!kind} onChange={value => { setReport(null); set(state => value === 'reduced' || state.scenario === 'reduced' ? mediaSeed(value as MediaScenario) : { ...state, scenario: value as MediaScenario, dualSupported: state.dualSupported || value === 'dual' }); }} onReset={() => set(mediaSeed())} />
-  </>;
+  </ServerPageLayout>;
 }

@@ -1,3 +1,4 @@
+import AdminPageLayout from './shared/AdminPageLayout';
 import { Dialog, Menu, TextField } from './app/ModeVisibility';
 import { PermissionRow } from './PermissionControl';
 import { communicationState } from './role-states';
@@ -10,9 +11,9 @@ import {
   Alert, Avatar, Box, Button, Checkbox, Chip, DialogActions, DialogContent,
   DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress,
   Link, MenuItem, Paper, Stack, Switch, Tab, Table, TableBody, TableCell,
-  TableContainer, TableHead, TablePagination, TableRow, Tabs, Tooltip, Typography,
+  TableContainer, TableHead, TablePagination, TableRow, Tooltip, Typography,
 } from '@mui/material';
-import { AddOutlined, ArrowBackOutlined, ContentCopyOutlined, FlagRounded, MoreVertOutlined, SearchOutlined, StarRounded } from '@mui/icons-material';
+import { AddOutlined, ContentCopyOutlined, FlagRounded, MoreVertOutlined, SearchOutlined, StarRounded } from '@mui/icons-material';
 import type { Group } from './data';
 import { defaultPermissions, defaultSettings, extraPeople, getDetails, newToken, people, productLabels, type GroupDetails, type Member, type Permissions, type Settings } from './group-model';
 
@@ -43,10 +44,10 @@ function Section({ title, children, first = false }: { title: string; children: 
 }
 function pluralGroups(n: number) { return n % 10 === 1 && n % 100 !== 11 ? 'группа' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'группы' : 'групп'; }
 
-export default function GroupPage({ group, groups, onSave, onDelete, onBack, notify, leaveRef, roleMode = false, readOnly = false, scenario }: {
+export default function GroupPage({ group, groups, onSave, onDelete, onBack, parentHref, parentLabel, notices, notify, leaveRef, roleMode = false, readOnly = false, scenario }: {
   readOnly?: boolean; scenario?: string;
   roleMode?: boolean; group: Group; groups: Group[]; onSave: (group: Group) => void; onDelete: (id: string) => void;
-  onBack: () => void; notify: (message: string) => void; leaveRef: MutableRefObject<((after?: () => void) => void) | null>;
+  onBack: () => void; parentHref: string; parentLabel: string; notices?: ReactNode; notify: (message: string) => void; leaveRef: MutableRefObject<((after?: () => void) => void) | null>;
 }) {
   const [tab, setTab] = useState<TabKey>(roleMode && (scenario === 'dirty' || scenario === 'save-error') ? 'permissions' : 'main');
   const [name, setName] = useState(group.name);
@@ -143,22 +144,23 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
     {tab !== 'main' ? <Button onClick={resetTab} sx={{ justifyContent: 'flex-start' }}>{roleMode ? (tab === 'permissions' ? 'Применить разрешения @everyone к этой роли' : 'Применить настройки @everyone к этой роли') : 'Сбросить до настроек по умолчанию'}</Button> : null}
   </Stack>;
 
-  return <>
+  return <AdminPageLayout title={group.name || 'Новая роль'}
+    breadcrumb={{ label: parentLabel, href: parentHref, onNavigate: () => back() }}
+    tabs={{
+      value: tab, onChange: (_, value: TabKey) => { setTab(value); setError(''); }, 'aria-label': roleMode ? 'Разделы роли' : 'Разделы группы',
+      children: [
+        <Tab key="group-tab-main" value="main" label="Основное" id="group-tab-main" aria-controls="group-panel-main" />,
+        <Tab key="group-tab-members" value="members" label={'Сотрудники · ' + draft.members.length} id="group-tab-members" aria-controls="group-panel-members" />,
+        !roleMode && <Tab key="group-tab-products" value="products" label="Доступ к продуктам" id="group-tab-products" aria-controls="group-panel-products" />,
+        <Tab key="group-tab-permissions" value="permissions" label={roleMode ? 'Разрешения' : 'Права'} id="group-tab-permissions" aria-controls="group-panel-permissions" />,
+        <Tab key="group-tab-settings" value="settings" label="Настройки" id="group-tab-settings" aria-controls="group-panel-settings" />,
+      ],
+    }}>
+    {notices}
     {tab === 'members' && draft.synced && <Alert severity="info" sx={{ mb: 3, maxWidth: 1000, '& .MuiAlert-message': { minWidth: 0 } }}>
       <Typography variant="body2">{roleMode ? 'Роль назначается автоматически по правилам SSO. Ручные назначения сохраняются при синхронизации.' : 'Состав определяется правилами синхронизации. Участники, добавленные вручную, сохраняются'}</Typography>
       <Typography component="div" variant="caption" sx={{ mt: .5 }}>Последняя синхронизация: 30 сентября 2024, 18:07. <Link component="button" variant="caption" onClick={() => setSyncOpen(true)}>Подробнее</Link></Typography>
     </Alert>}
-    <Stack direction="row" alignItems="center" gap={1.5} sx={{ mb: 2.5 }}>
-      <Tooltip title={roleMode ? 'К списку ролей' : 'К списку групп'}><IconButton aria-label={roleMode ? 'К списку ролей' : 'К списку групп'} onClick={() => back()} sx={{ ml: -.75 }}><ArrowBackOutlined /></IconButton></Tooltip>
-      <Typography variant="h4" component="h1">{group.name || 'Новая роль'}</Typography>
-    </Stack>
-    <Tabs value={tab} onChange={(_, value: TabKey) => { setTab(value); setError(''); }} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={roleMode ? 'Разделы роли' : 'Разделы группы'} sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, '& .MuiTab-root': { textTransform: 'none', minWidth: 0, px: 2, fontSize: 14, fontWeight: 500 }, '& .MuiTab-root:first-of-type': { pl: 0 }, '& .MuiTabs-indicator': { height: 2 } }}>
-      <Tab value="main" label="Основное" id="group-tab-main" aria-controls="group-panel-main" />
-      <Tab value="members" label={'Сотрудники · ' + draft.members.length} id="group-tab-members" aria-controls="group-panel-members" />
-      {!roleMode && <Tab value="products" label="Доступ к продуктам" id="group-tab-products" aria-controls="group-panel-products" />}
-      <Tab value="permissions" label={roleMode ? 'Разрешения' : 'Права'} id="group-tab-permissions" aria-controls="group-panel-permissions" />
-      <Tab value="settings" label="Настройки" id="group-tab-settings" aria-controls="group-panel-settings" />
-    </Tabs>
     {locked && <Alert severity="info" sx={{ mb: 3 }}>{group.systemGroup ? 'Системная роль. Название, состав и разрешения защищены от изменения. Назначения управляются правилами организации.' : 'Режим просмотра. У текущего администратора нет разрешения на изменение ролей.'}</Alert>}
     {roleMode && scenario === 'attention' && config.diskQuota === 'disk-archived' && <Alert severity="warning" sx={{ mb: 3 }} action={<Button color="inherit" size="small" onClick={() => { setTab('main'); setTimeout(() => document.getElementById('role-quota-disk')?.focus(), 0); }}>Выбрать другую</Button>}>Квота диска больше недоступна. Выберите новую квоту во вкладке «Основное».</Alert>}
     {error && <Alert severity="error" sx={{ maxWidth: 820, mb: 2 }}>{error}</Alert>}
@@ -271,5 +273,5 @@ export default function GroupPage({ group, groups, onSave, onDelete, onBack, not
     <Menu anchorEl={memberMenu?.element} open={!!memberMenu} onClose={() => setMemberMenu(null)}><Box sx={{ px: 2, py: 1 }}><Typography variant="caption" color="text.secondary">{roleMode ? (memberMenu?.member.source === 'sso' ? 'Роль назначена через SSO' : 'Роль назначена вручную') : memberMenu?.member.source === 'sso' ? 'Участник синхронизирован с SSO' : 'Участник добавлен вручную'}</Typography></Box><Divider /><MenuItem disabled={memberMenu?.member.source === 'sso'} onClick={() => { setRemoveMember(memberMenu!.member); setMemberMenu(null); }} sx={{ color: 'error.main' }}>{roleMode ? 'Снять роль' : 'Удалить из группы'}</MenuItem></Menu>
     <Dialog open={!!removeMember} onClose={() => setRemoveMember(null)} fullWidth maxWidth="xs"><DialogTitle>{roleMode ? 'Снять роль с сотрудника?' : 'Удалить сотрудника из группы?'}</DialogTitle><DialogContent><Typography variant="body2">{removeMember?.name} останется в организации.{roleMode && ' Доступы, предоставляемые этой ролью, будут сняты; другие назначенные роли сохранятся.'}</Typography></DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setRemoveMember(null)}>Отмена</Button><Button color="error" onClick={() => { changeMembers(draft.members.filter(m => m.id !== removeMember!.id)); setRemoveMember(null); notify(roleMode ? 'Роль снята с сотрудника' : 'Сотрудник удалён из группы'); }}>{roleMode ? 'Снять роль' : 'Удалить'}</Button></DialogActions></Dialog>
     <Dialog open={addMembersOpen} onClose={() => setAddMembersOpen(false)} fullWidth maxWidth="sm"><DialogTitle>{roleMode ? 'Назначить роль «' + group.name + '»' : 'Добавить сотрудников'}</DialogTitle><DialogContent dividers><Stack>{directory.map(m => <FormControlLabel key={m.id} control={<Checkbox checked={selectedMembers.includes(m.id)} onChange={e => setSelectedMembers(current => e.target.checked ? [...current, m.id] : current.filter(id => id !== m.id))} />} label={<Box sx={{ py: .5 }}><Typography variant="body2">{m.name}</Typography><Typography variant="caption" color="text.secondary">{m.email}</Typography></Box>} />)}{!directory.length && <Typography variant="body2" color="text.secondary">{roleMode ? 'Роль уже назначена всем доступным сотрудникам.' : 'Все доступные сотрудники уже состоят в группе.'}</Typography>}</Stack></DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setAddMembersOpen(false)}>Отмена</Button><Button variant="contained" disabled={!selectedMembers.length} onClick={() => { changeMembers([...draft.members, ...directory.filter(m => selectedMembers.includes(m.id)).map(m => ({ ...m, source: 'manual' as const }))]); setAddMembersOpen(false); notify(roleMode ? 'Роль назначена сотрудникам' : 'Сотрудники добавлены'); }}>{roleMode ? 'Назначить роль' : 'Добавить'}</Button></DialogActions></Dialog>
-  </>;
+  </AdminPageLayout>;
 }

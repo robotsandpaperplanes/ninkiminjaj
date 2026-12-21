@@ -25,7 +25,7 @@ The existing selector component, styles, menu and original `Облако`/`Се�
 
 ## LAB layout
 
-The existing sidebar width is 240px. At 1440px and above, LAB uses 280px and Cloud uses 320px. LAB content uses the available width with 24px desktop padding. Standard and Cloud use 40px desktop padding and a 1500px content cap.
+The existing sidebar width is 240px. At 1440px and above, LAB uses 280px and Cloud uses 320px. Cloud and LAB administration pages use the shared page frame with 40px desktop padding and a 1500px content cap. The LAB System Overview uses the available width with 24px desktop padding. Standard On-Prem retains its existing 40px desktop padding and 1500px content cap.
 
 The 380px preview belongs to the application shell. Its paper starts below the 64px header, has a semantic surface and divider, and scrolls independently. It uses the same component in docked and temporary presentations. Scroll is restored when MUI attaches a different Drawer paper at the breakpoint.
 

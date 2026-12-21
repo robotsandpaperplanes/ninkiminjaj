@@ -1,16 +1,19 @@
+import ServerPageLayout from './ServerPageLayout';
 import { productTableDensity } from './AdministrationShared';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Checkbox, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, Tab, Tabs, TextField, Typography } from '@mui/material';
-import { DemoControls, FeatureVisible, FileField, PageHeading, useStoredState } from './shared';
+import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Checkbox, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, Tab, TextField, Typography } from '@mui/material';
+import { DemoControls, FeatureVisible, FileField, useStoredState } from './shared';
 import { changeDomain } from './product-admin-model';
 import { isProductSection, productAvailability, productNames, productPages, productSeed, restoreProduct, type Product, type ProductPage, type ProductSection, type InstallationScenario } from './product-admin-model';
-import { inventory } from './product-admin-catalog';
+import { inventory, searchableResourceTabs } from './product-admin-catalog';
 import { useProductInstallation } from './ProductInstallation';
 import type { OnPremSection } from '../app/routes';
 
 const scenarios: [string, string][] = [['full', 'Все продукты · пример установки'], ['reduced', 'Без Досок и Почты / Календаря · пример'], ['mail-outage', 'Недоступна админка Почты'], ['storage-outage', 'Недоступен Диск / Документы']];
 
-export default function ProductAdministration({ product, section }: { product: Product; section: OnPremSection }) {
+export default function ProductAdministration({ product, section, resourceId, onCloseResource }: {
+  product: Product; section: OnPremSection; resourceId?: string; onCloseResource?: () => void;
+}) {
   const visible = useContext(FeatureVisible);
   const { scenario, setScenario } = useProductInstallation();
   const status = productAvailability(scenario, product);
@@ -21,12 +24,20 @@ export default function ProductAdministration({ product, section }: { product: P
   const page: ProductPage = productPages[pageSection];
   const [state, setState] = useStoredState(`mts-link-on-prem-${product}-administration-v1`, productSeed, restoreProduct);
   const [tabs, setTabs] = useState<Record<string, number>>({});
-  const tabIndex = tabs[pageSection] || 0;
+  const linkedTab = searchableResourceTabs[pageSection];
+  const linkedDetail = resourceId && matchingSection && linkedTab && status.installed && status.available
+    ? inventory(pageSection, linkedTab).rows.find(([name]) => name === resourceId) : undefined;
+  const tabIndex = linkedTab && linkedDetail ? page.tabs.indexOf(linkedTab) : tabs[pageSection] || 0;
   const tab = page.tabs[tabIndex];
   const data = inventory(pageSection, tab);
   const [search, setSearch] = useState('');
   const [offset, setOffset] = useState(0);
-  const [dialog, setDialog] = useState<'add' | 'remove' | 'detail' | 'import' | null>(null);
+  const [localDialog, setDialog] = useState<'add' | 'remove' | 'detail' | 'import' | null>(null);
+  const dialog = linkedDetail ? 'detail' : localDialog;
+  const closeDialog = () => {
+    setDialog(null);
+    if (linkedDetail) { setTabs(previous => ({ ...previous, [pageSection]: tabIndex })); onCloseResource?.(); }
+  };
   const [domain, setDomain] = useState('');
   const [detail, setDetail] = useState<string[]>([]);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
@@ -60,13 +71,15 @@ export default function ProductAdministration({ product, section }: { product: P
     timer.current = setTimeout(() => setLoad(failure ? 'error' : 'ready'), 500);
   }
   const controls = <DemoControls scenario={scenario} scenarios={scenarios} onChange={value => setScenario(value as InstallationScenario)} onReset={() => { setState(productSeed()); setResult(''); setError(''); setDialog(null); setFailure(false); setLoad('ready'); if (timer.current) clearTimeout(timer.current); }} />;
-  return <>
-    <PageHeading title={page.title} subtitle={productNames[product]} />
+  return <ServerPageLayout title={page.title} caption={productNames[product]}
+    tabs={status.installed && status.available ? {
+      value: tabIndex, onChange: (_, value: number) => setTabs(previous => ({ ...previous, [pageSection]: value })),
+      'aria-label': `Функции: ${page.title}`,
+      children: page.tabs.map((label, index) => <Tab key={label} id={`${id}-tab-${index}`} aria-controls={`${id}-panel`} label={label} />),
+    } : undefined}
+    legacyTabs={{ variant: 'scrollable', scrollButtons: 'auto', sx: { mb: 2 } }}>
     <Stack gap={2}>
       {!status.installed ? <Alert severity="info">Продукт не установлен в выбранном примере конфигурации. Прямая ссылка сохранена; действия недоступны.</Alert> : !status.available ? <Alert severity="error">Продукт установлен, но его администрирование недоступно. Остальные доступные продукты и общие разделы продолжают работать. Смените сценарий для повторной проверки.</Alert> : <>
-        <Tabs value={tabIndex} onChange={(_, value: number) => setTabs(previous => ({ ...previous, [pageSection]: value }))} variant="scrollable" scrollButtons="auto" aria-label={`Функции: ${page.title}`}>
-          {page.tabs.map((label, index) => <Tab key={label} id={`${id}-tab-${index}`} aria-controls={`${id}-panel`} label={label} />)}
-        </Tabs>
         <Stack role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tabIndex}`} gap={2}>
           <Typography>{data.description}</Typography>
           {pageSection === 'boards-import' ? <Paper variant="outlined" sx={{ p: 3 }}><Stack alignItems="flex-start" gap={2}><Typography variant="h6">Загрузить аккаунты</Typography><Typography>Выбор CSV не запускает импорт. Схема столбцов не предоставлена.</Typography><Button variant="outlined" onClick={() => { setFile(null); open('import'); }}>Выбрать CSV</Button><Chip label="Импорт ожидает спецификацию" /></Stack></Paper> : <>
@@ -93,16 +106,16 @@ export default function ProductAdministration({ product, section }: { product: P
       </>}
     </Stack>
     {controls}
-    <Dialog open={!!dialog && visible && status.installed && status.available} onClose={() => setDialog(null)} fullWidth maxWidth={false} aria-labelledby={`${id}-dialog-title`} slotProps={{ paper: { sx: { width: 780, maxWidth: 'calc(100% - 32px)', maxHeight: 'calc(100dvh - 80px)', my: '40px' } } }}>
+    <Dialog open={!!dialog && visible && status.installed && status.available} onClose={closeDialog} fullWidth maxWidth={false} aria-labelledby={`${id}-dialog-title`} slotProps={{ paper: { sx: { width: 780, maxWidth: 'calc(100% - 32px)', maxHeight: 'calc(100dvh - 80px)', my: '40px' } } }}>
       <DialogTitle id={`${id}-dialog-title`}>{dialog === 'add' ? 'Добавить домен в макет' : dialog === 'remove' ? 'Удалить домен из макета?' : dialog === 'import' ? 'Импорт участников из CSV' : 'Сведения · демонстрационные данные'}</DialogTitle>
       <DialogContent dividers><Stack gap={2}>
         {dialog === 'add' && <><Typography>Организация: Демо-организация Досок</Typography><TextField autoFocus label="Домен" value={domain} onChange={event => setDomain(event.target.value)} helperText="Имитация не проверяет правила реального продукта." /></>}
         {dialog === 'remove' && <Alert severity="warning">Домен {domain} будет удалён из демо-организации Досок. Подтвердите изменение.</Alert>}
-        {dialog === 'detail' && <>{data.columns.map((label, index) => <Typography key={label} sx={{ overflowWrap: 'anywhere' }}><strong>{label}:</strong> {detail[index]}</Typography>)}</>}
+        {dialog === 'detail' && <>{data.columns.map((label, index) => <Typography key={label} sx={{ overflowWrap: 'anywhere' }}><strong>{label}:</strong> {(linkedDetail ?? detail)[index]}</Typography>)}</>}
         {dialog === 'import' && <><FileField label="Файл CSV" accept=".csv,text/csv" filename={file?.name} onFile={selected => { setError(''); if (!/\.csv$/i.test(selected.name)) { setFile(null); setError('Выберите файл с расширением .csv. Проверка содержимого недоступна без схемы CSV.'); return; } setFile({ name: selected.name, size: selected.size }); }} />{file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.name} · {file.size} байт</Typography>}</>}
         {error && <Alert severity="error">{error}</Alert>}
       </Stack></DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}><Button onClick={() => setDialog(null)}>{dialog === 'detail' || dialog === 'import' ? 'Закрыть' : 'Отмена'}</Button>{(dialog === 'add' || dialog === 'remove') && <Button variant="contained" color={dialog === 'remove' ? 'error' : 'primary'} disabled={!domain.trim() || !canChange} onClick={commit}>{dialog === 'remove' ? 'Удалить (демо)' : 'Добавить (демо)'}</Button>}{dialog === 'import' && <Button disabled>Импорт недоступен: нет схемы CSV</Button>}</DialogActions>
+      <DialogActions sx={{ px: 3, py: 2 }}><Button onClick={closeDialog}>{dialog === 'detail' || dialog === 'import' ? 'Закрыть' : 'Отмена'}</Button>{(dialog === 'add' || dialog === 'remove') && <Button variant="contained" color={dialog === 'remove' ? 'error' : 'primary'} disabled={!domain.trim() || !canChange} onClick={commit}>{dialog === 'remove' ? 'Удалить (демо)' : 'Добавить (демо)'}</Button>}{dialog === 'import' && <Button disabled>Импорт недоступен: нет схемы CSV</Button>}</DialogActions>
     </Dialog>
-  </>;
+  </ServerPageLayout>;
 }

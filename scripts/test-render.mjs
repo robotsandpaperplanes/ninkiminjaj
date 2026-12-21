@@ -20,6 +20,33 @@ try {
     await writeFile(join(temporary, name.replace(/\.tsx?$/, '.mjs')), compiled.replace(/from '(\.{1,2}\/[^']+)\.ts'/g, "from '$1'").replace(/from '(\.{1,2}\/[^']+)'/g, "from '$1.mjs'"));
   }
   const { default: App } = await import(pathToFileURL(join(temporary, 'App.mjs')).href);
+  const { cloudSearchIndex, labSearchIndex } = await import(pathToFileURL(join(temporary, 'app/search/index.mjs')).href);
+  const { prepareSearch, searchResults, searchTerms } = await import(pathToFileURL(join(temporary, 'app/search/ranking.mjs')).href);
+  const cloudIndex = cloudSearchIndex({
+    employees: [{ id: 'employee-test', name: 'Алёна Тест', email: 'alena@example.test', department: 'Отдел прототипов' }],
+    groups: [{ id: 'group-test', name: 'Группа испытаний', description: 'Внутренние проверки', count: 0 }],
+    multiGroups: [{ id: 'multi-system-everyone', name: '@everyone', systemGroup: 'everyone', count: 0 }],
+    roles: [{ id: 'role-test', name: 'Роль испытаний', count: 0 }],
+    devices: [{ id: 'device-test', name: 'Тестовый зал', uri: 'sip:room@example.test' }],
+    canViewAudit: false,
+  });
+  const find = (index, query) => searchResults(prepareSearch(index), searchTerms(query));
+  assert.equal(find(cloudIndex, 'ТЕСТ АЛЕНА')[0].route.id, 'employee-test');
+  assert.equal(find(cloudIndex, 'прототипов alena')[0].route.id, 'employee-test');
+  assert.equal(find(cloudIndex, 'Внутренние проверки')[0].route.id, 'group-test');
+  assert.equal(find(cloudIndex, 'everyone')[0].route.section, 'multi-groups');
+  assert.equal(find(cloudIndex, 'Роль испытаний')[0].route.section, 'roles');
+  assert.equal(find(cloudIndex, 'Google Calendar')[0].route.resourceId, 'Google Calendar');
+  assert.equal(find(cloudIndex, 'sip:room')[0].route.resourceId, 'device-test');
+  assert(!cloudIndex.some(result => ['audit', 'overview'].includes(result.route.section)));
+  assert.equal(find(cloudIndex, 'mfa').length, 0);
+  const labIndex = labSearchIndex('reduced', 'unavailable');
+  assert.equal(find(labIndex, 'fqdn')[0].route.tab, 'fqdn');
+  assert.equal(find(labIndex, 'Демо-команда')[0].route.resourceId, 'Демо-команда');
+  assert(!labIndex.some(result => result.route.section.startsWith('mail-') || result.category === 'employees'));
+  assert(!labSearchIndex('storage-outage', 'success').some(result => result.route.section === 'drive-shared'));
+  assert(!labIndex.some(result => result.route.section === 'integrations'));
+  console.log('PASS Global search ranking, live entity indexing, and mode visibility');
   const { displayedEmployeeRoles, indexEmployeeRoles } = await import(pathToFileURL(join(temporary, 'employee-table-roles.mjs')).href);
   const membershipIndex = indexEmployeeRoles([
     { id: 'role-b', name: 'Вторая роль', details: { members: [{ id: 'yorke' }, { id: 'employee-001' }] } },

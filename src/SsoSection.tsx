@@ -1,8 +1,9 @@
+import AdminPageLayout from './shared/AdminPageLayout';
 import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import {
   Alert, Box, Button, Checkbox, Chip, CircularProgress, DialogActions, DialogContent, DialogTitle,
   IconButton, InputAdornment, List, ListItemButton, ListItemText, MenuItem, Paper,
-  Stack, Switch, Tab, Tabs, Tooltip, Typography,
+  Stack, Switch, Tab, Tooltip, Typography,
 } from '@mui/material';
 import { AddOutlined, EditOutlined, MoreVertOutlined, PlayArrowOutlined, SearchOutlined } from '@mui/icons-material';
 import { Dialog, Menu, TextField } from './app/ModeVisibility';
@@ -75,13 +76,14 @@ export default function SsoSection({ state, setState, employees, notify, syncSta
     selected: employeeDescription,
   };
 
-  return <>
-    <Typography component="h1" variant="h4" sx={{ mb: 2.5 }}>Настройки SSO</Typography>
-    <Tabs value={state.tab} onChange={(_, tab: SsoState['tab']) => { setMenu(null); setState(previous => ({ ...previous, tab })); }}
-      aria-label="Настройки SSO" variant="scrollable" scrollButtons="auto" sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-      <Tab id="sso-tab-identification" aria-controls="sso-panel-identification" value="identification" label="Идентификация" />
-      <Tab id="sso-tab-synchronization" aria-controls="sso-panel-synchronization" value="synchronization" label="Синхронизация сотрудников" />
-    </Tabs>
+  return <AdminPageLayout title="Настройки SSO"
+    tabs={{
+      value: state.tab, onChange: (_, tab: SsoState['tab']) => { setMenu(null); setState(previous => ({ ...previous, tab })); }, 'aria-label': 'Настройки SSO',
+      children: [
+        <Tab key="sso-tab-identification" id="sso-tab-identification" aria-controls="sso-panel-identification" value="identification" label="Идентификация" />,
+        <Tab key="sso-tab-synchronization" id="sso-tab-synchronization" aria-controls="sso-panel-synchronization" value="synchronization" label="Синхронизация сотрудников" />,
+      ],
+    }}>
     <Box role="tabpanel" id="sso-panel-identification" aria-labelledby="sso-tab-identification" hidden={state.tab !== 'identification'}>
       <Stack gap={2.5} sx={{ maxWidth: 1040 }}>
         <Section id="sso-provider-heading" title="Протокол и настройки провайдера идентификации"
@@ -226,5 +228,5 @@ export default function SsoSection({ state, setState, employees, notify, syncSta
         setState(previous => ({ ...previous, employeeIds: draftIds.filter(id => availableIds.has(id)) })); close(); notify('Выбор сотрудников сохранён в прототипе');
       }}>Применить</Button></DialogActions>
     </Dialog>
-  </>;
+  </AdminPageLayout>;
 }

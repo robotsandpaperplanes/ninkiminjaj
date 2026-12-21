@@ -1,3 +1,4 @@
+import AdminPageLayout from '../shared/AdminPageLayout';
 import { useId, useState } from 'react';
 import {
   Accordion, AccordionDetails, AccordionSummary, Box, Button, DialogContent, DialogTitle, IconButton, InputAdornment,
@@ -7,7 +8,6 @@ import {
 import { CloseOutlined, ExpandMoreOutlined, InfoOutlined, SearchOutlined } from '@mui/icons-material';
 import { Dialog, TextField } from '../app/ModeVisibility';
 import { ChangesTable } from '../shared/ChangesTable';
-import { PageHeading } from '../shared/admin-ui';
 import AuditDateRangePicker from './AuditDateRangePicker';
 import { auditObject, cloudEventLabels, type CloudAuditEvent } from './role-audit';
 
@@ -152,8 +152,7 @@ export default function RoleAuditPage({ events, actorId, actorName, clearActor }
     setPage(0);
   }
 
-  return <>
-    <PageHeading title="Журнал событий" />
+  return <AdminPageLayout title="Журнал событий">
     <Stack gap={2} sx={{ minWidth: 0 }}>
       {actorId && <Typography variant="body2">Инициатор · {actorName ?? events.find(event => event.actor.id === actorId)?.actor.name ?? actorId}
         {' '}<Button size="small" onClick={clearActor}>Снять фильтр по инициатору</Button>
@@ -217,5 +216,5 @@ export default function RoleAuditPage({ events, actorId, actorName, clearActor }
       </Paper>
     </Stack>
     <AuditDetails event={selected} onClose={() => setSelected(null)} />
-  </>;
+  </AdminPageLayout>;
 }

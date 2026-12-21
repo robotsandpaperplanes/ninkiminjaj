@@ -1,5 +1,11 @@
 import type { ProductSection } from './product-admin-model';
 export type Inventory = { description: string; columns: string[]; rows: string[][]; dependency?: string };
+
+// Only organization-wide resources with an existing details view are searchable.
+export const searchableResourceTabs: Partial<Record<ProductSection, string>> = {
+  'drive-shared': 'Реестр общих дисков',
+  'documents-templates': 'Галерея',
+};
 const pending = (description: string, columns = ['Объект', 'Состояние']): Inventory => ({ description, columns, rows: [], dependency: 'Нужны руководство поставляемой версии, перечень доступных операций и существующие проверки прав (П-6).' });
 const policies = (description: string, names: string[]): Inventory => ({ description, columns: ['Параметр', 'Значение'], rows: names.map(name => [name, 'Не подтверждено для поставляемой версии']), dependency: 'Изменение недоступно: значения, ограничения и исключения должен подтвердить владелец продукта.' });
 export function inventory(section: ProductSection, tab: string): Inventory {

@@ -1,3 +1,4 @@
+import AdminPageLayout from './shared/AdminPageLayout';
 import { Typography } from '@mui/material';
 
 const fileTypes = ['PDF', 'DOCX', 'XLSX', 'PPTX', 'PNG', 'JPEG', 'ZIP'] as const;
@@ -25,8 +26,7 @@ export function loadSecurityState(): SecurityState {
 }
 
 export default function SecuritySection() {
-  return <>
-    <Typography component="h1" variant="h4" sx={{ mb: 2.5 }}>Безопасность</Typography>
+  return <AdminPageLayout title="Безопасность">
     <Typography variant="body2" color="text.secondary">Раздел «Безопасность» пока не представлен.</Typography>
-  </>;
+  </AdminPageLayout>;
 }

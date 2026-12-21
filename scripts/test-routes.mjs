@@ -97,6 +97,24 @@ test('remembered destinations are mode-scoped and tolerate unavailable storage',
   } finally { delete globalThis.localStorage; }
 });
 
+test('resource links target existing detail interfaces and stay scoped to their modes', () => {
+  for (const [mode, section, resourceId] of [
+    ['cloud', 'devices', 'device-1'],
+    ['cloud', 'integrations', 'Moodle (Открытые технологии)'],
+    ['on-prem-lab', 'accounts', 'employee-001'],
+    ['on-prem-lab', 'drive-shared', 'Демо-команда'],
+    ['on-prem-lab', 'documents-templates', 'Демо-таблица'],
+  ]) {
+    const route = { mode, section, resourceId };
+    const url = new URL(routePath(route), 'https://example.test');
+    assert.deepEqual(parseRoute(url.pathname, url.search), route);
+  }
+  const labAccount = { mode: 'on-prem-lab', section: 'accounts', resourceId: 'employee-001' };
+  assert.equal(routePath(switchModeRoute(labAccount, 'on-prem')), '/on-prem/accounts');
+  assert.deepEqual(parseRoute('/on-prem/accounts', '?resource=employee-001'), { mode: 'on-prem', section: 'accounts' });
+  assert.deepEqual(parseRoute('/cloud/roles', '?resource=employee-001'), { mode: 'cloud', section: 'roles' });
+});
+
 
 test('design-system route is development-only and preserves its product origin', () => {
   assert.equal(parseRoute('/design-system'), null);

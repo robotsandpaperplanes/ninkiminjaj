@@ -1,11 +1,12 @@
+import ServerPageLayout from './ServerPageLayout';
 import { useContext as useOverviewContext } from 'react';
 import { OverviewOperationContext } from './lab/session';
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, IconButton, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, IconButton, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
 import { InfoOutlined, SwapHorizOutlined } from '@mui/icons-material';
 import { certificateGroups as groups } from './fixtures';
 import { operationDate, operationId, recordOperation, retryOperation, type Operation } from './model';
-import { Acknowledgement, CertificateFiles, ChangesTable, Checks, DemoControls, fileError, HistoryTable, OperationDialog, PageHeading, RunningNotice, Status, useOperationClock, useStoredState, Wizard, type Files } from './shared';
+import { Acknowledgement, CertificateFiles, ChangesTable, Checks, DemoControls, fileError, HistoryTable, OperationDialog, RunningNotice, Status, useOperationClock, useStoredState, Wizard, type Files } from './shared';
 
 type Payload = { selected: string[] };
 export type State = { version: number; view: 'current' | 'wizard' | 'operation' | 'history'; step: number; scenario: string; files: Files; demo: boolean; selected: string[]; checked: boolean; checking: boolean; ack: boolean; error: string; operation: Operation<Payload> | null; history: Operation<Payload>[]; updated: string[] };
@@ -56,10 +57,18 @@ export default function Certificates({ notify }: { notify: (message: string) => 
   const coreNodes = groups.slice(0, 2).flatMap(group => group.nodes);
   const allCore = coreNodes.every(node => s.updated.includes(node.id));
   const someCore = coreNodes.some(node => s.updated.includes(node.id));
-  return <>
-      <PageHeading title="Сертификаты" subtitle="TLS-сертификаты продуктов и точек подключения" action={<Button variant="contained" disabled={busy} onClick={() => start()}>Заменить сертификат</Button>} />
+  return <ServerPageLayout title="Сертификаты" caption="TLS-сертификаты продуктов и точек подключения" actions={<Button variant="contained" disabled={busy} onClick={() => start()}>Заменить сертификат</Button>}
+    tabs={{
+      value: s.view === 'history' ? 1 : 0, onChange: (_, value) => update({ view: value === 1 ? 'history' : 'current' }), 'aria-label': 'Раздел сертификатов',
+      children: [
+        <Tab key="Текущие сертификаты" label="Текущие сертификаты" />,
+        <Tab key="1" label={`История операций · ${s.history.length}`} />,
+      ],
+    }}
+    legacyTabs={{ sx: { mb: 3, borderBottom: 1, borderColor: 'divider' } }}
+    notices={<>
       <RunningNotice operation={s.operation} onOpen={() => update({ view: 'operation' })} />
-      <Tabs value={s.view === 'history' ? 1 : 0} onChange={(_, value) => update({ view: value === 1 ? 'history' : 'current' })} aria-label="Раздел сертификатов" sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}><Tab label="Текущие сертификаты" /><Tab label={`История операций · ${s.history.length}`} /></Tabs>
+    </>}>
       {s.view === 'history' ? <HistoryTable history={s.history} operation={s.operation} now={now} onOpen={() => update({ view: 'operation' })} describe={describe} /> : <>
         {!allCore && <Alert severity="warning" sx={{ mb: 2 }}>{someCore ? 'Сертификат обновлён не на всех узлах. Проверьте результат операции.' : 'Срок действия сертификата скоро истечёт. Сертификат *.example.ru действует до 30 октября 2026.'}</Alert>}
         <TableContainer component={Paper} variant="outlined"><Table aria-label="Текущие сертификаты" sx={{ minWidth: 600 }}><TableHead><TableRow><TableCell>Сертификат / FQDN</TableCell><TableCell>Используется</TableCell><TableCell>Срок и состояние</TableCell><TableCell>Действия</TableCell></TableRow></TableHead><TableBody>{[{ id: 'core', selected: ['meet', 'chat'], name: '*.example.ru' }, { id: 'boards', selected: ['boards'], name: s.updated.includes('boards-01') ? '*.example.ru' : 'boards.example.ru' }].map(item => {
@@ -87,5 +96,5 @@ export default function Certificates({ notify }: { notify: (message: string) => 
     </>}
     {s.view === 'operation' && s.operation && <OperationDialog title="Результат замены сертификата" labels={['Файлы', 'Проверка', 'Область', 'Подтверждение', 'Результат']} operation={s.operation} now={now} describe={describe} onBack={() => update({ view: 'current' })} onHistory={() => update({ view: 'history' })} onRetry={mode => update({ operation: retryOperation(s.operation!, mode) })} />}
     <DemoControls scenario={s.scenario} scenarios={['success|Успешная замена', 'key|Ключ не соответствует', 'coverage|FQDN не покрыты', 'partial|Ошибка на одном узле'].map(value => value.split('|') as [string, string])} disabled={busy || s.checking} onChange={scenario => update({ scenario, step: 0, checked: false, ack: false })} onReset={() => { set(seed()); setExpanded(null); notify('Демоданные сертификатов восстановлены'); }} />
-  </>;
+  </ServerPageLayout>;
 }

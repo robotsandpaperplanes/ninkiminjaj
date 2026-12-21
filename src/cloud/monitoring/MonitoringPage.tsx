@@ -1,8 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Alert, Box, Button, Chip, IconButton, InputAdornment, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tooltip, Typography } from '@mui/material';
-import { ArrowBackOutlined, SearchOutlined, StackedLineChartOutlined } from '@mui/icons-material';
+import { SearchOutlined, StackedLineChartOutlined } from '@mui/icons-material';
 import { TextField } from '../../app/ModeVisibility';
-import { PageHeading } from '../../shared/admin-ui';
+import AdminPageLayout from '../../shared/AdminPageLayout';
+import { routePath } from '../../app/routes';
 import type { Employee } from '../../employee-data';
 import ParticipantDiagnostics, { Metadata } from './ParticipantDiagnostics';
 import { createMonitoringEvents, durationLabel, filterMonitoringEvents, initialFilters, moscowDay, participantDuration, statusLabels, timeLabel, type MonitoringEvent } from './model';
@@ -33,12 +34,11 @@ export default function MonitoringPage({ employees, eventId, onEvent }: { employ
   const participantRows = event?.participants.filter(p => `${p.name} ${p.email}`.toLocaleLowerCase('ru').includes(participantQuery.trim().toLocaleLowerCase('ru'))) ?? [];
   const sortedHeader = (key: typeof sort, label: string) => <TableSortLabel active={sort === key} direction={sort === key && !ascending ? 'desc' : 'asc'} onClick={() => { setAscending(sort === key ? !ascending : true); setSort(key); }}>{label}</TableSortLabel>;
   const invalidDates = filters.period === 'custom' && !!filters.from && !!filters.to && filters.from > filters.to;
-  return <Box sx={{ minWidth: 0, width: '100%' }}>
-    {eventId ? <>
-      <Button startIcon={<ArrowBackOutlined />} onClick={() => onEvent()} sx={{ mb: 2 }}>К мониторингу</Button>
+  return <>
+    {eventId ? <AdminPageLayout title={event?.title ?? 'Мониторинг'}
+      breadcrumb={{ label: 'К мониторингу', href: routePath({ mode: 'cloud', section: 'monitoring' }), onNavigate: () => onEvent() }}
+      caption={event && 'Мониторинг качества мероприятия'}>
       {!event ? <Alert severity="warning">Мероприятие не найдено</Alert> : <>
-        <Typography color="text.secondary" variant="body2" sx={{ mb: 1 }}>Мониторинг качества мероприятия</Typography>
-        <Box sx={{ overflowWrap: 'anywhere' }}><PageHeading title={event.title} /></Box>
         <Typography component="h2" variant="h6" sx={{ mb: 2 }}>Мероприятие #{event.id}</Typography>
         <Metadata rows={[["Владелец", event.owner], ["Начало", timeLabel(event.start, true)], ["Длительность", event.start ? durationLabel(event.duration) : '—'], ["Статус", <EventStatus event={event} />]]} />
         <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'stretch', sm: 'end' }} justifyContent="space-between" gap={2} sx={{ mt: 4, mb: 2 }}><Typography component="h2" variant="h6">{participantCount(event.participants.length)}</Typography><Search label="Имя участника или почта" value={participantQuery} onChange={value => setParticipantQueries(previous => ({ ...previous, [event.id]: value }))} /></Stack>
@@ -51,8 +51,7 @@ export default function MonitoringPage({ employees, eventId, onEvent }: { employ
           {!participantRows.length && <TableRow><TableCell colSpan={8}>{event.participants.length ? 'Участники не найдены' : 'Участников пока нет'}</TableCell></TableRow>}
         </WideTable>
       </>}
-    </> : <>
-      <PageHeading title="Мониторинг" />
+    </AdminPageLayout> : <AdminPageLayout title="Мониторинг">
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'end', mb: 3 }}>
         <TextField select label="Период" value={filters.period} onChange={e => setFilters({ ...filters, period: e.target.value as typeof filters.period })} sx={{ width: { xs: '100%', sm: 170 } }}>{[['today', 'Сегодня'], ['week', 'Последние 7 дней'], ['all', 'За всё время'], ['custom', 'Выбрать даты']].map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}</TextField>
         {filters.period === 'custom' && <><TextField type="date" label="Дата начала" value={filters.from} onChange={e => setFilters({ ...filters, from: e.target.value })} error={invalidDates} sx={{ width: { xs: '100%', sm: 170 } }} /><TextField type="date" label="Дата окончания" value={filters.to} onChange={e => setFilters({ ...filters, to: e.target.value })} error={invalidDates} helperText={invalidDates ? 'Дата окончания раньше даты начала' : undefined} sx={{ width: { xs: '100%', sm: 170 } }} /></>}
@@ -65,7 +64,7 @@ export default function MonitoringPage({ employees, eventId, onEvent }: { employ
         {(invalidDates ? [] : rows).map(item => <TableRow key={item.id} hover onClick={() => onEvent(item.id)} sx={{ cursor: 'pointer' }}><TableCell><Button color="inherit" onClick={e => { e.stopPropagation(); onEvent(item.id); }} sx={{ p: 0, minHeight: 0, textAlign: 'left', justifyContent: 'flex-start', textTransform: 'none', fontWeight: 400 }}>{item.title}</Button></TableCell><TableCell>{item.id}</TableCell><TableCell>{item.owner}</TableCell><TableCell>{item.participants.length || '—'}</TableCell><TableCell><EventStatus event={item} /></TableCell><TableCell sx={{ whiteSpace: 'nowrap' }}>{timeLabel(item.start, true)}</TableCell><TableCell>{item.start ? durationLabel(item.duration) : '—'}</TableCell></TableRow>)}
         {(!rows.length || invalidDates) && <TableRow><TableCell colSpan={7}>Мероприятия не найдены. Измените параметры поиска.</TableCell></TableRow>}
       </WideTable>
-    </>}
+    </AdminPageLayout>}
     {diagnosticEvent && diagnosticParticipant && <ParticipantDiagnostics key={`${diagnosticEvent.id}-${diagnosticParticipant.id}`} event={diagnosticEvent} participant={diagnosticParticipant} open={eventId === diagnosticEvent.id} onClose={() => setDiagnostic(null)} />}
-  </Box>;
+  </>;
 }

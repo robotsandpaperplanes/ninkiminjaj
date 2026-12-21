@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { Alert, Box, Button, Chip, IconButton, Link, MenuItem, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
-import { ArrowBackOutlined, EditOutlined, HistoryOutlined, MoreVertOutlined, VisibilityOutlined } from '@mui/icons-material';
+import AdminPageLayout from '../shared/AdminPageLayout';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Alert, Box, Button, Chip, IconButton, MenuItem, Paper, Stack, Tab, Typography } from '@mui/material';
+import { EditOutlined, HistoryOutlined, MoreVertOutlined, VisibilityOutlined } from '@mui/icons-material';
 import AccessPreview from '../AccessPreview';
 import EmployeeProfileDialog, { EmployeeAvatar } from '../EmployeeProfileDialog';
 import { employeeSettingLabels } from '../EmployeeSettingsFields';
@@ -133,11 +134,10 @@ function EmployeePreview({ employee, access, onClose }: { employee: Employee; ac
 export function MissingEmployee({ navigate }: Pick<Props, 'navigate'>) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
-  return <Stack gap={2} alignItems="flex-start">
-    <Typography ref={title} tabIndex={-1} component="h1" variant="h4">Сотрудник не найден</Typography>
+  return <AdminPageLayout title="Сотрудник не найден" titleRef={title}
+    breadcrumb={{ label: 'К списку сотрудников', href: routePath(listRoute), onNavigate: () => navigate(listRoute) }}>
     <Alert severity="warning">Запись недоступна. Возможно, сотрудника исключили из организации.</Alert>
-    <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate(listRoute)}>К списку сотрудников</Button>
-  </Stack>;
+  </AdminPageLayout>;
 }
 
 export default function EmployeeProfilePage({
@@ -161,45 +161,33 @@ export default function EmployeeProfilePage({
   }, [ids, tab]);
 
   const close = () => setOverlay(null);
-  const openList = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    navigate(listRoute);
-  };
-  return <Stack gap={2.5} sx={{ minWidth: 0, pb: 3 }}>
-    <Link href={routePath(listRoute)} onClick={openList} underline="hover" sx={{ alignSelf: 'flex-start', display: 'inline-flex', gap: 1, alignItems: 'center' }}>
-      <ArrowBackOutlined fontSize="small" />К списку сотрудников
-    </Link>
-    <Paper variant="outlined" component="header" sx={{ p: { xs: 2, sm: 3 } }}>
-      <Stack gap={2}>
-        <Stack direction="row" alignItems="flex-start" gap={2}>
-          <EmployeeAvatar employee={employee} size={56} />
-          <Box sx={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
-            <Typography ref={heading} tabIndex={-1} component="h1" variant="h4" sx={{ fontSize: { xs: 24, sm: 30 }, outline: 0 }}>{employee.name}</Typography>
-            <Typography color="text.secondary">{employee.email}</Typography>
-            {(access.position || employee.department) && <Typography variant="body2" sx={{ mt: 0.5 }}>{[access.position, employee.department].filter(Boolean).join(' · ')}</Typography>}
-          </Box>
-          {employee.status === 'active' && employee.role !== 'owner' && <IconButton aria-label="Действия с сотрудником"
-            aria-haspopup="menu" aria-expanded={Boolean(menu)} onClick={event => setMenu(event.currentTarget)}><MoreVertOutlined /></IconButton>}
-        </Stack>
+  return <AdminPageLayout title={employee.name} titleRef={heading}
+    breadcrumb={{ label: 'К списку сотрудников', href: routePath(listRoute), onNavigate: () => navigate(listRoute) }}
+    caption={<Stack direction="row" alignItems="center" gap={2}>
+      <EmployeeAvatar employee={employee} size={56} />
+      <Stack gap={0.5} sx={{ minWidth: 0 }}>
+        <Typography color="text.secondary">{employee.email}</Typography>
+        {(access.position || employee.department) && <Typography variant="body2">{[access.position, employee.department].filter(Boolean).join(' · ')}</Typography>}
         <Stack direction="row" useFlexGap flexWrap="wrap" gap={1}>
           <Chip size="small" color={employee.status === 'active' ? 'success' : 'default'} label={statuses[employee.status]} />
           <Chip size="small" color={employee.role === 'owner' ? 'warning' : employee.role === 'admin' ? 'info' : 'default'} label={rolesForAccount[employee.role]} />
           {access.roles.length > 0 && <Chip size="small" variant="outlined" label={`Назначено ролей · ${access.roles.length}`} />}
         </Stack>
-        <Stack direction="row" useFlexGap flexWrap="wrap" gap={1}>
-          <Button variant="contained" startIcon={<EditOutlined />} onClick={() => setOverlay('edit')}>Редактировать</Button>
-          {canViewAudit
-            ? <Button variant="outlined" startIcon={<HistoryOutlined />} onClick={() => setOverlay('activity')}>Последние действия</Button>
-            : <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center' }}>Журнал событий недоступен в этом сценарии</Typography>}
-          <Button variant="outlined" startIcon={<VisibilityOutlined />} onClick={() => setOverlay('preview')}>Посмотреть как сотрудник</Button>
-        </Stack>
       </Stack>
-    </Paper>
-    <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" scrollButtons="auto" aria-label="Разделы профиля сотрудника"
-      sx={{ borderBottom: 1, borderColor: 'divider' }}>
-      {tabs.map((label, index) => <Tab key={label} label={label} id={ids + '-tab-' + index} aria-controls={ids + '-panel-' + index} />)}
-    </Tabs>
+    </Stack>}
+    actions={<>
+      <Button variant="contained" startIcon={<EditOutlined />} onClick={() => setOverlay('edit')}>Редактировать</Button>
+      {canViewAudit
+        ? <Button variant="outlined" startIcon={<HistoryOutlined />} onClick={() => setOverlay('activity')}>Последние действия</Button>
+        : <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center' }}>Журнал событий недоступен в этом сценарии</Typography>}
+      <Button variant="outlined" startIcon={<VisibilityOutlined />} onClick={() => setOverlay('preview')}>Посмотреть как сотрудник</Button>
+      {employee.status === 'active' && employee.role !== 'owner' && <IconButton aria-label="Действия с сотрудником"
+        aria-haspopup="menu" aria-expanded={Boolean(menu)} onClick={event => setMenu(event.currentTarget)}><MoreVertOutlined /></IconButton>}
+    </>}
+    tabs={{
+      value: tab, onChange: (_, value) => setTab(value), 'aria-label': 'Разделы профиля сотрудника',
+      children: tabs.map((label, index) => <Tab key={label} label={label} id={ids + '-tab-' + index} aria-controls={ids + '-panel-' + index} />),
+    }}>
     <Box role="tabpanel" id={ids + '-panel-0'} aria-labelledby={ids + '-tab-0'} hidden={tab !== 0} sx={{ minWidth: 0 }}>
       {tab === 0 && <ProfileOverview employee={employee} database={database} access={access} onTab={next => {
         focusTab.current = true;
@@ -223,5 +211,5 @@ export default function EmployeeProfilePage({
     {overlay === 'preview' && <EmployeePreview employee={employee} access={access} onClose={close} />}
     <ConfirmAction title="Исключить сотрудника?" open={overlay === 'remove'} onClose={close}
       label="Исключить" onConfirm={remove}>{employee.name} будет исключён из списка сотрудников организации.</ConfirmAction>
-  </Stack>;
+  </AdminPageLayout>;
 }

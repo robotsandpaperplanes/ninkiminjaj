@@ -11,7 +11,12 @@ export type NetworkTab = 'ip' | 'fqdn' | 'history';
 export type GroupDefaultsTab = 'permissions' | 'settings' | 'products';
 export type AdminRoute = (
   | { mode: 'cloud'; section: CloudSection; id?: string; groupTab?: GroupDefaultsTab; actorId?: string }
-  | { mode: 'on-prem' | 'on-prem-lab'; section: OnPremSection; tab?: NetworkTab }) & { page?: 'design-system' };
+  | { mode: 'on-prem' | 'on-prem-lab'; section: OnPremSection; tab?: NetworkTab }) & { page?: 'design-system'; resourceId?: string };
+
+function supportsResource(mode: AdminRoute['mode'], section: AdminRoute['section']) {
+  return mode === 'cloud' ? section === 'devices' || section === 'integrations'
+    : mode === 'on-prem-lab' && (section === 'accounts' || section === 'drive-shared' || section === 'documents-templates');
+}
 
 export const onPremLabels: Record<OnPremSection, string> = { ...Object.fromEntries(Object.entries(productPages).map(([key, page]) => [key, page.title])) as Record<ProductSection, string>, overview: 'Обзор системы', branding: 'Брендирование', accounts: 'Аккаунты', security: 'Безопасность', servers: 'Серверы и сеть', smtp: 'Настройки SMTP', certificates: 'Сертификаты', license: 'Лицензия', network: 'Сетевые настройки', solution: 'Управление решением', logs: 'Логи и диагностика', 'meetings-media': 'ВКС и медиа', 'meetings-settings': 'Управление функциональностью', 'chats-settings': 'Управление функциональностью' };
 export function storedValue(key: string) {
@@ -36,23 +41,27 @@ export function parseRoute(pathname: string, search = '', hash = '', internal = 
     const params = new URLSearchParams(search);
     const tab = params.get('tab');
     const actorId = section === 'audit' ? params.get('actor') : null;
+    const resourceId = supportsResource('cloud', section) ? params.get('resource') : null;
     const groupTab = section === 'multi-groups' && parts[2] && (tab === 'permissions' || tab === 'settings' || tab === 'products') ? tab : undefined;
-    try { return { mode: 'cloud', section, ...(parts[2] ? { id: decodeURIComponent(parts[2]) } : {}), ...(groupTab ? { groupTab } : {}), ...(actorId ? { actorId } : {}) }; } catch { return null; }
+    try { return { mode: 'cloud', section, ...(parts[2] ? { id: decodeURIComponent(parts[2]) } : {}), ...(groupTab ? { groupTab } : {}), ...(actorId ? { actorId } : {}), ...(resourceId ? { resourceId } : {}) }; } catch { return null; }
   }
   if (parts[0] === 'on-prem' || parts[0] === 'on-prem-lab') {
     const section = (parts[1] || 'certificates') as OnPremSection;
     if (parts.length > 2 || !Object.hasOwn(onPremLabels, section) || section === 'overview' && parts[0] !== 'on-prem-lab') return null;
-    const tab = new URLSearchParams(search).get('tab');
-    return { mode: parts[0], section, ...(section === 'network' ? { tab: tab === 'fqdn' || tab === 'history' ? tab : 'ip' } : {}) };
+    const params = new URLSearchParams(search);
+    const tab = params.get('tab');
+    const resourceId = supportsResource(parts[0], section) ? params.get('resource') : null;
+    return { mode: parts[0], section, ...(section === 'network' ? { tab: tab === 'fqdn' || tab === 'history' ? tab : 'ip' } : {}), ...(resourceId ? { resourceId } : {}) };
   }
   return null;
 }
 export function routePath(route: AdminRoute): string {
   if (route.page === 'design-system') return '/design-system';
+  const resource = route.resourceId && supportsResource(route.mode, route.section) ? '?resource=' + encodeURIComponent(route.resourceId) : '';
   if (route.mode === 'cloud') return '/cloud/' + route.section + (route.id ? '/' + encodeURIComponent(route.id) : '') +
     (route.section === 'multi-groups' && route.id && route.groupTab ? '?tab=' + route.groupTab : '') +
-    (route.section === 'audit' && route.actorId ? '?actor=' + encodeURIComponent(route.actorId) : '');
-  return '/' + route.mode + '/' + route.section + (route.section === 'network' && route.tab && route.tab !== 'ip' ? '?tab=' + route.tab : '');
+    (route.section === 'audit' && route.actorId ? '?actor=' + encodeURIComponent(route.actorId) : '') + resource;
+  return '/' + route.mode + '/' + route.section + (route.section === 'network' && route.tab && route.tab !== 'ip' ? '?tab=' + route.tab : '') + resource;
 }
 export function locationRoute(): AdminRoute | null {
   if (typeof location === 'undefined') return null;
@@ -78,7 +87,7 @@ export function rememberedRoute(mode: AdminRoute['mode']): AdminRoute {
 export function switchModeRoute(current: AdminRoute, mode: AdminRoute['mode']): AdminRoute {
   if (current.mode !== 'cloud' && mode !== 'cloud') {
     if (current.section === 'overview' && mode === 'on-prem') return { mode, section: 'certificates' };
-    return { ...current, mode, page: undefined };
+    return { ...current, mode, page: undefined, resourceId: undefined };
   }
   if (current.mode === 'cloud' && current.section === 'employees' && mode !== 'cloud') return { mode, section: 'accounts' };
   if (current.mode === 'cloud' && mode !== 'cloud' && Object.hasOwn(onPremLabels, current.section)) {

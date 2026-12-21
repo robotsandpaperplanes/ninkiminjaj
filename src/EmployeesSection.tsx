@@ -1,6 +1,7 @@
+import AdminPageLayout from './shared/AdminPageLayout';
 import { Dialog, Menu, TextField } from './app/ModeVisibility';
 import { useEffect, useId, useMemo, useRef, useState, type Dispatch, type FocusEvent, type SetStateAction } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, DialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Pagination, PaginationItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, DialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Pagination, PaginationItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { visuallyHidden } from '@mui/utils';
 import { SearchOutlined, ReplayOutlined, ChevronLeft, ChevronRight, MoreVertOutlined } from '@mui/icons-material';
@@ -144,19 +145,16 @@ export default function EmployeesSection({ database, roles, setDatabase, notify,
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = 'employees.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <Box>
-    <Stack direction={{ xs: 'column', lg: 'row' }} alignItems={{ lg: 'center' }} justifyContent="space-between" gap={2} sx={{ mb: 4 }}>
-      <Typography variant="h4" component="h1">Сотрудники</Typography>
-      <Stack direction="row" flexWrap="wrap" useFlexGap gap={1} sx={{ justifyContent: { sm: 'flex-end' }, '& .MuiButton-root': { textTransform: 'uppercase' } }}>
-        <Button disabled={!selected.length || tab !== 0} onClick={() => setModal({ kind: 'tariff' })}>Изменить тариф</Button>
-        <Button disabled={tab === 3 || !rows.length} onClick={exportRows}>Экспорт</Button>
-        <Button onClick={() => setModal({ kind: 'profile-fields' })}>Настройки полей профиля</Button>
-        <Button variant="contained" onClick={() => setModal({ kind: 'invite' })}>Добавить</Button>
-      </Stack>
-    </Stack>
-    <Tabs value={tab} onChange={(_, value) => { setTab(value); setPage(1); setQuery(''); setSelected([]); }} variant="scrollable" scrollButtons="auto" aria-label="Разделы сотрудников" sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
-      {['Все сотрудники', `Запросы на вступление · ${count('requested')}`, `Приглашения · ${count('invited')}`, 'Настройки'].map((label, i) => <Tab key={i} label={label} id={`employees-tab-${i}`} aria-controls={`employees-panel-${i}`} />)}
-    </Tabs>
+  return <AdminPageLayout title="Сотрудники" actions={<Box sx={{ display: 'contents', '& .MuiButton-root': { textTransform: 'uppercase' } }}>
+      <Button disabled={!selected.length || tab !== 0} onClick={() => setModal({ kind: 'tariff' })}>Изменить тариф</Button>
+      <Button disabled={tab === 3 || !rows.length} onClick={exportRows}>Экспорт</Button>
+      <Button onClick={() => setModal({ kind: 'profile-fields' })}>Настройки полей профиля</Button>
+      <Button variant="contained" onClick={() => setModal({ kind: 'invite' })}>Добавить</Button>
+    </Box>}
+    tabs={{
+      value: tab, onChange: (_, value) => { setTab(value); setPage(1); setQuery(''); setSelected([]); }, 'aria-label': 'Разделы сотрудников',
+      children: ['Все сотрудники', `Запросы на вступление · ${count('requested')}`, `Приглашения · ${count('invited')}`, 'Настройки'].map((label, i) => <Tab key={i} label={label} id={`employees-tab-${i}`} aria-controls={`employees-panel-${i}`} />),
+    }}>
     <Box role="tabpanel" id={`employees-panel-${tab}`} aria-labelledby={`employees-tab-${tab}`}>
     {tab !== 3 ? <>
       {tab > 0 && <Alert severity="info" sx={{ mb: 2 }}>{tab === 1 ? 'Эти пользователи запросили вступление. Они станут сотрудниками после одобрения.' : 'Приглашения отправлены. Пользователи ещё не подтвердили вступление в организацию.'}</Alert>}
@@ -276,7 +274,7 @@ export default function EmployeesSection({ database, roles, setDatabase, notify,
       <Typography>{modal.kind === 'invite' ? 'Это модальное окно приглашения сотрудников. Детализируем его в следующей итерации.' : modal.kind === 'tariff' ? 'Это модальное окно изменения тарифа выбранных сотрудников. Пока здесь демонстрационная заглушка.' : modal.kind === 'reset' ? 'Восстановятся исходный список, статусы и настройки сотрудников. Все изменения этого раздела будут отменены. Остальные разделы сохранятся.' : modal.kind === 'remove' ? `Будут удалены выбранные записи: ${modal.ids.length}. В прототипе их можно вернуть сбросом демоданных.` : null}</Typography>
       {modal.kind === 'remove' && modal.ids.length === 1 && <Typography sx={{ mt: 1 }}>{database.employees.find(e => e.id === modal.ids[0])?.name}</Typography>}
     </DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setModal(null)}>{modal.kind === 'reset' || modal.kind === 'remove' ? 'Отмена' : 'Закрыть'}</Button>{modal.kind === 'reset' && <Button color="error" onClick={() => { setDatabase(createEmployeeDatabase()); onReset?.(); setPage(1); setSelected([]); setQuery(''); setModal(null); notify('Исходная база сотрудников восстановлена'); }}>Сбросить</Button>}{modal.kind === 'remove' && <Button color="error" onClick={() => confirmRemoval(modal.ids)}>Подтвердить</Button>}</DialogActions></Dialog>}
-  </Box>;
+  </AdminPageLayout>;
 }
 
 type RowActions = {
