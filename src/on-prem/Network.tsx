@@ -1,12 +1,13 @@
+import ServerPageLayout from './ServerPageLayout';
 import { useContext as useOverviewContext } from 'react';
 import { OverviewOperationContext } from './lab/session';
 import { TextField } from '../app/ModeVisibility';
 import { useContext, useEffect } from 'react';
-import { Alert, Box, Button, Chip, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { baseCerts, baseDomains, baseIPs, domainSet, machines, networkProducts as products } from './fixtures';
 import { covers, operationDate, operationId, recordOperation, retryOperation, validDomain, validIP, type ChangeRow, type Operation } from './model';
 import { applyNetworkOutcome, type NetworkConfiguration, type NetworkPayload } from './network-model';
-import { Acknowledgement, CertificateFiles, ChangesTable, Checks, DemoControls, FeatureVisible, fileError, HistoryTable, OperationDialog, PageHeading, RunningNotice, useOperationClock, useStoredState, Wizard, type Files } from './shared';
+import { Acknowledgement, CertificateFiles, ChangesTable, Checks, DemoControls, FeatureVisible, fileError, HistoryTable, OperationDialog, RunningNotice, useOperationClock, useStoredState, Wizard, type Files } from './shared';
 
 type TabName = 'ip' | 'fqdn' | 'history';
 export type State = NetworkConfiguration & {
@@ -82,11 +83,20 @@ export default function Network({ notify, networkTab, onNetworkTabChange }: { no
     update({ operation, view: 'operation' });
   }
   const scope = <Paper variant="outlined" sx={{ p: 2 }}><Typography variant="subtitle1">Область воздействия · {affected.length} узлов</Typography>{affected.map(node => <Stack key={node.id} direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1} sx={{ mt: 1.5 }}><Typography variant="body2">{describe(node.id)}</Typography><Typography variant="body2" color="text.secondary">{direct.includes(node.id) ? s.kind === 'ip' ? 'Новый IP + настройки' : needsCert ? 'FQDN + сертификат' : 'Новый FQDN' : 'Обновление зависимых настроек'}</Typography></Stack>)}</Paper>;
-  return <>
-      <PageHeading title="Сетевые настройки" subtitle="Адреса узлов, домены продуктов и история изменений" />
+  return <ServerPageLayout title="Сетевые настройки" caption="Адреса узлов, домены продуктов и история изменений"
+    tabs={{
+      value: s.tab, onChange: (_, tab: TabName) => go(tab), 'aria-label': 'Сетевые настройки',
+      children: [
+        <Tab key="ip" value="ip" label="Внутренние IP" />,
+        <Tab key="fqdn" value="fqdn" label="FQDN" />,
+        <Tab key="history" value="history" label="История изменений" />,
+      ],
+    }}
+    legacyTabs={{ variant: 'scrollable', scrollButtons: 'auto', sx: { mb: 3, borderBottom: 1, borderColor: 'divider' } }}
+    notices={<>
       <RunningNotice operation={s.operation} onOpen={() => update({ view: 'operation' })} />
       {unresolved && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Завершите текущую операцию или проверьте её результат перед новыми изменениями.</Typography>}
-      <Tabs value={s.tab} onChange={(_, tab: TabName) => go(tab)} variant="scrollable" scrollButtons="auto" aria-label="Сетевые настройки" sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}><Tab value="ip" label="Внутренние IP" /><Tab value="fqdn" label="FQDN" /><Tab value="history" label="История изменений" /></Tabs>
+    </>}>
       {s.tab === 'history' ? <HistoryTable history={s.history} operation={s.operation} now={now} describe={describe} onOpen={() => update({ view: 'operation' })} /> : s.tab === 'ip' ? <>
         <Stack direction="row" justifyContent="space-between" gap={2} sx={{ mb: 2 }}><Typography variant="h6">Адреса ВМ</Typography><Button variant="contained" disabled={unresolved} onClick={() => startIP()}>Изменить IP</Button></Stack>
         <TableContainer component={Paper} variant="outlined"><Table aria-label="Внутренние IP узлов" sx={{ minWidth: 580 }}><TableHead><TableRow><TableCell>ВМ / компонент</TableCell><TableCell>Продукт</TableCell><TableCell>Внутренний IP</TableCell><TableCell>Действия</TableCell></TableRow></TableHead><TableBody>{machines.map(node => <TableRow key={node.id}><TableCell>{node.id}<Typography variant="body2" color="text.secondary">{node.component}</Typography></TableCell><TableCell>{node.product}</TableCell><TableCell>{s.operation?.payload.kind === 'ip' && s.operation.status === 'unknown' && s.operation.results[node.id] === 'unknown' ? 'Не подтверждён · см. результат операции' : s.ips[node.id]}</TableCell><TableCell><Button disabled={unresolved} onClick={() => startIP([node.id])} aria-label={'Изменить IP ' + node.id}>Изменить</Button></TableCell></TableRow>)}</TableBody></Table></TableContainer>
@@ -123,5 +133,5 @@ export default function Network({ notify, networkTab, onNetworkTabChange }: { no
     </>}
     {s.view === 'operation' && s.operation && <OperationDialog title="Результат сетевых изменений" labels={['Изменения', 'Проверка', 'Подтверждение', 'Результат']} operation={s.operation} now={now} describe={describe} onBack={() => go(s.operation!.payload.kind)} onHistory={() => go('history')} onRetry={mode => update({ operation: retryOperation(s.operation!, mode) })}>{s.operation.status === 'success' && s.operation.payload.kind === 'fqdn' && <Alert severity="info" sx={{ mt: 2 }}>Новый адрес продукта: https://{s.operation.payload.targetDomain}. Адрес показан для демонстрации; переход не выполняется.</Alert>}</OperationDialog>}
     <DemoControls scenario={s.scenario} scenarios={['success|Успешное применение', 'blocked|Ошибка проверки IP / DNS', ...(s.kind === 'fqdn' ? ['cert|Ошибка сертификата'] : []), 'partial|Частичное применение', 'lost|Потеря связи после запуска'].map(value => value.split('|') as [string, string])} disabled={busy || s.checking} onChange={scenario => update({ scenario, step: 0, checked: false, ack: false })} onReset={() => { set(seed()); onNetworkTabChange?.('ip'); notify('Демоданные сетевых настроек восстановлены'); }} />
-  </>;
+  </ServerPageLayout>;
 }

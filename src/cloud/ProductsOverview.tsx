@@ -1,9 +1,9 @@
+import AdminPageLayout from '../shared/AdminPageLayout';
 import { OpenInNewOutlined } from '@mui/icons-material';
 import { Box, Button, List, ListItem, Paper, Typography } from '@mui/material';
 import { productNavigation } from '../app/product-navigation';
 import type { CloudSection } from '../app/routes';
 import { NavigationIcon } from '../app/sidebar-ui';
-import { PageHeading } from '../shared/admin-ui';
 import { products, productsTitle, unavailableProductLabel, unconfiguredExternalLabel, type ProductAdministration } from './product-administration';
 
 function ProductAction({ label, administration, onNavigate }: {
@@ -23,8 +23,7 @@ function ProductAction({ label, administration, onNavigate }: {
 }
 
 export default function ProductsOverview({ onNavigate }: { onNavigate: (section: CloudSection) => void }) {
-  return <>
-    <PageHeading title={productsTitle} description="Управление продуктами организации" />
+  return <AdminPageLayout title={productsTitle} caption="Управление продуктами организации">
     <Paper variant="outlined">
       <List aria-label={productsTitle} disablePadding>
         {products.map(({ id, description, administration }, index) => {
@@ -47,5 +46,5 @@ export default function ProductsOverview({ onNavigate }: { onNavigate: (section:
         })}
       </List>
     </Paper>
-  </>;
+  </AdminPageLayout>;
 }

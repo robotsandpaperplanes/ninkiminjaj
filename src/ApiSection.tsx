@@ -1,3 +1,4 @@
+import AdminPageLayout from './shared/AdminPageLayout';
 import { Dialog, Menu, TextField } from './app/ModeVisibility';
 import { OrganizationIdentity } from './app/OrganizationIdentity';
 import { useContext, useState, type Dispatch, type SetStateAction } from 'react';
@@ -5,7 +6,7 @@ import {
   Alert, Avatar, Box, Button, Checkbox, Chip, DialogActions, DialogContent,
   DialogTitle, Divider, Drawer, FormControlLabel, IconButton, InputAdornment, MenuItem,
   Paper, Radio, Stack, Switch, Tab, Table, TableBody, TableCell, TableContainer, TableHead,
-  TablePagination, TableRow, Tabs, Tooltip, Typography,
+  TablePagination, TableRow, Tooltip, Typography,
 } from '@mui/material';
 import { AddOutlined, CloseOutlined, ContentCopyOutlined, DownloadOutlined, KeyOutlined, MoreHorizOutlined, SearchOutlined, ShieldOutlined } from '@mui/icons-material';
 import {
@@ -120,13 +121,17 @@ export default function ApiSection({ state, setState, notify, query, setQuery }:
   }
 
   return <Box sx={{ '& .MuiTypography-body2': { fontSize: 14 }, '& .MuiChip-root': { fontSize: 12 }, '& .MuiTableCell-head': { fontSize: 14 } }}>
-    <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2} sx={{ mb: 3 }}>
-      <Box><Typography variant="h4" component="h1">API и вебхуки</Typography><Typography color="text.secondary" sx={{ mt: 1 }}>Подключайте интеграции и управляйте их доступом к данным организации.</Typography></Box>
-      <Chip variant="outlined" label="Прототип" sx={{ mt: .5 }} />
-    </Stack>
-    <Tabs value={tab} onChange={(_, value) => { setTab(value); setQuery(''); setPage(0); }} aria-label="API и вебхуки" sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-      <Tab label="Ключи API" id="api-tab-0" aria-controls="api-panel-0" /><Tab label="Журнал" id="api-tab-1" aria-controls="api-panel-1" /><Tab label="Доступ" id="api-tab-2" aria-controls="api-panel-2" />
-    </Tabs>
+    <AdminPageLayout title="API и вебхуки"
+      caption="Подключайте интеграции и управляйте их доступом к данным организации."
+      actions={<Chip variant="outlined" label="Прототип" />}
+      tabs={{
+      value: tab, onChange: (_, value) => { setTab(value); setQuery(''); setPage(0); }, 'aria-label': 'API и вебхуки',
+      children: [
+        <Tab key="api-tab-0" label="Ключи API" id="api-tab-0" aria-controls="api-panel-0" />,
+        <Tab key="api-tab-1" label="Журнал" id="api-tab-1" aria-controls="api-panel-1" />,
+        <Tab key="api-tab-2" label="Доступ" id="api-tab-2" aria-controls="api-panel-2" />,
+      ],
+    }}>
     <Box role="tabpanel" id={`api-panel-${tab}`} aria-labelledby={`api-tab-${tab}`}>
     {tab === 0 && <>
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={2} justifyContent="space-between" sx={{ mb: 2.5 }}>
@@ -205,5 +210,6 @@ export default function ApiSection({ state, setState, notify, query, setQuery }:
         <Typography variant="body2" color="text.secondary">Секреты и значения ключей в журнал не записываются.</Typography>
       </Stack></>}
     </Drawer>
+    </AdminPageLayout>
   </Box>;
 }

@@ -1,3 +1,4 @@
+import AdminPageLayout from './shared/AdminPageLayout';
 import type { ReactNode } from 'react';
 import { Avatar, Box, Button, IconButton, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography, type SxProps, type Theme } from '@mui/material';
 import { AddLinkOutlined, ArchiveOutlined, BlockOutlined, CheckOutlined, EditOutlined, FindInPageOutlined, ScheduleSendOutlined, SettingsOutlined } from '@mui/icons-material';
@@ -36,22 +37,19 @@ export default function FederationsSection() {
   const visibleInvitations = invitations.slice(0, 2);
   const remainingInvitations = invitations.length - visibleInvitations.length;
 
-  return <Stack spacing={3}>
-    <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" gap={1.5}>
-        <Typography variant="h4" component="h1">Федерации</Typography>
-        <Stack direction="row" role="group" aria-label="Действия федераций" flexWrap="wrap" gap={{ xs: 1, sm: 2 }}>
-          {headerActions.map(({ label, Icon }) => <ActionIcon key={label} label={label}><Icon /></ActionIcon>)}
-        </Stack>
-      </Stack>
-      <Typography sx={{ mt: 1.5 }}>Управляйте связями с доверенными организациями для общения и безопасного обмена контентом</Typography>
-    </Box>
+  return <AdminPageLayout title="Федерации"
+    caption="Управляйте связями с доверенными организациями для общения и безопасного обмена контентом"
+    actions={<Box role="group" aria-label="Действия федераций" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+      {headerActions.map(({ label, Icon }) => <ActionIcon key={label} label={label}><Icon /></ActionIcon>)}
+    </Box>}>
+    <Stack spacing={3}>
     <Box>
       <FederationTable title={`Приглашения · ${invitations.length}`} rows={visibleInvitations} invitations />
       {remainingInvitations > 0 && <Button sx={{ ...buttonFeedback, mt: 1, ml: -1, px: 1 }}>Показать ещё {remainingInvitations}</Button>}
     </Box>
     <FederationTable title={`Доверенные организации · ${trusted.length}`} rows={trusted} />
-  </Stack>;
+    </Stack>
+  </AdminPageLayout>;
 }
 
 function FederationTable({ title, rows, invitations = false }: {

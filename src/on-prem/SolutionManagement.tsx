@@ -1,3 +1,4 @@
+import ServerPageLayout from './ServerPageLayout';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, AlertTitle, Box, Button, Checkbox, Chip, Dialog, DialogActions,
@@ -7,7 +8,7 @@ import {
 } from '@mui/material';
 import { BlockOutlined, CheckCircleOutline, CloseOutlined, ErrorOutline, ExpandMoreOutlined, InfoOutlined, WarningAmberOutlined } from '@mui/icons-material';
 import { OverviewOperationContext } from './lab/session';
-import { DemoControls, FeatureVisible, PageHeading, useStoredState } from './shared';
+import { DemoControls, FeatureVisible, useStoredState } from './shared';
 import {
   actionNames, advanceOperation, applyOperationStates, buildPlan, currentSnapshotReady, initialServiceStates, inventoryFor, newOperation,
   operationChecks, productNames, scopeNames, snapshotReady, solutionAggregate, targetLabel,
@@ -196,8 +197,7 @@ export default function SolutionManagement({ notify }: { notify: (message: strin
   const unavailableNodes = plan.nodes.filter(id => !inventory.nodes.find(node => node.id === id)?.available);
   const affectedProducts = [...new Set(plan.services.flatMap(service => service.owners))].map(id => productNames[id]);
   const infrastructure = plan.services.filter(service => service.infrastructure);
-  return <>
-    <PageHeading title="Управление решением" subtitle="Управление запуском, остановкой и перезапуском компонентов инсталляции" action={<Button variant="contained" disabled={busy} onClick={openNew}>Новая операция</Button>} />
+  return <ServerPageLayout title="Управление решением" caption="Управление запуском, остановкой и перезапуском компонентов инсталляции" actions={<Button variant="contained" disabled={busy} onClick={openNew}>Новая операция</Button>}>
     <Stack gap={1.5}>
       <Alert severity={overall.severity}><AlertTitle sx={{ mb: .25 }}>{overall.title}</AlertTitle><Typography variant="body2">{overall.description}</Typography></Alert>
       {latest && <Alert severity={latest.status === 'failed' || latest.status === 'blocked' ? 'error' : latest.status === 'partial' ? 'warning' : latest.status === 'success' ? 'success' : 'info'} sx={{ '& .MuiAlert-message': { width: '100%', minWidth: 0 } }}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={1}>
@@ -289,5 +289,5 @@ export default function SolutionManagement({ notify }: { notify: (message: strin
         {view === 'result' && <><Button onClick={() => setWizardView('report')}>Посмотреть детали</Button><Button variant="contained" onClick={closeComposer}>Готово</Button></>}
       </DialogActions>
     </Dialog>
-  </>;
+  </ServerPageLayout>;
 }

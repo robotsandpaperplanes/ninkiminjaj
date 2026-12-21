@@ -1,3 +1,4 @@
+import AdminPageLayout, { adminPageFrame } from './shared/AdminPageLayout';
 import { createMonitoringStore, MonitoringContext } from './on-prem/lab/MonitoringState';
 import Overview from './on-prem/lab/Overview';
 import OverviewPanel, { overviewPanelWidth } from './on-prem/lab/OverviewPanel';
@@ -22,6 +23,10 @@ import { ModeVisibility } from './app/ModeVisibility';
 import OnPremAdmin from './on-prem/OnPremAdmin';
 import OnPremSidebar from './on-prem/OnPremSidebar';
 import HeaderLeft from './app/HeaderLeft';
+import GlobalSearch from './app/search/GlobalSearch';
+import { useFeatureState } from './cloud/feature-state';
+import { devicesSeed, isDevices } from './cloud/remaining-model';
+import type { DemoScenario } from './on-prem/AdministrationShared';
 import { standardSidebarWidth, wideCloudSidebarWidth, wideSidebarQuery, wideSidebarWidth } from './app/sidebar-ui';
 import { useAdminRoute } from './app/useAdminRoute';
 import { remainingCloudLabels, type RemainingCloudSection, rememberedRoute, switchModeRoute, routePath, storedValue, onPremLabels, type AdminRoute, type CloudSection, type GroupDefaultsTab } from './app/routes';
@@ -139,6 +144,7 @@ export default function App() {
   const [monitoringStore] = useState(createMonitoringStore);
   const [operationRequest, setOperationRequest] = useState<OperationRequest | null>(null);
   const designSystem = designSystemEnabled && route.page === 'design-system';
+  const globalSearchMode = route.mode === 'on-prem' || designSystem ? undefined : route.mode;
   const [initialCloud] = useState(() => route.mode === 'cloud' ? route : rememberedRoute('cloud') as Extract<AdminRoute, { mode: 'cloud' }>);
   const lastCloudPath = useRef(routePath(initialCloud));
   const [dark, setDark] = useState(storedDark);
@@ -278,6 +284,9 @@ export default function App() {
   const [defaultsOpen, setDefaultsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const devices = useFeatureState('devices', devicesSeed, isDevices, setNotice);
+  const [labAccountScenario, setLabAccountScenario] = useState<DemoScenario>('success');
+  const closeResource = () => navigate({ ...route, resourceId: undefined }, true);
   const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null);
   useEffect(() => { setProfileAnchor(null); }, [onPrem]);
   useEffect(() => { try { localStorage.setItem(API_STORAGE, JSON.stringify(apiState)); } catch {} }, [apiState]);
@@ -306,6 +315,11 @@ export default function App() {
       if (selectedGroup && leaveRef.current) leaveRef.current(close); else close();
     } else navigate(next);
   };
+  const groupNotices = <>
+    {!onPrem && route.mode === 'cloud' && route.id && !monitoringMode && !employeeMode && !selectedGroup && !roleDemo && <Alert severity="warning" sx={{ mb: 3 }} action={<Button color="inherit" onClick={cloudList}>К списку</Button>}>Запись не найдена. Возможно, она была удалена или демоданные были сброшены.</Alert>}
+    {roleMode && roleDemo && <Alert severity="info" sx={{ mb: 3 }} action={<Button size="small" color="inherit" onClick={() => selectRoleScenario('restore')}>Вернуть исходный пример</Button>}>Сценарий: {roleDemo.label}. Изменения остаются в демонстрационном примере.</Alert>}
+    {roleMode && roleDemo?.readOnly && <Alert severity="info" sx={{ mb: 3 }}>Вы можете просматривать роли. Для изменений нужно разрешение «Управление ролями и назначениями».</Alert>}
+  </>;
   const filtered = (version === 2 ? ensureSystemGroups(groups) : groups).filter(g => (g.name + ' ' + (advancedMode ? '' : g.manager)).toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')));
   const duplicate = groups.some(g => g.id !== (edit && edit !== 'new' ? edit.id : '') && g.name.trim().toLocaleLowerCase('ru') === name.trim().toLocaleLowerCase('ru'));
   const nameError = !name.trim() ? (roleMode ? 'Введите название роли' : 'Введите название группы') : duplicate ? (roleMode ? 'Роль с таким названием уже существует' : 'Группа с таким названием уже существует') : '';
@@ -387,10 +401,14 @@ export default function App() {
   return <MonitoringContext.Provider value={monitoringStore}><ProductInstallation lab={lab} labSession={labSession}><ThemeProvider theme={theme}><OrganizationIdentity.Provider value={organization.overview.name}><CssBaseline />
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', color: 'text.primary' }}>
       <AppBar position="fixed" color="inherit" elevation={0} sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', zIndex: theme.zIndex.drawer + 1 }}>
-        <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0, sm: 2 } }}>
+        <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0, sm: 2 },
+          ...(globalSearchMode && { '@media (min-width: 600px) and (max-width: 767.98px)': { gap: 1 } }) }}>
           {mobile && <IconButton edge="start" aria-label="Открыть меню" onClick={() => setMobileNav(true)}><MenuOutlined /></IconButton>}
           <HeaderLeft dark={dark} mode={route.mode} onModeChange={mode => { if (mode !== route.mode) { setMobileNav(false); navigate(switchModeRoute(route, mode)); } }} />
-          <Button variant="outlined" size="small" onClick={() => sectionNotice('Тарифы')} sx={{ display: { xs: 'none', sm: onPrem ? 'none' : 'inline-flex' }, px: 2, mr: .5 }}>Тарифы</Button>
+          {globalSearchMode &&
+            <GlobalSearch key={globalSearchMode} mode={globalSearchMode} accountScenario={labAccountScenario}
+              cloud={{ employees: employeeDatabase.employees, groups: originalGroups, multiGroups, roles: roleDemo?.roles ?? roles, devices: devices.state, canViewAudit }}
+              onNavigate={next => { setMobileNav(false); setOperationRequest(null); navigate(next); }} />}
           <Tooltip title={dark ? 'Включить светлую тему' : 'Включить тёмную тему'}><IconButton aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} onClick={() => setDark(value => !value)}>{dark ? <LightModeOutlined sx={{ fontSize: 22 }} /> : <DarkModeOutlined sx={{ fontSize: 22 }} />}</IconButton></Tooltip>
           {!designSystem && !onPrem && groupMode && <Tooltip title={roleMode ? 'Поиск ролей' : 'Поиск групп'}><IconButton aria-label={roleMode ? 'Поиск ролей' : 'Поиск групп'} color={searchOpen ? 'primary' : 'default'} onClick={() => { if (selectedGroup) { leaveRef.current?.(); return; } setSearchOpen(v => !v); setQuery(''); }}><SearchOutlined sx={{ fontSize: 22 }} /></IconButton></Tooltip>}
           <Tooltip title="Уведомления"><IconButton aria-label="Уведомления" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={() => setNotice('Новых уведомлений нет')}><FlagOutlined sx={{ fontSize: 21 }} /></IconButton></Tooltip>
@@ -422,20 +440,20 @@ export default function App() {
         {sidebar}
       </Drawer>
       <Box component="main" sx={{ ml: { md: `${sidebarWidth}px` }, mr: overviewOpen && wideOverview ? `${overviewPanelWidth}px` : 0, minWidth: 0, pt: '64px' }}>
-        <Box sx={{ p: { xs: 2, sm: 3, md: lab ? 3 : 5 }, maxWidth: lab ? 'none' : 1500, minWidth: 0, mx: 'auto' }}>
+        <Box sx={{ ...(designSystem || fullOverview || route.mode === 'on-prem'
+          ? { p: { xs: 2, sm: 3, md: lab ? 3 : 5 }, maxWidth: lab ? 'none' : 1500 } : adminPageFrame), minWidth: 0, mx: 'auto' }}>
           {designSystem && DesignSystemPage && <Suspense fallback={<Typography>Загрузка дизайн-системы…</Typography>}><DesignSystemPage dark={dark} onBack={() => navigate({ ...route, page: undefined })} /></Suspense>}
           <ProductInstallationVariant lab={false}><OnPremAdmin active={route.mode === 'on-prem' && !designSystem} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} /></ProductInstallationVariant>
           <LabSessionContext.Provider value={labSession}><ProductInstallationVariant lab><OverviewOperationContext.Provider value={operationRequest}>
-            <OnPremAdmin active={lab && !designSystem} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
+            <OnPremAdmin accountScenario={{ value: labAccountScenario, change: setLabAccountScenario }} resourceId={lab ? route.resourceId : undefined} onCloseResource={closeResource} active={lab && !designSystem} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
             {fullOverview && <Overview full serviceAction={openServiceAction} navigate={labNavigate} openOperation={openOverviewOperation} />}
           </OverviewOperationContext.Provider></ProductInstallationVariant></LabSessionContext.Provider>
           <EmployeeLifecyclePolicyContext.Provider value={{ policy: employeeLifecyclePolicy, setPolicy: setEmployeeLifecyclePolicy }}><ModeVisibility.Provider value={!onPrem && !designSystem}><Box hidden={onPrem || designSystem} sx={{ display: onPrem || designSystem ? 'none' : 'block' }}>
-          {!onPrem && route.mode === 'cloud' && route.id && !monitoringMode && !employeeMode && !selectedGroup && !roleDemo && <Alert severity="warning" sx={{ mb: 3 }} action={<Button color="inherit" onClick={cloudList}>К списку</Button>}>Запись не найдена. Возможно, она была удалена или демоданные были сброшены.</Alert>}
-          <ModeVisibility.Provider value={!onPrem && !designSystem && remainingMode}><Box hidden={!remainingMode} sx={{ display: remainingMode ? 'block' : 'none' }}><RemainingCloudPages section={remainingMode ? activeSection as RemainingCloudSection : 'branding'} notify={setNotice} /></Box></ModeVisibility.Provider>
+          <ModeVisibility.Provider value={!onPrem && !designSystem && remainingMode}><Box hidden={!remainingMode} sx={{ display: remainingMode ? 'block' : 'none' }}><RemainingCloudPages devices={devices} resourceId={route.mode === 'cloud' ? route.resourceId : undefined} onCloseResource={closeResource} section={remainingMode ? activeSection as RemainingCloudSection : 'branding'} notify={setNotice} /></Box></ModeVisibility.Provider>
           <ModeVisibility.Provider value={!onPrem && !designSystem && monitoringMode}><Box hidden={!monitoringMode} sx={{ display: monitoringMode ? 'block' : 'none', minWidth: 0 }}><MonitoringPage employees={employeeDatabase.employees} eventId={monitoringMode && route.mode === 'cloud' ? route.id : undefined} onEvent={id => navigate({ mode: 'cloud', section: 'monitoring', ...(id ? { id } : {}) })} /></Box></ModeVisibility.Provider>
           {auditMode && (canViewAudit ? <RoleAuditPage key={auditActorId ?? ''} events={auditEvents} actorId={auditActorId}
             actorName={employeeDatabase.employees.find(employee => employee.id === auditActorId)?.name} clearActor={() => openSection('audit')} />
-            : <Alert severity="info">Журнал событий недоступен в этом сценарии.</Alert>)}
+            : <AdminPageLayout title="Журнал событий"><Alert severity="info">Журнал событий недоступен в этом сценарии.</Alert></AdminPageLayout>)}
           {(visitedEmployees || employeeMode) && <ModeVisibility.Provider value={!onPrem && !designSystem && employeeMode && !selectedId}>
             <Box hidden={!employeeMode || !!selectedId}>
               <EmployeesSection database={employeeDatabase} roles={roles} setDatabase={setEmployeeDatabase} notify={setNotice}
@@ -470,13 +488,15 @@ export default function App() {
             toBe={organizationToBe} onShowVariant={showOrganizationVariant} mobileBrowser={security.mobileBrowser}
             onSaveMobileBrowser={mobileBrowser => setSecurity(previous => ({ ...previous, mobileBrowser }))} /> : securityMode ?
             <SecuritySection /> : ssoMode ? <SsoSection key={ssoRevision} state={sso} setState={setSso} syncState={ssoSync} setSyncState={setSsoSync} groups={multiGroups} employees={employeeDatabase.employees} notify={setNotice} /> : apiMode ? <ApiSection state={apiState} setState={setApiState} notify={setNotice} query={query} setQuery={setQuery} /> : <>
-          {roleMode && roleDemo && <Alert severity="info" sx={{ mb: 3 }} action={<Button size="small" color="inherit" onClick={() => selectRoleScenario('restore')}>Вернуть исходный пример</Button>}>Сценарий: {roleDemo.label}. Изменения остаются в демонстрационном примере.</Alert>}
-          {roleMode && roleDemo?.readOnly && <Alert severity="info" sx={{ mb: 3 }}>Вы можете просматривать роли. Для изменений нужно разрешение «Управление ролями и назначениями».</Alert>}
           {selectedGroup ? <DetailPage key={version + selectedGroup.id + (roleMode ? scenarioRevision : '')} readOnly={roleMode && (!!roleDemo?.readOnly || !!savedRoleInScenario)} scenario={roleMode && roleDemo?.card && selectedGroup.id === roleExample(roleDemo.card).id ? roleDemo.card : undefined} roleMode={advancedMode} group={selectedGroup} groups={savedRoleInScenario ? roles : groups} defaultTab={groupDefaultsTab}
             onSave={next => setGroups(previous => previous.map(g => g.id === next.id ? next : g))}
             onDelete={id => { setGroups(previous => previous.filter(g => g.id !== id)); setSelectedId(null); navigate({ mode: 'cloud', section: cloudSection }, false, true); }}
-            onBack={cloudList} notify={setNotice} leaveRef={leaveRef}
-          /> : <>
+            onBack={cloudList} parentHref={routePath({ mode: 'cloud', section: cloudSection })}
+            parentLabel={roleMode ? 'Роли' : 'Группы'} notices={groupNotices} notify={setNotice} leaveRef={leaveRef}
+          /> : <AdminPageLayout title={cloudNavigationLabels[cloudSection]}
+            caption={roleMode ? 'Роли определяют доступ к продуктам и разрешения пользователей. Управление — у администратора и владельца организации.' : version === 2 ? 'Сотрудник может состоять в нескольких группах. Группы определяют квоты, разрешения и настройки.' : 'Используйте группы для индивидуальных лимитов, настроек и управления пользователями'}
+            actions={<Button disabled={roleMode && !!roleDemo?.readOnly} variant="contained" startIcon={<AddOutlined />} onClick={() => openGroup('new')}>{roleMode ? 'Создать роль' : 'Добавить'}</Button>}>
+            {groupNotices}
           {!advancedMode && <Paper variant="outlined" sx={{ mb: 3.5, overflow: 'hidden' }}>
             <ButtonBase onClick={() => setDefaultsOpen(true)} aria-label="Проверьте права для новых сотрудников по умолчанию" sx={{ width: '100%', p: { xs: 2, sm: 2.5 }, textAlign: 'left', justifyContent: 'flex-start', gap: 2, '&:hover': { bgcolor: 'action.hover' } }}>
               <Box sx={{ flexShrink: 0, display: { xs: 'none', sm: 'flex' }, alignItems: 'center', justifyContent: 'center', width: 40, height: 44, borderRadius: '7px', bgcolor: 'action.selected', color: 'primary.main' }}><ShieldOutlined sx={{ fontSize: 23 }} /></Box>
@@ -485,11 +505,6 @@ export default function App() {
               <ChevronRightOutlined sx={{ color: 'text.secondary', fontSize: 23, flexShrink: 0 }} />
             </ButtonBase>
           </Paper>}
-          <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2} sx={{ mb: 3 }}>
-            <Box sx={{ minWidth: 0 }}><Typography component="h1" variant="h4">{cloudNavigationLabels[cloudSection]}</Typography>
-              <Typography color="text.secondary" variant="body2" sx={{ mt: 1, maxWidth: 720 }}>{roleMode ? 'Роли определяют доступ к продуктам и разрешения пользователей. Управление — у администратора и владельца организации.' : version === 2 ? 'Сотрудник может состоять в нескольких группах. Группы определяют квоты, разрешения и настройки.' : 'Используйте группы для индивидуальных лимитов, настроек и управления пользователями'}</Typography></Box>
-            <Button disabled={roleMode && !!roleDemo?.readOnly} variant="contained" startIcon={<AddOutlined />} onClick={() => openGroup('new')} sx={{ flexShrink: 0, mt: .25, px: 2, minHeight: 38 }}>{roleMode ? 'Создать роль' : 'Добавить'}</Button>
-          </Stack>
           {roleMode && groups.length > 0 && groups.every(g => !!g.systemGroup) && <Alert severity="info" sx={{ mb: 3 }}>Пока нет созданных ролей. Системные роли уже доступны — создайте свою роль для нужного набора разрешений.</Alert>}
           {searchOpen && <Stack direction="row" gap={1} sx={{ mb: 2 }}>
             <TextField autoFocus fullWidth inputProps={{ 'aria-label': roleMode ? 'Поиск по ролям' : advancedMode ? 'Поиск по группам' : 'Поиск по группам и менеджерам' }} placeholder={roleMode ? 'Поиск по названию роли' : advancedMode ? 'Поиск по названию группы' : 'Поиск по названию группы или менеджеру'} value={query} onChange={e => setQuery(e.target.value)}
@@ -523,7 +538,7 @@ export default function App() {
               </TableBody>
             </Table>
           </TableContainer>
-          </>}
+          </AdminPageLayout>}
           </>}
           </Box></ModeVisibility.Provider></EmployeeLifecyclePolicyContext.Provider>
         </Box>

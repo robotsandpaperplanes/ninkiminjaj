@@ -1,7 +1,7 @@
+import AdminPageLayout from './shared/AdminPageLayout';
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
-import { Alert, AlertTitle, Box, Button, Divider, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
+import { Alert, AlertTitle, Box, Button, Divider, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { InfoOutlined } from '@mui/icons-material';
-import { visuallyHidden } from '@mui/utils';
 import { TextField } from './app/ModeVisibility';
 import type { Employee } from './employee-data';
 import { meetingPreferenceLabels, productLabels, recordingAccessLabels } from './group-model';
@@ -155,12 +155,11 @@ export default function OrganizationSection({ state, setState, employees, notify
     telephony: <Telephony employees={employees} />,
   };
 
-  return <Box>
-    <Typography component="h1" sx={visuallyHidden}>Организация</Typography>
-    <Tabs value={selectedTab} onChange={(_, value: TabKey | 'defaults') => setTab(value === 'defaults' ? 'rights' : value)} aria-label="Разделы организации"
-      variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
-      {tabs.map(([key, label]) => <Tab key={key} value={key} label={label} id={`organization-tab-${key}`} aria-controls={`organization-panel-${key}`} />)}
-    </Tabs>
+  return <AdminPageLayout title="Организация"
+    tabs={{
+      value: selectedTab, onChange: (_, value: TabKey | 'defaults') => setTab(value === 'defaults' ? 'rights' : value), 'aria-label': 'Разделы организации',
+      children: tabs.map(([key, label]) => <Tab key={key} value={key} label={label} id={`organization-tab-${key}`} aria-controls={`organization-panel-${key}`} />),
+    }}>
     {tabs.map(([key]) => <Box key={key} role="tabpanel" hidden={selectedTab !== key}
         id={`organization-panel-${key}`} aria-labelledby={`organization-tab-${key}`}>
         {key === 'productVisibility' && <GroupDefaultsBanner onOpen={() => onOpenGroupDefaults('products')} />}
@@ -175,7 +174,7 @@ export default function OrganizationSection({ state, setState, employees, notify
             </GroupDefaultsInformer>
           : panels[key]}
       </Box>)}
-  </Box>;
+  </AdminPageLayout>;
 }
 
 function GroupDefaultsBanner({ onOpen }: { onOpen: () => void }) {

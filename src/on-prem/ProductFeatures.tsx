@@ -1,8 +1,9 @@
+import ServerPageLayout from './ServerPageLayout';
 import { productTableDensity } from './AdministrationShared';
 import { TextField } from '../app/ModeVisibility';
 import { useContext, useState } from 'react';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { ChangesTable, DemoControls, FeatureVisible, PageHeading, useStoredState, Wizard } from './shared';
+import { ChangesTable, DemoControls, FeatureVisible, useStoredState, Wizard } from './shared';
 import { demoUsers, featureSeed, featureValue, scopeLabel, stateLabel, featureRecordStatus, type FeatureCommand, type FeatureRecord, type FeatureScope, type FeatureState, type FeatureDefinition, createFeatureModel } from './product-features-model';
 
 type Props = ReturnType<typeof createFeatureModel> & { productName: string; productGenitive: string; catalogue: FeatureDefinition[]; storageKey: string; resultId: string; restore?: (value: FeatureState) => FeatureState; showRecordStatus?: boolean };
@@ -25,8 +26,7 @@ export default function ProductFeatures({ productName, productGenitive, catalogu
     if (next === s) return;
     set(next); setResult(next.history[0]); setCommand(null);
   }
-  return <>
-    <PageHeading title="Управление функциональностью" subtitle={`${productName} · поддерживаемые функции и история изменений`} />
+  return <ServerPageLayout title="Управление функциональностью" caption={`${productName} · поддерживаемые функции и история изменений`}>
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}><Stack direction={{ xs: 'column', sm: 'row' }} gap={2} justifyContent="space-between" sx={{ mb: 2 }}><Typography variant="h6">Текущая функциональность</Typography><Button variant="contained" disabled={!catalogue.length} onClick={() => open({ feature: catalogue[0].id, scope: 'organization', user: '', enabled: true })}>Изменить функциональность</Button></Stack>
       {!catalogue.length ? <Alert severity="warning">Нет подтверждённых данных о поддерживаемых функциях. Изменение недоступно до получения конфигурации.</Alert> : <><TableContainer><Table size="small" aria-label={`Функциональность ${productGenitive}`} sx={productTableDensity}><TableHead><TableRow><TableCell>Функция</TableCell><TableCell>Область действия</TableCell><TableCell>Текущее состояние</TableCell><TableCell>Действия</TableCell></TableRow></TableHead><TableBody>{records.map(c => <TableRow key={`${c.feature}|${c.scope}|${c.user}`}><TableCell>{catalogue.find(f => f.id === c.feature)?.name}<Typography variant="caption" display="block" color="text.secondary">{c.feature}</Typography></TableCell><TableCell>{scopeLabel(c.scope)}{c.scope === 'user' && <Typography variant="body2">{userLabel(c.user)}</Typography>}</TableCell><TableCell><Chip size="small" label={stateLabel(featureValue(s, c))} color={featureValue(s, c) ? 'success' : 'default'} /></TableCell><TableCell><Button onClick={() => open({ ...c, enabled: !featureValue(s, c) })}>Изменить</Button></TableCell></TableRow>)}</TableBody></Table></TableContainer><Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>Пользователь без отдельной настройки наследует состояние организации в этой демоконфигурации. Изменение пользователя доступно только для функции Б.</Typography></>}
     </Paper>
@@ -36,5 +36,5 @@ export default function ProductFeatures({ productName, productGenitive, catalogu
     </Wizard>}
     <Dialog open={!!result && visible} onClose={() => setResult(null)} maxWidth={false} aria-labelledby={resultId} slotProps={{ paper: { sx: { width: 780, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100dvh - 80px)', my: '40px' } } }}><DialogTitle id={resultId}>Результат изменения функциональности</DialogTitle><DialogContent dividers>{result && <Stack gap={2} aria-live="polite"><Alert severity={result.result === 'success' ? 'success' : 'error'}>{result.result === 'success' ? 'Изменение подтверждено.' : 'Изменение не применено. Прежнее состояние сохранено.'}</Alert><Typography>{demoFeatures.find(f => f.id === result.feature)?.name}</Typography><Typography>Фактическое состояние (демо): {stateLabel(result.actual)}</Typography><Typography>Подтверждённая область: {scopeLabel(result.scope)}</Typography>{result.scope === 'user' && <Typography sx={{ overflowWrap: 'anywhere' }}>{userLabel(result.user)}</Typography>}</Stack>}</DialogContent><DialogActions><Button onClick={() => setResult(null)}>Готово</Button></DialogActions></Dialog>
     <DemoControls scenario={s.scenario} scenarios={[[ 'unconfigured', 'Утверждённый каталог не предоставлен' ], ['demo', 'Демонстрационный каталог · успех'], ['failure', 'Демонстрационный каталог · ошибка применения']]} disabled={!!command} onChange={value => set(state => ({ ...state, scenario: value as typeof s.scenario }))} onReset={() => { set(featureSeed()); setResult(null); }} />
-  </>;
+  </ServerPageLayout>;
 }

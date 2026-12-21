@@ -1,7 +1,8 @@
+import ServerPageLayout from './ServerPageLayout';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, Menu, MenuItem, Paper, Stack, Step, StepLabel, Stepper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import { DownloadOutlined, RefreshOutlined } from '@mui/icons-material';
-import { DemoControls, FeatureVisible, PageHeading, useStoredState } from './shared';
+import { DemoControls, FeatureVisible, useStoredState } from './shared';
 import { checkTarget, checksFor, discoveredContainers, isVmUnavailable, measuredAt, missingExpectedContainers, scopeNames, vmIds, vms, type Scenario, type Scope, type VmId } from './logs-model';
 
 type JobStatus = 'running' | 'ready' | 'partial' | 'failed';
@@ -97,9 +98,15 @@ export default function LogsAndDiagnostics({ notify }: { notify: (message: strin
   }
   function openNew() { if (active) return; setDialogJobId(null); setDialogStep(0); setReportExpanded(false); setDialogOpen(true); }
   function openExisting(item: Job) { setDialogJobId(item.id); setDialogStep(item.status === 'running' ? 2 : 3); setReportExpanded(false); setDialogOpen(true); }
-  return <>
-    <PageHeading title="Логи и диагностика" subtitle="Разовая проверка состояния инсталляции и формирование диагностических пакетов" />
-    <Tabs value={s.tab} onChange={(_, tab: 0 | 1) => update({ tab })} aria-label="Логи и диагностика" sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}><Tab label="Состояние системы" /><Tab label="Диагностические пакеты" /></Tabs>
+  return <ServerPageLayout title="Логи и диагностика" caption="Разовая проверка состояния инсталляции и формирование диагностических пакетов"
+    tabs={{
+      value: s.tab, onChange: (_, tab: 0 | 1) => update({ tab }), 'aria-label': 'Логи и диагностика',
+      children: [
+        <Tab key="Состояние системы" label="Состояние системы" />,
+        <Tab key="Диагностические пакеты" label="Диагностические пакеты" />,
+      ],
+    }}
+    legacyTabs={{ sx: { mb: 3, borderBottom: 1, borderColor: 'divider' } }}>
     {s.tab === 0 ? <Stack gap={3}>
       <Paper variant="outlined" sx={{ p: 2.5 }}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={2}><Box><Typography variant="h6">Состояние инсталляции</Typography><Typography variant="body2" color="text.secondary">{s.checkedAt ? `Проверено ${s.checkedAt} МСК` : 'Данные ещё не запрашивались'}</Typography></Box><Button variant="outlined" startIcon={<RefreshOutlined />} disabled={s.collecting} onClick={() => update({ collecting: true })}>Обновить данные</Button></Stack>
         {s.collecting && <LinearProgress sx={{ mt: 2 }} />}
@@ -177,5 +184,5 @@ export default function LogsAndDiagnostics({ notify }: { notify: (message: strin
       </DialogActions>
     </Dialog>
     <DemoControls scenario={s.scenario} scenarios={[["normal", "Доступные ВМ"], ["unavailable", "Частичная недоступность"], ["all-unavailable", "Все ВМ недоступны"], ["unknown-config", "Неизвестный состав"], ["unknown", "Проверка не выполнена"], ["limits", "Лимит объёма логов"]]} disabled={active || s.collecting} onChange={scenario => update({ scenario: scenario as Scenario })} onReset={() => { set(seed()); setDialogOpen(false); setDialogJobId(null); setDownloadMenu(null); notify('Демоданные логов и диагностики восстановлены'); }} />
-  </>;
+  </ServerPageLayout>;
 }

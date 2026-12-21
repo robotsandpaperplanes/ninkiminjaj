@@ -1,10 +1,11 @@
+import ServerPageLayout from './ServerPageLayout';
 import { useContext as useOverviewContext } from 'react';
 import { OverviewOperationContext } from './lab/session';
 import { useEffect } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { incomingLicense, licenseBaseline, licenseProducts as products, type LicenseValues } from './fixtures';
 import { operationDate, operationId, recordOperation, retryOperation, type ChangeRow, type Operation } from './model';
-import { Acknowledgement, ChangesTable, Checks, DemoControls, FileField, HistoryTable, OperationDialog, PageHeading, RunningNotice, useOperationClock, useStoredState, Wizard } from './shared';
+import { Acknowledgement, ChangesTable, Checks, DemoControls, FileField, HistoryTable, OperationDialog, RunningNotice, useOperationClock, useStoredState, Wizard } from './shared';
 
 type Payload = { next: LicenseValues; file: string };
 export type State = { version: number; view: 'current' | 'wizard' | 'operation' | 'history'; step: number; scenario: string; file: string; demo: boolean; checked: boolean; checking: boolean; ack: boolean; riskAck: boolean; changesOnly: boolean; error: string; current: LicenseValues; operation: Operation<Payload> | null; history: Operation<Payload>[] };
@@ -57,10 +58,18 @@ export default function License({ notify }: { notify: (message: string) => void 
     update({ operation, view: 'operation' });
   }
   const describe = (id: string) => { const product = products.find(item => item.id === id); return product ? `${product.name} · ${product.node} · ${product.action}` : id; };
-  return <>
-      <PageHeading title="Лицензия" subtitle="Продукты и дополнительные сервисы инсталляции" action={<Button variant="contained" disabled={busy} onClick={start}>Заменить лицензию</Button>} />
+  return <ServerPageLayout title="Лицензия" caption="Продукты и дополнительные сервисы инсталляции" actions={<Button variant="contained" disabled={busy} onClick={start}>Заменить лицензию</Button>}
+    tabs={{
+      value: s.view === 'history' ? 1 : 0, onChange: (_, value) => update({ view: value === 1 ? 'history' : 'current' }), 'aria-label': 'Раздел лицензии',
+      children: [
+        <Tab key="Текущая лицензия" label="Текущая лицензия" />,
+        <Tab key="1" label={`История операций · ${s.history.length}`} />,
+      ],
+    }}
+    legacyTabs={{ sx: { mb: 3, borderBottom: 1, borderColor: 'divider' } }}
+    notices={<>
       <RunningNotice operation={s.operation} onOpen={() => update({ view: 'operation' })} />
-      <Tabs value={s.view === 'history' ? 1 : 0} onChange={(_, value) => update({ view: value === 1 ? 'history' : 'current' })} aria-label="Раздел лицензии" sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}><Tab label="Текущая лицензия" /><Tab label={`История операций · ${s.history.length}`} /></Tabs>
+    </>}>
       {s.view === 'history' ? <HistoryTable history={s.history} operation={s.operation} now={now} onOpen={() => update({ view: 'operation' })} describe={describe} /> : <Stack gap={3}>
         <TableContainer component={Paper} variant="outlined"><Table aria-label="Лицензии продуктов"><TableHead><TableRow><TableCell>Продукт</TableCell><TableCell>Лимит</TableCell><TableCell>Срок действия</TableCell><TableCell>Размещение</TableCell></TableRow></TableHead><TableBody>{products.map(product => <TableRow key={product.id}><TableCell>{product.name}</TableCell><TableCell>{s.current[product.id].limit} {product.id === 'meet' ? 'участников во встрече' : 'пользователей'}</TableCell><TableCell>{s.current[product.id].until}</TableCell><TableCell>{product.node}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
         <Typography variant="h6">Дополнительные сервисы Встреч</Typography><TableContainer component={Paper} variant="outlined"><Table aria-label="Дополнительные сервисы лицензии"><TableHead><TableRow><TableCell>Сервис</TableCell><TableCell>Состояние</TableCell><TableCell>Лимит</TableCell></TableRow></TableHead><TableBody><TableRow><TableCell>SIP</TableCell><TableCell>{s.current.meet.sip ? 'Активен' : 'Недоступен'}</TableCell><TableCell>{s.current.meet.sip || 0} одновременных подключений</TableCell></TableRow><TableRow><TableCell>Транскрибация</TableCell><TableCell>{s.current.meet.transcription ? 'Активна' : 'Недоступна'}</TableCell><TableCell>{s.current.meet.transcription || 0} часов в месяц</TableCell></TableRow></TableBody></Table></TableContainer><Typography variant="body2" color="text.secondary">Ключи лицензии и JWT не отображаются. Все значения демонстрационные.</Typography>
@@ -82,5 +91,5 @@ export default function License({ notify }: { notify: (message: string) => void 
     </>}
     {s.view === 'operation' && s.operation && <OperationDialog title="Результат замены лицензии" labels={['Файл', 'Проверка', 'Сравнение', 'Подтверждение', 'Результат']} operation={s.operation} now={now} describe={describe} onBack={() => update({ view: 'current' })} onHistory={() => update({ view: 'history' })} onRetry={mode => update({ operation: retryOperation(s.operation!, mode) })} />}
     <DemoControls scenario={s.scenario} scenarios={['success|Успешная замена', 'invalid|Повреждённый файл', 'other|Другая инсталляция', 'missing|Отсутствует продукт', 'reduce|Уменьшение лимитов', 'partial|Частичное применение'].map(value => value.split('|') as [string, string])} disabled={busy || s.checking} onChange={scenario => update({ scenario, step: 0, checked: false, ack: false, riskAck: false })} onReset={() => { set(seed()); notify('Демоданные лицензии восстановлены'); }} />
-  </>;
+  </ServerPageLayout>;
 }
