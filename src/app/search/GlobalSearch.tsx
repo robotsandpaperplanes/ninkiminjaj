@@ -137,6 +137,7 @@ export default function GlobalSearch({ mode, cloud, accountScenario, onNavigate 
     </Tooltip>
     <Dialog open={open} onClose={() => setOpen(false)} maxWidth={false} fullWidth
       slotProps={{
+        container: { sx: { alignItems: 'flex-start', boxSizing: 'border-box', height: '100dvh', pt: '80px', pb: { xs: 1.5, sm: 3 } } },
         paper: {
           'aria-label': 'Глобальный поиск',
           onFocus: (event: FocusEvent<HTMLElement>) => {
@@ -145,7 +146,7 @@ export default function GlobalSearch({ mode, cloud, accountScenario, onNavigate 
             // Let the dialog focus trap record the opener before moving focus to the input.
             queueMicrotask(() => { if (document.activeElement === paper) input.current?.focus(); });
           },
-          sx: { width: 720, m: { xs: 1.5, sm: 3 }, maxWidth: 'calc(100% - 24px)', maxHeight: 'min(78dvh, 720px)', overflow: 'hidden' },
+          sx: { width: 720, mx: { xs: 1.5, sm: 3 }, my: 0, maxWidth: 'calc(100% - 24px)', maxHeight: 'min(78dvh, 720px, 100%)', overflow: 'hidden' },
         },
       }}>
       <Stack direction="row" alignItems="center" gap={1.5} sx={{ flexShrink: 0, px: { xs: 2, sm: 2.5 }, minHeight: 66, borderBottom: 1, borderColor: 'divider' }}>
