@@ -1,0 +1,219 @@
+import { useEffect, useState } from 'react';
+import { Alert, Box, Button, Chip, IconButton, Paper, Stack, Tab, TextField, Typography, useTheme } from '@mui/material';
+import { FlagOutlined, GroupsOutlined, PersonOutlineOutlined, SpaceDashboardOutlined } from '@mui/icons-material';
+import { AdminAppHeader, AdminDataTable, AdminPageLayout, AdminSidebar, AdminTabs, ConfirmationDialog, EntityDetailsDrawer, GlobalSearch,
+  type AdminSidebarProps, type SearchGroup, type TableSort } from '..';
+
+type Mode = 'cloud' | 'server' | 'lab';
+
+const modeText: Record<Mode, string> = { cloud: 'Облачное', server: 'Серверное', lab: 'Серверное (LAB)' };
+
+export function LayoutExample({ variant }: { variant: string }) {
+  const [tab, setTab] = useState('main');
+  const [action, setAction] = useState(false);
+  const child = variant === 'child' || variant === 'narrow';
+  return <AdminPageLayout
+    title={variant === 'narrow' ? 'Параметры сетевого подключения демонстрационной организации' :
+      variant === 'server' || variant === 'lab' ? 'Сетевые настройки' : child ? 'Профиль сотрудника' : 'Сотрудники'}
+    caption={variant === 'parent' ? 'Управление сотрудниками организации' : child ? 'Алексей Пример · alexey@example.test' : undefined}
+    breadcrumb={child ? { label: 'Сотрудники', href: '#preview', onNavigate: () => setAction(true) } : undefined}
+    actions={variant !== 'server' && <Button variant="contained" onClick={() => setAction(true)}>Открыть настройки</Button>}
+    tabs={variant !== 'parent' ? { value: tab, onChange: (_, next: string) => setTab(next),
+      'aria-label': 'Разделы страницы', children: [<Tab key="main" value="main" label="Основное" />, <Tab key="history" value="history" label="История" />] } : undefined}>
+    <Paper variant="outlined" sx={{ p: 2 }}><Typography>{tab === 'main' ? 'Основные сведения' : 'История изменений'}</Typography></Paper>
+    {action && <Alert severity="info" sx={{ mt: 1 }} onClose={() => setAction(false)}>Действие выполнено в примере.</Alert>}
+  </AdminPageLayout>;
+}
+
+export function TabsExample({ variant }: { variant: string }) {
+  const [value, setValue] = useState('main');
+  return <AdminTabs label="Разделы настроек" value={value} onChange={setValue} items={[
+    { id: 'main', label: 'Основное', content: 'Основные сведения' },
+    { id: 'history', label: 'История', content: 'История изменений' },
+    { id: 'access', label: 'Права доступа', content: 'Параметры доступа', disabled: variant === 'disabled' },
+    ...(variant === 'long' ? ['Уведомления', 'Сеть', 'Безопасность', 'Продукты'].map((label, index) => ({ id: 'more-' + index, label, content: label })) : []),
+  ]} />;
+}
+
+export function HeaderExample({ variant }: { variant: string }) {
+  const theme = useTheme();
+  const mode = variant as Mode;
+  const [action, setAction] = useState('');
+  return <Stack gap={1}>
+    <AdminAppHeader appearance={theme.palette.mode} modeControl={<Chip variant="outlined" label={modeText[mode]} />}
+      search={mode !== 'server' && <SearchExample variant={mode} />}
+      actions={<>
+        <IconButton aria-label="Уведомления" onClick={() => setAction('Новых уведомлений нет')}><FlagOutlined /></IconButton>
+        {mode === 'lab' && <IconButton aria-label="Обзор системы" onClick={() => setAction('Открыт обзор системы')}><SpaceDashboardOutlined /></IconButton>}
+        <IconButton aria-label="Профиль" onClick={() => setAction('Открыт профиль')}><PersonOutlineOutlined /></IconButton>
+      </>} />
+    {action && <Typography role="status">{action}</Typography>}
+  </Stack>;
+}
+
+export function SidebarExample({ variant }: { variant: string }) {
+  const mode: Mode = variant === 'long' ? 'lab' : variant as Mode;
+  const [active, setActive] = useState(mode === 'cloud' ? 'employees' : mode === 'lab' ? 'overview' : 'certificates');
+  const [expandedIds, setExpanded] = useState<readonly string[]>([]);
+  const item = (id: string, label: string) => ({ id, label, href: '#preview', onNavigate: () => setActive(id) });
+  const groups: AdminSidebarProps['groups'] = [
+    { id: 'workspace', label: mode === 'cloud' ? 'Организация' : 'Управление решением', items: mode === 'cloud' ? [
+      { ...item('employees', 'Сотрудники'), icon: <GroupsOutlined fontSize="small" /> }, item('roles', 'Роли'), item('groups', 'Группы'),
+    ] : [
+      ...(mode === 'lab' ? [{ ...item('overview', 'Обзор системы'), icon: <SpaceDashboardOutlined fontSize="small" /> }] : []),
+      item('accounts', 'Аккаунты'), item('network', 'Серверы и сеть'), item('certificates', 'Сертификаты'), item('license', 'Лицензия'),
+    ] },
+    { id: 'products', label: 'Продукты', items: [
+      { id: 'meetings', label: 'Встречи и мероприятия', items: [item('meetings-settings', 'Управление функциональностью')] },
+      ...(variant === 'long' ? ['Чаты', 'Доски', 'Диск', 'Почта', 'Календарь', 'Документы'].map((label, index) =>
+        ({ id: 'product-' + index, label, items: [item('product-config-' + index, 'Настройки')] })) : []),
+    ] },
+  ];
+  return <Paper variant="outlined" sx={{ display: 'flex', height: variant === 'long' ? 280 : 370, maxWidth: '100%', width: 'fit-content', overflow: 'hidden' }}>
+    <AdminSidebar label="Разделы администрирования" heading={modeText[mode]} width={mode === 'server' ? 'standard' : mode}
+      groups={groups} activeId={active} expandedIds={expandedIds}
+      onToggle={(id, expanded) => setExpanded(current => expanded ? [...current, id] : current.filter(value => value !== id))} />
+  </Paper>;
+}
+
+const cloudSearch: readonly SearchGroup[] = [
+  { id: 'people', label: 'Сотрудники', results: [
+    { id: 'alexey', title: 'Алексей Пример', description: 'alexey@example.test' },
+    { id: 'irina', title: 'Ирина Примерова', description: 'irina@example.test' },
+  ] },
+  { id: 'org', label: 'Организация', results: [{ id: 'roles', title: 'Роли' }] },
+];
+
+const labSearch: readonly SearchGroup[] = [
+  { id: 'system', label: 'Управление решением', results: [
+    { id: 'overview', title: 'Обзор системы' },
+    { id: 'network', title: 'Сетевые настройки', description: 'Настройка FQDN' },
+  ] },
+];
+
+export function SearchExample({ variant }: { variant: string }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState(variant === 'empty' ? 'Без совпадений' : '');
+  const [selected, setSelected] = useState('');
+  const term = query.trim().toLocaleLowerCase('ru');
+  const groups = (variant === 'lab' ? labSearch : cloudSearch).map(group => ({ ...group,
+    results: group.results.filter(result => [result.title, result.description].some(text => text?.toLocaleLowerCase('ru').includes(term))),
+  }));
+  return <Stack alignItems="flex-start" gap={1}>
+    <GlobalSearch open={open} onOpenChange={setOpen} query={query} onQueryChange={setQuery} groups={groups}
+      onSelect={result => setSelected(result.title)} loading={variant === 'loading'}
+      error={variant === 'error' ? 'Поиск временно недоступен.' : undefined} />
+    {selected && <Typography role="status">Выбрано — {selected}</Typography>}
+  </Stack>;
+}
+
+const cloudRows = [
+  { id: 'emp-01', name: 'Алексей Пример', detail: 'alexey@example.test' },
+  { id: 'emp-02', name: 'Ирина Примерова', detail: 'irina@example.test' },
+  { id: 'emp-03', name: 'Кирилл Примеров', detail: 'kirill@example.test' },
+];
+const serverRows = [
+  { id: 'server-01', name: 'Узел 01', detail: 'node-01.example.test' },
+  { id: 'server-02', name: 'Узел 02', detail: 'node-02.example.test' },
+  { id: 'server-03', name: 'Узел 03', detail: 'node-03.example.test' },
+];
+const labRows = [
+  { id: 'lab-01', name: 'Шаблон отчёта', detail: 'report.example.test' },
+  { id: 'lab-02', name: 'Шаблон протокола', detail: 'minutes.example.test' },
+];
+type DemoRow = typeof cloudRows[number];
+
+export function TableExample({ variant }: { variant: string }) {
+  const [query, setQuery] = useState(variant === 'no-results' ? 'Без совпадений' : '');
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(2);
+  const [sort, setSort] = useState<TableSort>();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [action, setAction] = useState('');
+  const [failed, setFailed] = useState(variant === 'error');
+  const source = variant === 'server' || variant === 'read-only' ? serverRows : variant === 'lab' ? labRows : cloudRows;
+  const records = (variant === 'empty' ? [] : source).filter(row => `${row.name} ${row.detail}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')));
+  if (sort) records.sort((a, b) => a.name.localeCompare(b.name, 'ru') * (sort.direction === 'asc' ? 1 : -1));
+  const readOnly = variant === 'read-only' || variant === 'server';
+  return <Stack gap={1}>
+    <AdminDataTable<DemoRow> label="Демонстрационные записи" rows={records.slice(page * pageSize, (page + 1) * pageSize)}
+      rowId={row => row.id} columns={[
+        { id: 'name', header: 'Название', cell: row => row.name, sortable: true },
+        { id: 'detail', header: 'Сведения', cell: row => row.detail },
+      ]} sort={sort} onSortChange={next => { setSort(next); setPage(0); }}
+      filter={{ value: query, onChange: value => { setQuery(value); setPage(0); } }}
+      pagination={{ page, pageSize, total: records.length, pageSizes: [2, 5], onPageChange: setPage,
+        onPageSizeChange: size => { setPage(0); setPageSize(size); } }}
+      selection={readOnly ? undefined : { selected, label: row => 'Выбрать — ' + row.name, onChange: setSelected }}
+      rowActions={readOnly ? undefined : row => <Button aria-label={'Открыть — ' + row.name} onClick={() => setAction(row.name)}>Открыть</Button>}
+      error={failed ? 'Не удалось получить записи.' : undefined} onRetry={() => setFailed(false)}
+      loading={variant === 'loading'} />
+    {action && <Typography role="status">Открыта запись — {action}</Typography>}
+  </Stack>;
+}
+
+export function DrawerExample({ variant }: { variant: string }) {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState('Демо-запись');
+  const [draft, setDraft] = useState(saved);
+  const [confirmed, setConfirmed] = useState(false);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => {
+      setSaved(draft);
+      setConfirmed(true);
+      setPending(false);
+      setOpen(false);
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [pending, draft]);
+  const readOnly = variant === 'read-only';
+  return <Stack alignItems="flex-start" gap={1}>
+    <Button variant="outlined" onClick={() => { setDraft(saved); setOpen(true); }}>Открыть сведения</Button>
+    <EntityDetailsDrawer open={open} title="Сведения о записи" summary={<Chip label="Демонстрационные данные" sx={{ alignSelf: 'flex-start' }} />}
+      sections={[{ id: 'identity', title: 'Основное', content: readOnly || pending ? <Typography>{saved}</Typography> :
+        <TextField fullWidth label="Название записи" value={draft} onChange={event => setDraft(event.target.value)} /> }]}
+      loading={variant === 'loading'} pending={pending} error={variant === 'error' ? 'Не удалось сохранить изменения.' : undefined}
+      readOnly={readOnly} saveDisabled={!draft.trim()} onClose={() => setOpen(false)}
+      onSave={() => {
+        if (variant === 'pending') setPending(true);
+        else { setSaved(draft); setOpen(false); setConfirmed(true); }
+      }} />
+    {confirmed && <Typography role="status">Сохранено — {saved}</Typography>}
+  </Stack>;
+}
+
+export function DialogExample({ variant }: { variant: string }) {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => {
+      setSaved(true);
+      setPending(false);
+      setOpen(false);
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+  const destructive = variant === 'destructive' || variant === 'unsaved';
+  return <Stack alignItems="flex-start" gap={1}>
+    <Button variant="outlined" onClick={() => setOpen(true)}>Открыть подтверждение</Button>
+    <ConfirmationDialog open={open} title={variant === 'unsaved' ? 'Отменить изменения?' : destructive ? 'Удалить запись?' : 'Применить изменения?'}
+      destructive={destructive} confirmLabel={variant === 'unsaved' ? 'Отменить изменения' : destructive ? 'Удалить' : 'Применить'}
+      cancelLabel={variant === 'unsaved' ? 'Продолжить редактирование' : undefined}
+      pending={pending} error={variant === 'error' ? 'Не удалось применить изменения.' : undefined}
+      onCancel={() => setOpen(false)} onConfirm={() => {
+        if (variant === 'pending') setPending(true);
+        else { setSaved(true); setOpen(false); }
+      }}>
+      <Typography>{destructive ? 'Изменения нельзя будет восстановить.' : 'Настройки будут применены к демонстрационной записи.'}</Typography>
+    </ConfirmationDialog>
+    {saved && <Typography role="status">Операция подтверждена</Typography>}
+  </Stack>;
+}
+
+export function ExampleViewport({ narrow, children }: { narrow: boolean; children: React.ReactNode }) {
+  return <Box id="preview" sx={{ minWidth: 0, width: '100%', maxWidth: narrow ? 390 : undefined }}>{children}</Box>;
+}

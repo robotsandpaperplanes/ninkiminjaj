@@ -46,7 +46,7 @@ import SectionScenariosMenu from './SectionScenariosMenu';
 import ApiSection from './ApiSection';
 import { API_STORAGE, initialApiState, loadApiState } from './api-model';
 import { makeRoleDemo, roleExample, exampleRole, type RoleDemo } from './role-scenarios';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, AppBar, Avatar, Box, Button, ButtonBase, Chip, CssBaseline, Dialog,
   DialogActions, DialogContent, DialogTitle, Divider, Drawer, IconButton, InputAdornment,
@@ -71,6 +71,7 @@ import { hydrateGroup, newToken } from './group-model';
 
 // Keep the direct Vite flag here so production builds omit the lazy page chunk.
 const DesignSystemPage = import.meta.env && import.meta.env.DEV ? lazy(() => import('./design-system/pages/DesignSystemPage')) : null;
+const ComponentsPage = lazy(() => import('./admin-ui/ComponentsPage'));
 const designSystemIcon = new URL('./icons/palette_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24 1.svg', import.meta.url).href;
 
 const DATA_KEY = 'mts-link-groups-prototype-v1';
@@ -130,7 +131,7 @@ function cloudWorkspace(section: CloudSection): Exclude<CloudSection, 'multi-gro
 export default function App() {
   const { route, navigate } = useAdminRoute(next => {
     // Mode changes retain mounted drafts. Leaving a Cloud detail still uses its existing guard.
-    if (next.page === 'design-system' || next.mode !== 'cloud' || (!selectedGroup && !organizationMode) || routePath(next) === lastCloudPath.current) return true;
+    if (next.page || next.mode !== 'cloud' || (!selectedGroup && !organizationMode) || routePath(next) === lastCloudPath.current) return true;
     const currentSection = version === 3 ? 'roles' : version === 2 ? 'multi-groups' : 'groups';
     if (selectedGroup && next.section === currentSection && next.id === selectedId) return true;
     let allowed = !leaveRef.current;
@@ -144,17 +145,28 @@ export default function App() {
   const [monitoringStore] = useState(createMonitoringStore);
   const [operationRequest, setOperationRequest] = useState<OperationRequest | null>(null);
   const designSystem = designSystemEnabled && route.page === 'design-system';
-  const globalSearchMode = route.mode === 'on-prem' || designSystem ? undefined : route.mode;
+  const components = route.page === 'components';
+  const internalPage = designSystem || components;
+  const globalSearchMode = route.mode === 'on-prem' || internalPage ? undefined : route.mode;
   const [initialCloud] = useState(() => route.mode === 'cloud' ? route : rememberedRoute('cloud') as Extract<AdminRoute, { mode: 'cloud' }>);
-  const lastCloudPath = useRef(routePath(initialCloud));
+  const lastCloudPath = useRef(routePath(initialCloud.page === 'components' ? { ...initialCloud, page: undefined } : initialCloud));
   const [dark, setDark] = useState(storedDark);
   const theme = useMemo(() => makeTheme(dark), [dark]);
+  const hiddenOverviewTheme = useMemo(() => ({
+    ...theme,
+    components: {
+      ...theme.components,
+      // Keep the hidden Overview's Drawer inside the suspended subtree.
+      MuiDrawer: { defaultProps: { ModalProps: { disablePortal: true, disableScrollLock: true } } },
+    },
+  }), [theme]);
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
   const wideOverview = useMediaQuery('(min-width:1600px)', { noSsr: true });
   const wideNav = useMediaQuery(wideSidebarQuery, { noSsr: true });
   const overviewPreference = useOverviewPreference(wideOverview);
-  const fullOverview = lab && route.section === 'overview' && !designSystem;
-  const overviewOpen = lab && !designSystem && !fullOverview && overviewPreference.open;
+  const overviewRoute = lab && route.section === 'overview';
+  const fullOverview = overviewRoute && !internalPage;
+  const overviewOpen = lab && !internalPage && !fullOverview && overviewPreference.open;
   const sidebarWidth = !wideNav || route.mode === 'on-prem' ? standardSidebarWidth : lab ? wideSidebarWidth : wideCloudSidebarWidth;
   const labNavigate = (section: import('./app/routes').OnPremSection) => {
     setOperationRequest(null); setMobileNav(false); navigate({ mode: 'on-prem-lab', section });
@@ -288,6 +300,7 @@ export default function App() {
   const [labAccountScenario, setLabAccountScenario] = useState<DemoScenario>('success');
   const closeResource = () => navigate({ ...route, resourceId: undefined }, true);
   const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null);
+  useEffect(() => { if (components) setProfileAnchor(null); }, [components]);
   useEffect(() => { setProfileAnchor(null); }, [onPrem]);
   useEffect(() => { try { localStorage.setItem(API_STORAGE, JSON.stringify(apiState)); } catch {} }, [apiState]);
   useEffect(() => { try { localStorage.setItem('mts-link-admin-active-section', activeSection); } catch {} }, [activeSection]);
@@ -386,15 +399,15 @@ export default function App() {
     setNotice(value === 'inherit' ? 'Переопределение сброшено' : 'Индивидуальное разрешение сохранено');
     return true;
   }
-  const activeMenu = designSystem ? 'Design System' : onPrem ? onPremLabels[route.section] : cloudNavigationLabels[cloudSection];
-  const showCloudReset = !designSystem && !onPrem && !productsMode && !chatsModerationMode && !teamsMode && !federationsMode && !securityMode && !remainingMode && !monitoringMode && !auditMode;
+  const activeMenu = components ? 'Компоненты' : designSystem ? 'Design System' : onPrem ? onPremLabels[route.section] : cloudNavigationLabels[cloudSection];
+  const showCloudReset = !internalPage && !onPrem && !productsMode && !chatsModerationMode && !teamsMode && !federationsMode && !securityMode && !remainingMode && !monitoringMode && !auditMode;
   useEffect(() => { document.title = activeMenu + ' · МТС Линк Бизнес'; }, [activeMenu]);
   function sectionNotice(section: string) { setNotice('Раздел «' + section + '» пока не представлен.'); }
 
 
   const sidebar = onPrem ? <OnPremSidebar key={route.mode} lab={lab} organizationName={organization.overview.name} activeSection={route.section}
     onNavigate={section => { setMobileNav(false); setOperationRequest(null); navigate({ mode: lab ? 'on-prem-lab' : 'on-prem', section, ...(section === 'network' ? { tab: 'ip' as const } : {}) }); }} />
-    : <CloudSidebar organizationName={organization.overview.name} activeSection={designSystem ? undefined : cloudSection}
+    : <CloudSidebar organizationName={organization.overview.name} activeSection={internalPage ? undefined : cloudSection}
       onNavigate={section => { setMobileNav(false); openSection(section); }}
       onNotice={label => { setMobileNav(false); sectionNotice(label); }} />;
 
@@ -403,17 +416,24 @@ export default function App() {
       <AppBar position="fixed" color="inherit" elevation={0} sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', zIndex: theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0, sm: 2 },
           ...(globalSearchMode && { '@media (min-width: 600px) and (max-width: 767.98px)': { gap: 1 } }) }}>
-          {mobile && <IconButton edge="start" aria-label="Открыть меню" onClick={() => setMobileNav(true)}><MenuOutlined /></IconButton>}
-          <HeaderLeft dark={dark} mode={route.mode} onModeChange={mode => { if (mode !== route.mode) { setMobileNav(false); navigate(switchModeRoute(route, mode)); } }} />
+          {mobile && !components && <IconButton edge="start" aria-label="Открыть меню" onClick={() => setMobileNav(true)}><MenuOutlined /></IconButton>}
+          <HeaderLeft dark={dark} mode={route.mode} components={components}
+            onComponents={() => { setMobileNav(false); navigate({ ...route, page: 'components' }); }}
+            onModeChange={mode => {
+              if (mode !== route.mode || components) {
+                setMobileNav(false);
+                navigate(mode === route.mode ? { ...route, page: undefined } : switchModeRoute(route, mode));
+              }
+            }} />
           {globalSearchMode &&
             <GlobalSearch key={globalSearchMode} mode={globalSearchMode} accountScenario={labAccountScenario}
               cloud={{ employees: employeeDatabase.employees, groups: originalGroups, multiGroups, roles: roleDemo?.roles ?? roles, devices: devices.state, canViewAudit }}
               onNavigate={next => { setMobileNav(false); setOperationRequest(null); navigate(next); }} />}
           <Tooltip title={dark ? 'Включить светлую тему' : 'Включить тёмную тему'}><IconButton aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} onClick={() => setDark(value => !value)}>{dark ? <LightModeOutlined sx={{ fontSize: 22 }} /> : <DarkModeOutlined sx={{ fontSize: 22 }} />}</IconButton></Tooltip>
-          {!designSystem && !onPrem && groupMode && <Tooltip title={roleMode ? 'Поиск ролей' : 'Поиск групп'}><IconButton aria-label={roleMode ? 'Поиск ролей' : 'Поиск групп'} color={searchOpen ? 'primary' : 'default'} onClick={() => { if (selectedGroup) { leaveRef.current?.(); return; } setSearchOpen(v => !v); setQuery(''); }}><SearchOutlined sx={{ fontSize: 22 }} /></IconButton></Tooltip>}
-          <Tooltip title="Уведомления"><IconButton aria-label="Уведомления" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={() => setNotice('Новых уведомлений нет')}><FlagOutlined sx={{ fontSize: 21 }} /></IconButton></Tooltip>
-          {lab && !designSystem && <Tooltip title="Обзор системы"><span><IconButton aria-label="Обзор системы" aria-expanded={overviewOpen} aria-controls="lab-overview-panel" disabled={fullOverview} color={overviewOpen ? 'primary' : 'default'} onClick={() => overviewPreference.setOpen(!overviewOpen)}><SpaceDashboardOutlined sx={{ fontSize: 22 }} /></IconButton></span></Tooltip>}
-          <Box component="span" id="on-prem-scenarios" sx={{ display: onPrem && !designSystem ? 'inline-flex' : 'none' }} />
+          {!internalPage && !onPrem && groupMode && <Tooltip title={roleMode ? 'Поиск ролей' : 'Поиск групп'}><IconButton aria-label={roleMode ? 'Поиск ролей' : 'Поиск групп'} color={searchOpen ? 'primary' : 'default'} onClick={() => { if (selectedGroup) { leaveRef.current?.(); return; } setSearchOpen(v => !v); setQuery(''); }}><SearchOutlined sx={{ fontSize: 22 }} /></IconButton></Tooltip>}
+          {!components && <Tooltip title="Уведомления"><IconButton aria-label="Уведомления" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={() => setNotice('Новых уведомлений нет')}><FlagOutlined sx={{ fontSize: 21 }} /></IconButton></Tooltip>}
+          {lab && !internalPage && <Tooltip title="Обзор системы"><span><IconButton aria-label="Обзор системы" aria-expanded={overviewOpen} aria-controls="lab-overview-panel" disabled={fullOverview} color={overviewOpen ? 'primary' : 'default'} onClick={() => overviewPreference.setOpen(!overviewOpen)}><SpaceDashboardOutlined sx={{ fontSize: 22 }} /></IconButton></span></Tooltip>}
+          <Box component="span" id="on-prem-scenarios" sx={{ display: onPrem && !internalPage ? 'inline-flex' : 'none' }} />
           {fullOverview && <SectionScenariosMenu section="Обзор системы" entries={[
             { id: 'monitor-normal', label: 'Ресурсы LAB · обычная нагрузка' },
             { id: 'monitor-hotspot', label: 'Ресурсы LAB · локальная перегрузка' },
@@ -424,37 +444,44 @@ export default function App() {
             { id: 'license', label: 'Сценарии лицензии' },
             { id: 'certificates', label: 'Сценарии сертификатов' },
           ]} onSelect={section => section.startsWith('monitor-') ? monitoringStore.setScenario(section.slice(8) as import('./on-prem/lab/resource-model').MonitoringScenario) : labNavigate(section as import('./app/routes').OnPremSection)} />}
-          {!designSystem && !onPrem && <SectionScenariosMenu key={activeMenu} section={activeMenu} roles={roleMode} card={!!selectedGroup}
+          {!internalPage && !onPrem && <SectionScenariosMenu key={activeMenu} section={activeMenu} roles={roleMode} card={!!selectedGroup}
             entries={organizationMode ? organizationScenarios : undefined}
             active={organizationMode ? (organizationToBe ? 'to-be' : 'as-is') : roleDemo?.id}
             onSelect={id => {
               if (organizationMode && id !== (organizationToBe ? 'to-be' : 'as-is')) setVersion(id === 'to-be' ? 2 : 1);
               if (roleMode) selectRoleScenario(id);
             }} />}
-          <Tooltip title="Профиль и оформление"><IconButton aria-label="Профиль и оформление" aria-haspopup="menu" aria-expanded={Boolean(profileAnchor)} onClick={e => setProfileAnchor(e.currentTarget)} sx={{ p: .5, ml: { xs: 0, sm: .5 } }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'action.selected', color: 'primary.main', border: 1, borderColor: 'divider' }}><PersonOutlineOutlined sx={{ fontSize: 21 }} /></Avatar></IconButton></Tooltip>
+          {!components && <Tooltip title="Профиль и оформление"><IconButton aria-label="Профиль и оформление" aria-haspopup="menu" aria-expanded={Boolean(profileAnchor)} onClick={e => setProfileAnchor(e.currentTarget)} sx={{ p: .5, ml: { xs: 0, sm: .5 } }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'action.selected', color: 'primary.main', border: 1, borderColor: 'divider' }}><PersonOutlineOutlined sx={{ fontSize: 21 }} /></Avatar></IconButton></Tooltip>}
         </Toolbar>
       </AppBar>
-      <Drawer variant={mobile ? 'temporary' : 'permanent'} open={!mobile || mobileNav} onClose={() => setMobileNav(false)}
-        sx={{ width: { md: sidebarWidth }, flexShrink: 0, '& .MuiDrawer-paper': { width: sidebarWidth, boxSizing: 'border-box', top: 64, height: 'calc(100% - 64px)', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider' } }}
+      <Drawer variant={mobile ? 'temporary' : 'permanent'} open={!components && (!mobile || mobileNav)} onClose={() => setMobileNav(false)}
+        sx={{ ...(components && { display: 'none' }), width: { md: sidebarWidth }, flexShrink: 0, '& .MuiDrawer-paper': { width: sidebarWidth, boxSizing: 'border-box', top: 64, height: 'calc(100% - 64px)', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider' } }}
         ModalProps={{ keepMounted: true }}>
         {sidebar}
       </Drawer>
-      <Box component="main" sx={{ ml: { md: `${sidebarWidth}px` }, mr: overviewOpen && wideOverview ? `${overviewPanelWidth}px` : 0, minWidth: 0, pt: '64px' }}>
-        <Box sx={{ ...(designSystem || fullOverview || route.mode === 'on-prem'
+      <Box component="main" sx={{ ml: { md: components ? 0 : `${sidebarWidth}px` }, mr: overviewOpen && wideOverview ? `${overviewPanelWidth}px` : 0, minWidth: 0, pt: '64px' }}>
+        <Box sx={{ ...(components ? { p: { xs: 2, sm: 3, md: 5 }, maxWidth: 1500 } : designSystem || fullOverview || route.mode === 'on-prem'
           ? { p: { xs: 2, sm: 3, md: lab ? 3 : 5 }, maxWidth: lab ? 'none' : 1500 } : adminPageFrame), minWidth: 0, mx: 'auto' }}>
+          {components && <Suspense fallback={<Typography>Загрузка компонентов…</Typography>}>
+            <ComponentsPage onBack={() => navigate({ ...route, page: undefined })} />
+          </Suspense>}
           {designSystem && DesignSystemPage && <Suspense fallback={<Typography>Загрузка дизайн-системы…</Typography>}><DesignSystemPage dark={dark} onBack={() => navigate({ ...route, page: undefined })} /></Suspense>}
-          <ProductInstallationVariant lab={false}><OnPremAdmin active={route.mode === 'on-prem' && !designSystem} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} /></ProductInstallationVariant>
+          <ProductInstallationVariant lab={false}><OnPremAdmin active={route.mode === 'on-prem' && !internalPage} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} /></ProductInstallationVariant>
           <LabSessionContext.Provider value={labSession}><ProductInstallationVariant lab><OverviewOperationContext.Provider value={operationRequest}>
-            <OnPremAdmin accountScenario={{ value: labAccountScenario, change: setLabAccountScenario }} resourceId={lab ? route.resourceId : undefined} onCloseResource={closeResource} active={lab && !designSystem} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
-            {fullOverview && <Overview full serviceAction={openServiceAction} navigate={labNavigate} openOperation={openOverviewOperation} />}
+            <OnPremAdmin accountScenario={{ value: labAccountScenario, change: setLabAccountScenario }} resourceId={lab ? route.resourceId : undefined} onCloseResource={closeResource} active={lab && !internalPage} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
+            {(fullOverview || (overviewRoute && components)) && <Activity mode={components ? 'hidden' : 'visible'}>
+              <ThemeProvider theme={components ? hiddenOverviewTheme : theme}>
+                <Overview full serviceAction={openServiceAction} navigate={labNavigate} openOperation={openOverviewOperation} />
+              </ThemeProvider>
+            </Activity>}
           </OverviewOperationContext.Provider></ProductInstallationVariant></LabSessionContext.Provider>
-          <EmployeeLifecyclePolicyContext.Provider value={{ policy: employeeLifecyclePolicy, setPolicy: setEmployeeLifecyclePolicy }}><ModeVisibility.Provider value={!onPrem && !designSystem}><Box hidden={onPrem || designSystem} sx={{ display: onPrem || designSystem ? 'none' : 'block' }}>
-          <ModeVisibility.Provider value={!onPrem && !designSystem && remainingMode}><Box hidden={!remainingMode} sx={{ display: remainingMode ? 'block' : 'none' }}><RemainingCloudPages devices={devices} resourceId={route.mode === 'cloud' ? route.resourceId : undefined} onCloseResource={closeResource} section={remainingMode ? activeSection as RemainingCloudSection : 'branding'} notify={setNotice} /></Box></ModeVisibility.Provider>
-          <ModeVisibility.Provider value={!onPrem && !designSystem && monitoringMode}><Box hidden={!monitoringMode} sx={{ display: monitoringMode ? 'block' : 'none', minWidth: 0 }}><MonitoringPage employees={employeeDatabase.employees} eventId={monitoringMode && route.mode === 'cloud' ? route.id : undefined} onEvent={id => navigate({ mode: 'cloud', section: 'monitoring', ...(id ? { id } : {}) })} /></Box></ModeVisibility.Provider>
+          <EmployeeLifecyclePolicyContext.Provider value={{ policy: employeeLifecyclePolicy, setPolicy: setEmployeeLifecyclePolicy }}><ModeVisibility.Provider value={!onPrem && !internalPage}><Box hidden={onPrem || internalPage} sx={{ display: onPrem || internalPage ? 'none' : 'block' }}>
+          <ModeVisibility.Provider value={!onPrem && !internalPage && remainingMode}><Box hidden={!remainingMode} sx={{ display: remainingMode ? 'block' : 'none' }}><RemainingCloudPages devices={devices} resourceId={route.mode === 'cloud' ? route.resourceId : undefined} onCloseResource={closeResource} section={remainingMode ? activeSection as RemainingCloudSection : 'branding'} notify={setNotice} /></Box></ModeVisibility.Provider>
+          <ModeVisibility.Provider value={!onPrem && !internalPage && monitoringMode}><Box hidden={!monitoringMode} sx={{ display: monitoringMode ? 'block' : 'none', minWidth: 0 }}><MonitoringPage employees={employeeDatabase.employees} eventId={monitoringMode && route.mode === 'cloud' ? route.id : undefined} onEvent={id => navigate({ mode: 'cloud', section: 'monitoring', ...(id ? { id } : {}) })} /></Box></ModeVisibility.Provider>
           {auditMode && (canViewAudit ? <RoleAuditPage key={auditActorId ?? ''} events={auditEvents} actorId={auditActorId}
             actorName={employeeDatabase.employees.find(employee => employee.id === auditActorId)?.name} clearActor={() => openSection('audit')} />
             : <AdminPageLayout title="Журнал событий"><Alert severity="info">Журнал событий недоступен в этом сценарии.</Alert></AdminPageLayout>)}
-          {(visitedEmployees || employeeMode) && <ModeVisibility.Provider value={!onPrem && !designSystem && employeeMode && !selectedId}>
+          {(visitedEmployees || employeeMode) && <ModeVisibility.Provider value={!onPrem && !internalPage && employeeMode && !selectedId}>
             <Box hidden={!employeeMode || !!selectedId}>
               <EmployeesSection database={employeeDatabase} roles={roles} setDatabase={setEmployeeDatabase} notify={setNotice}
                 onOpenProfile={id => navigate({ mode: 'cloud', section: 'employees', id })}
@@ -546,7 +573,7 @@ export default function App() {
     </Box>
 
     <LabSessionContext.Provider value={labSession}><OverviewPanel open={overviewOpen} persistent={wideOverview} onClose={() => overviewPreference.setOpen(false)} navigate={labNavigate} openOperation={openOverviewOperation} /></LabSessionContext.Provider>
-    <Dialog open={!designSystem && !onPrem && edit !== null} onClose={closeGroup} fullWidth maxWidth="sm" fullScreen={phone} aria-labelledby="group-dialog-title">
+    <Dialog open={!internalPage && !onPrem && edit !== null} onClose={closeGroup} fullWidth maxWidth="sm" fullScreen={phone} aria-labelledby="group-dialog-title">
       <DialogHeading title={roleMode ? 'Создать роль' : edit === 'new' ? 'Добавить группу' : 'Настройки группы'} subtitle={roleMode ? 'Организация / Роли' : 'Организация / Группы'} onClose={closeGroup} />
       <Box component="form" onSubmit={e => { e.preventDefault(); saveGroup(); }}>
         <DialogContent dividers sx={{ p: 3 }}>
@@ -564,11 +591,11 @@ export default function App() {
       </Box>
     </Dialog>
 
-    <Dialog open={!designSystem && !onPrem && discardOpen} onClose={() => setDiscardOpen(false)} maxWidth="xs" fullWidth aria-labelledby="discard-title">
+    <Dialog open={!internalPage && !onPrem && discardOpen} onClose={() => setDiscardOpen(false)} maxWidth="xs" fullWidth aria-labelledby="discard-title">
       <DialogTitle id="discard-title">Отменить изменения?</DialogTitle><DialogContent><Typography variant="body2" color="text.secondary">Введённые данные не сохранятся.</Typography></DialogContent>
       <DialogActions sx={{ p: 2 }}><Button onClick={() => setDiscardOpen(false)}>Продолжить</Button><Button color="error" onClick={() => { setDiscardOpen(false); setEdit(null); }}>Отменить изменения</Button></DialogActions>
     </Dialog>
-    <Dialog open={!designSystem && !onPrem && defaultsOpen} onClose={() => setDefaultsOpen(false)} maxWidth="sm" fullWidth aria-labelledby="defaults-title">
+    <Dialog open={!internalPage && !onPrem && defaultsOpen} onClose={() => setDefaultsOpen(false)} maxWidth="sm" fullWidth aria-labelledby="defaults-title">
       <DialogHeading title="Права новых сотрудников" subtitle="Организация / Права по умолчанию" onClose={() => setDefaultsOpen(false)} />
       <DialogContent dividers sx={{ p: 3 }}>
         <Alert icon={<AdminPanelSettingsOutlined fontSize="small" />} severity="info" sx={{ mb: 3 }}><Typography variant="body2">Права по умолчанию распространяются на участников, не входящих в группы @nobs и @plebs.</Typography></Alert>
@@ -578,7 +605,7 @@ export default function App() {
         </ButtonBase>)}
       </DialogContent><DialogActions sx={{ px: 3, py: 2 }}><Button variant="contained" onClick={() => setDefaultsOpen(false)}>Понятно</Button></DialogActions>
     </Dialog>
-    <Menu anchorEl={profileAnchor} open={Boolean(profileAnchor)} onClose={() => setProfileAnchor(null)} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }} transformOrigin={{ horizontal: 'right', vertical: 'top' }} slotProps={{ paper: { sx: { width: 255, mt: 1 } } }}>
+    <Menu anchorEl={components ? null : profileAnchor} open={!components && Boolean(profileAnchor)} onClose={() => setProfileAnchor(null)} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }} transformOrigin={{ horizontal: 'right', vertical: 'top' }} slotProps={{ paper: { sx: { width: 255, mt: 1 } } }}>
       <Box sx={{ px: 2, py: 1 }}><Typography variant="subtitle1">{onPrem ? 'Администратор сервера' : 'Администратор организации'}</Typography><Typography variant="caption" color="text.secondary">{onPrem ? 'Серверное администрирование' : organization.overview.name}</Typography></Box><Divider />
       <MenuItem onClick={() => { setDark(false); setProfileAnchor(null); }}><ListItemIcon><LightModeOutlined fontSize="small" /></ListItemIcon><ListItemText>Светлая тема</ListItemText>{!dark && <CheckOutlined fontSize="small" color="primary" />}</MenuItem>
       <MenuItem onClick={() => { setDark(true); setProfileAnchor(null); }}><ListItemIcon><DarkModeOutlined fontSize="small" /></ListItemIcon><ListItemText>Тёмная тема</ListItemText>{dark && <CheckOutlined fontSize="small" color="primary" />}</MenuItem>
