@@ -38,11 +38,16 @@ export function useAdminRoute(allow: (next: AdminRoute) => boolean) {
     return () => window.removeEventListener('popstate', pop);
   }, []);
   function navigate(next: AdminRoute, replace = false, confirmedDiscard = false) {
-    if (next.page && !designSystemEnabled) return;
+    if (next.page === 'design-system' && !designSystemEnabled) return;
     if (!confirmedDiscard && !allowRef.current(next)) return;
     if (routePath(next) === routePath(routeRef.current)) return;
     if (!replace) index.current += 1;
-    history[replace ? 'replaceState' : 'pushState']({ ...history.state, adminIndex: index.current, designSystemOrigin: next.page ? routePath({ ...next, page: undefined }) : undefined }, '', routePath(next));
+    const origin = next.page ? routePath({ ...next, page: undefined }) : undefined;
+    history[replace ? 'replaceState' : 'pushState']({
+      ...history.state, adminIndex: index.current,
+      designSystemOrigin: next.page === 'design-system' ? origin : undefined,
+      componentsOrigin: next.page === 'components' ? origin : undefined,
+    }, '', routePath(next));
     routeRef.current = next;
     remember(next);
     setRoute(next);
