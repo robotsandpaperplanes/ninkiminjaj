@@ -101,6 +101,7 @@ try {
   assert.deepEqual(Array.from(organizationGroup.matchAll(/<span[^>]*>([^<]+)<\/span>/g), match => match[1]), [
     'Организация', 'Сотрудники', 'Группы (сейчас)', 'Группы (мульти)', 'Роли', 'Команды', 'Домены', 'Федерации', 'Брендирование',
   ]);
+  assert.match(organizationGroup, /<button[^>]+aria-label="Добавить сотрудника"/);
   const productGroup = sidebar.match(/<section[^>]+aria-labelledby="cloud-sidebar-products"[^>]*>(.*?)<\/section>/s)?.[1];
   assert(productGroup, 'Product entries belong to an independently labelled group');
   assert.doesNotMatch(productGroup, /<a\b|<button[^>]+\sdisabled(?:\s|=|>)/);
@@ -472,6 +473,7 @@ try {
       assert(html.includes(scenario === 'reduced' ? 'Продукт не установлен' : 'Продукт установлен, но его администрирование недоступно'));
       const sidebar = html.match(/<nav[^>]+aria-label="Разделы админ-панели"[^>]*>(.*?)<\/nav>/s)?.[1];
       assert(sidebar, `${mode} sidebar is present`);
+      assert.match(sidebar, /<button[^>]+aria-label="Добавить аккаунт"/);
       assert.equal(sidebar.includes('id="on-prem-mail-toggle"'), scenario !== 'reduced');
       assert(sidebar.includes('id="on-prem-drive-toggle"'));
       assert.equal(sidebar.includes('>Обзор системы</span>'), mode === 'on-prem-lab');

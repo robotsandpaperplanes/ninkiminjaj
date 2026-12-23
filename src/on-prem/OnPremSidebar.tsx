@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AdminSidebar } from '../admin-ui/navigation';
 import type { OnPremSection } from '../app/routes';
-import { onPremSidebarGroups, onPremSidebarItemId } from '../app/sidebar-models';
+import { onPremSidebarGroups, onPremSidebarItemId, type SidebarAddAction } from '../app/sidebar-models';
 import { NavigationIcon, sidebarNavSx, sidebarNavWithoutScrollbarSx } from '../app/sidebar-ui';
 import { navigationChevron, onPremNavigation } from './navigation';
 import { useProductInstallation } from './ProductInstallation';
@@ -11,9 +11,10 @@ type Props = {
   organizationName: string;
   activeSection: OnPremSection;
   onNavigate: (section: OnPremSection) => void;
+  addAccount: SidebarAddAction;
 };
 
-export default function OnPremSidebar({ organizationName, activeSection, onNavigate, lab = false }: Props) {
+export default function OnPremSidebar({ organizationName, activeSection, onNavigate, lab = false, addAccount }: Props) {
   const prefix = lab ? 'mts-link-on-prem-lab-sidebar-' : 'mts-link-on-prem-sidebar-';
   const { scenario } = useProductInstallation();
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
@@ -37,7 +38,7 @@ export default function OnPremSidebar({ organizationName, activeSection, onNavig
     });
   }
 
-  const groups = onPremSidebarGroups({ organizationName, lab, scenario,
+  const groups = onPremSidebarGroups({ organizationName, lab, scenario, addAccount,
     target: section => ({ onNavigate: () => onNavigate(section) }) });
   return <AdminSidebar label="Разделы админ-панели" idPrefix="on-prem" width={lab ? 'lab' : 'standard'}
     groups={groups} activeId={onPremSidebarItemId(activeSection)} expandedIds={Object.keys(expanded).filter(id => expanded[id])}
