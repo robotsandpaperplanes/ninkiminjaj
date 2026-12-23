@@ -464,14 +464,23 @@ try {
     for (const tab of page.tabs) assert(html.includes(tab), section + ': ' + tab);
     console.log('PASS product administration render: ' + section);
   }
-  for (const scenario of ['reduced', 'mail-outage']) {
-    globalThis.localStorage = { getItem: key => key === 'mts-link-on-prem-product-installation-v1' ? JSON.stringify({ version: 1, scenario }) : null };
-    globalThis.location = { pathname: '/on-prem/mail-aliases', hash: '', search: '' };
+  for (const mode of ['on-prem', 'on-prem-lab']) {
+    for (const scenario of ['reduced', 'mail-outage']) {
+      globalThis.localStorage = { getItem: key => key === `mts-link-${mode}-product-installation-v1` ? JSON.stringify({ version: 1, scenario }) : null };
+      globalThis.location = { pathname: `/${mode}/mail-aliases`, hash: '', search: '' };
+      const html = renderToStaticMarkup(React.createElement(App));
+      assert(html.includes(scenario === 'reduced' ? 'Продукт не установлен' : 'Продукт установлен, но его администрирование недоступно'));
+      const sidebar = html.match(/<nav[^>]+aria-label="Разделы админ-панели"[^>]*>(.*?)<\/nav>/s)?.[1];
+      assert(sidebar, `${mode} sidebar is present`);
+      assert.equal(sidebar.includes('id="on-prem-mail-toggle"'), scenario !== 'reduced');
+      assert(sidebar.includes('id="on-prem-drive-toggle"'));
+      assert.equal(sidebar.includes('>Обзор системы</span>'), mode === 'on-prem-lab');
+      console.log(`PASS ${mode} product installation render: ${scenario}`);
+    }
+    globalThis.location = { pathname: `/${mode}/network`, hash: '', search: '' };
     const html = renderToStaticMarkup(React.createElement(App));
-    assert(html.includes(scenario === 'reduced' ? 'Продукт не установлен' : 'Продукт установлен, но его администрирование недоступно'));
-    assert.equal(html.includes('id="on-prem-mail-toggle"'), scenario !== 'reduced');
-    assert(html.includes('id="on-prem-drive-toggle"'));
-    console.log('PASS product installation render: ' + scenario);
+    const currentItem = html.match(/<button[^>]+aria-current="page"[^>]*>(.*?)<\/button>/s)?.[1];
+    assert(currentItem?.includes('>Серверы и сеть</span>'), `${mode} network settings keep the servers entry selected`);
   }
 } finally {
   delete globalThis.localStorage;

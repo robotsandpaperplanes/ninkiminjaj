@@ -1,7 +1,7 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode, type Ref, type UIEventHandler } from 'react';
 import { Box, Collapse, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Tooltip, Typography } from '@mui/material';
 import { ExpandMoreOutlined } from '@mui/icons-material';
-import { alpha } from '@mui/material/styles';
+import { alpha, type SxProps, type Theme } from '@mui/material/styles';
 import { typographyRoles } from '../design-system/tokens/typography';
 import { sidebarIconSx, sidebarRowSx, SidebarSectionHeading, standardSidebarWidth, wideCloudSidebarWidth, wideSidebarQuery, wideSidebarWidth } from '../app/sidebar-ui';
 
@@ -37,16 +37,27 @@ export type SidebarBranch<Item extends SidebarDestination = SidebarLink> = {
   items: readonly Item[];
 };
 
+export type SidebarGroup = {
+  id: string;
+  label?: string;
+  items: readonly (SidebarDestination | SidebarBranch<SidebarDestination>)[];
+};
+
 export type AdminSidebarProps = {
   label: string;
   heading?: string;
   width?: SidebarWidth;
   showIcons?: boolean;
+  idPrefix?: string;
+  highlightCollapsedBranch?: boolean;
   renderBranchIndicator?: (expanded: boolean) => ReactNode;
-  groups: readonly { id: string; label?: string; items: readonly (SidebarDestination | SidebarBranch<SidebarDestination>)[] }[];
+  groups: readonly SidebarGroup[];
   activeId?: string;
   expandedIds: readonly string[];
   onToggle: (id: string, expanded: boolean) => void;
+  ref?: Ref<HTMLElement>;
+  onScroll?: UIEventHandler<HTMLElement>;
+  sx?: SxProps<Theme>;
 };
 
 const navigationRowSx = {
@@ -61,9 +72,10 @@ const navigationLabelProps = {
   slotProps: { primary: { ...typographyRoles.navigationItem, sx: { overflowWrap: 'anywhere' } } },
 } as const;
 
-export function AdminSidebar({ label, heading, width = 'standard', showIcons = true, renderBranchIndicator,
-  groups, activeId, expandedIds, onToggle }: AdminSidebarProps) {
+export function AdminSidebar({ label, heading, width = 'standard', showIcons = true, idPrefix, highlightCollapsedBranch = true,
+  renderBranchIndicator, groups, activeId, expandedIds, onToggle, ref, onScroll, sx = [] }: AdminSidebarProps) {
   const id = useId();
+  const prefix = idPrefix ?? id;
   const wideWidth = { standard: standardSidebarWidth, cloud: wideCloudSidebarWidth, lab: wideSidebarWidth }[width];
   const icon = (node: ReactNode) => showIcons && node && <ListItemIcon aria-hidden sx={{ ...sidebarIconSx, ...firstLineIconSx }}>{node}</ListItemIcon>;
 
@@ -91,7 +103,7 @@ export function AdminSidebar({ label, heading, width = 'standard', showIcons = t
           disabled={unavailable && !unavailableReason} aria-disabled={unavailable || undefined} disableRipple={unavailable}
           onClick={item.onNavigate}>{content}</ListItemButton>;
 
-    return <Box key={item.id} sx={{ display: 'flex', alignItems: 'stretch', ...(action && {
+    return <Box component="li" key={item.id} sx={{ display: 'flex', alignItems: 'stretch', ...(action && {
       bgcolor: selected ? 'action.selected' : undefined,
       '@media (hover: hover)': { '&:hover': selected ? {
         backgroundImage: theme => {
@@ -114,31 +126,37 @@ export function AdminSidebar({ label, heading, width = 'standard', showIcons = t
     </Box>;
   }
 
-  return <Box component="nav" aria-label={label} sx={{
+  return <Box component="nav" aria-label={label} ref={ref} onScroll={onScroll} sx={[{
     width: standardSidebarWidth, [`@media ${wideSidebarQuery}`]: { width: wideWidth },
     maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', overflowAnchor: 'none', bgcolor: 'background.paper',
-  }}>
+  }, ...(Array.isArray(sx) ? sx : [sx])]}>
     {heading && <Typography variant="subtitle2" sx={{ px: 3, pt: 2, overflowWrap: 'anywhere' }}>{heading}</Typography>}
-    {groups.map((group, index) => <Box key={group.id}>
-      {group.label && <SidebarSectionHeading label={group.label} first={index === 0} />}
-      <List component="div" disablePadding>
-        {group.items.map(item => {
-          if (!('items' in item)) return destination(item);
-          const expanded = expandedIds.includes(item.id);
-          const controls = `${id}-branch-${item.id}`;
-          return <Box key={item.id}>
-            <ListItemButton component="button" type="button" aria-expanded={expanded} aria-controls={controls}
-              selected={!expanded && item.items.some(child => child.id === activeId)} sx={{ ...navigationRowSx, width: '100%' }}
-              onClick={() => onToggle(item.id, !expanded)}>
-              {icon(item.icon)}<ListItemText primary={item.label} {...navigationLabelProps} />
-              <Box component="span" aria-hidden sx={{ ...firstLineIconSx, ml: 2 }}>
-                {renderBranchIndicator ? renderBranchIndicator(expanded) : <ExpandMoreOutlined sx={{ fontSize: 18, transform: expanded ? 'scaleY(-1)' : undefined }} />}
-              </Box>
-            </ListItemButton>
-            <Collapse id={controls} in={expanded}>{item.items.map(child => destination(child, true))}</Collapse>
-          </Box>;
-        })}
-      </List>
-    </Box>)}
+    {groups.map((group, index) => {
+      const headingId = `${prefix}-${group.id}`;
+      return <Box component="section" key={group.id} aria-labelledby={group.label ? headingId : undefined}>
+        {group.label && <SidebarSectionHeading id={headingId} label={group.label} first={index === 0} />}
+        <List disablePadding>
+          {group.items.map(item => {
+            if (!('items' in item)) return destination(item);
+            const expanded = expandedIds.includes(item.id);
+            const toggleId = `${prefix}-${item.id}-toggle`;
+            const childrenId = `${prefix}-${item.id}-children`;
+            return <Box component="li" key={item.id}>
+              <ListItemButton component="button" type="button" id={toggleId} aria-expanded={expanded} aria-controls={childrenId}
+                selected={highlightCollapsedBranch && !expanded && item.items.some(child => child.id === activeId)}
+                sx={{ ...navigationRowSx, width: '100%' }} onClick={() => onToggle(item.id, !expanded)}>
+                {icon(item.icon)}<ListItemText primary={item.label} {...navigationLabelProps} />
+                <Box component="span" aria-hidden sx={{ ...firstLineIconSx, ml: 2 }}>
+                  {renderBranchIndicator ? renderBranchIndicator(expanded) : <ExpandMoreOutlined sx={{ fontSize: 18, transform: expanded ? 'scaleY(-1)' : undefined }} />}
+                </Box>
+              </ListItemButton>
+              <Collapse in={expanded} timeout="auto">
+                <List disablePadding id={childrenId} aria-labelledby={toggleId}>{item.items.map(child => destination(child, true))}</List>
+              </Collapse>
+            </Box>;
+          })}
+        </List>
+      </Box>;
+    })}
   </Box>;
 }
