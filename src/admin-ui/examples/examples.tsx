@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, IconButton, Paper, MenuItem, Stack, Tab, TextField, Typography } from '@mui/material';
-import { FlagOutlined, GroupsOutlined, SpaceDashboardOutlined } from '@mui/icons-material';
-import { AdminDataTable, AdminPageLayout, AdminSidebar, AdminTabs, ConfirmationDialog, EntityDetailsDrawer, GlobalSearch,
-  type AdminSidebarProps, type GlobalSearchProps, type SearchGroup, type SearchResult, type TableSort } from '..';
-
-type Mode = 'cloud' | 'server' | 'lab';
-
-const modeText: Record<Mode, string> = { cloud: 'Облачное', server: 'Серверное', lab: 'Серверное (LAB)' };
+import { FlagOutlined, SpaceDashboardOutlined } from '@mui/icons-material';
+import { AdminDataTable, AdminPageLayout, AdminTabs, ConfirmationDialog, EntityDetailsDrawer, GlobalSearch,
+  type GlobalSearchProps, type SearchGroup, type SearchResult, type TableSort } from '..';
 
 export function LayoutExample({ variant, title, caption, withBreadcrumb, withActions, withTabs }: {
   variant: string; title?: string; caption?: string; withBreadcrumb?: boolean; withActions?: boolean; withTabs?: boolean;
@@ -35,33 +31,6 @@ export function TabsExample({ variant, label = 'Разделы настроек'
     { id: 'access', label: 'Права доступа', content: 'Параметры доступа', disabled: variant === 'disabled' },
     ...(variant === 'long' ? ['Уведомления', 'Сеть', 'Безопасность', 'Продукты'].map((label, index) => ({ id: 'more-' + index, label, content: label })) : []),
   ]} />;
-}
-
-export function SidebarExample({ variant, heading, label = 'Разделы администрирования', width, initiallyExpanded = false }: {
-  variant: string; heading?: string; label?: string; width?: AdminSidebarProps['width']; initiallyExpanded?: boolean;
-}) {
-  const mode: Mode = variant === 'long' ? 'lab' : variant as Mode;
-  const [active, setActive] = useState(mode === 'cloud' ? 'employees' : mode === 'lab' ? 'overview' : 'certificates');
-  const [expandedIds, setExpanded] = useState<readonly string[]>(initiallyExpanded ? ['meetings'] : []);
-  const item = (id: string, label: string) => ({ id, label, href: '#preview', onNavigate: () => setActive(id) });
-  const groups: AdminSidebarProps['groups'] = [
-    { id: 'workspace', label: mode === 'cloud' ? 'Организация' : 'Управление решением', items: mode === 'cloud' ? [
-      { ...item('employees', 'Сотрудники'), icon: <GroupsOutlined fontSize="small" /> }, item('roles', 'Роли'), item('groups', 'Группы'),
-    ] : [
-      ...(mode === 'lab' ? [{ ...item('overview', 'Обзор системы'), icon: <SpaceDashboardOutlined fontSize="small" /> }] : []),
-      item('accounts', 'Аккаунты'), item('network', 'Серверы и сеть'), item('certificates', 'Сертификаты'), item('license', 'Лицензия'),
-    ] },
-    { id: 'products', label: 'Продукты', items: [
-      { id: 'meetings', label: 'Встречи и мероприятия', items: [item('meetings-settings', 'Управление функциональностью')] },
-      ...(variant === 'long' ? ['Чаты', 'Доски', 'Диск', 'Почта', 'Календарь', 'Документы'].map((label, index) =>
-        ({ id: 'product-' + index, label, items: [item('product-config-' + index, 'Настройки')] })) : []),
-    ] },
-  ];
-  return <Paper variant="outlined" sx={{ display: 'flex', height: variant === 'long' ? 280 : 370, maxWidth: '100%', width: 'fit-content', overflow: 'hidden' }}>
-    <AdminSidebar label={label} heading={heading ?? modeText[mode]} width={width ?? (mode === 'server' ? 'standard' : mode)}
-      groups={groups} activeId={active} expandedIds={expandedIds}
-      onToggle={(id, expanded) => setExpanded(current => expanded ? [...current, id] : current.filter(value => value !== id))} />
-  </Paper>;
 }
 
 const cloudSearch: readonly SearchGroup[] = [
