@@ -46,6 +46,8 @@ Long labels wrap with their leading icons aligned to the first line. On pointer 
 
 The rail is 240px by default. From 1440px, `width="cloud"` uses 320px and `width="lab"` uses 280px. Place the rail in a bounded container to enable independent scrolling. The host can use a temporary Drawer below 900px, as the Storybook examples do. The examples use the application's navigation definitions and record the add action in Storybook.
 
+Hosts can set `idPrefix` to keep navigation landmark IDs stable and use `ref` and `onScroll` to restore scroll position. Set `highlightCollapsedBranch` to `false` when only directly selected destinations should be highlighted.
+
 ## AdminDataTable integration
 
 Example integration for a server-paginated table:
