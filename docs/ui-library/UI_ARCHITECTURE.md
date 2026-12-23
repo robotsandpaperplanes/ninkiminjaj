@@ -1,45 +1,59 @@
 # Admin UI architecture
 
-The in-repository public API is [`src/admin-ui/index.ts`](../../src/admin-ui/index.ts). Consumers import from that entry point. The library uses the app's React, MUI, Roboto assets, Material icons, and [theme factory](../../src/theme.ts). The sidebar uses the existing navigation styling constants. `AdminPageLayout` is a direct export of the app's domain-neutral shared layout. The other eight components are standalone implementations prepared for future adoption.
+The in-repository public API is [src/admin-ui/index.ts](../../src/admin-ui/index.ts). Consumers render these components under the project's [MUI theme factory](../../src/theme.ts). Storybook uses that same factory with the app's Roboto files, global styles, Material icons, and brand assets. The header reuses the shared brand, the sidebar uses the app's navigation styling, the page layout exposes its page header, breadcrumb and tab styling for reuse, and the audit view uses the existing changes table.
 
 | Layer | Responsibility |
 | --- | --- |
-| Layout and navigation | Page frame, scrollable tabs, brand and toolbar slots, navigable trees |
-| Data display and search | Render supplied views of records and results, report UI intent through callbacks |
+| Layout and navigation | Frame, header and breadcrumb, scrollable tabs, brand and toolbar slots, navigable trees |
+| Data display and search | Render supplied records and results, report UI intent through callbacks |
+| Details and access | Render identity, metadata, permission sources, resolved states and event changes supplied by the feature |
 | Overlays | Present content and actions while delegating mutations, pending state, and errors to callers |
-| Feature adapters | Future feature code supplies data, capability state, URLs, draft validation, and callbacks |
-| Demo hosts | Storybook and the prototype catalog share synthetic examples and keep interactions local |
+| Feature adapters | Supply data, capability state, URLs, draft validation, and callbacks |
+| Storybook | Host synthetic examples and controlled state, document contracts, and verify interaction, accessibility and appearance |
 
 ## Modes and routing
 
-The Cloud and LAB examples share the existing page frame with the same title, action and tab structure. Standard On-Prem settings content is shown in that frame as an adoption example. The current standard On-Prem renderer retains its own spacing, heading and tabs. Sidebar config captures the different observed widths and sample sections in each mode. Toolbar slots supply Cloud/LAB search, LAB Overview, and server-specific actions. Drawer docking, navigation visibility, product capabilities and feature routes remain with the host.
+Cloud and LAB use the same page frame. Standard On-Prem settings content appears in that frame as a library adoption example and retains its separate spacing and tabs in the app. Sidebar variants reflect the existing desktop widths. Header variants show Cloud/LAB search, LAB Overview, and server-specific composition. Feature adapters own docking, navigation visibility, product capabilities and resource deep links.
 
-The prototype catalog is available at `/components` through **Компоненты** in the existing mode switch. Its lazy route stores the exact administration origin in the browser history entry, including relevant resource IDs and tabs. The existing selector identifies the same three administration modes. The catalog suspends administration visibility while keeping workspace state in the app shell. Its examples use React state local to the catalog and never receive live admin data. A direct visit with no saved history origin starts from the Cloud default path. Deployments need the same SPA fallback used by the existing path-based routes.
+**Компоненты** uses the existing selector and opens the actual Storybook application in a new tab. The app checks Storybook's index before navigating that tab and shows a notice if the deployment is missing, unavailable, or blocked. The retired `/components` catalog path falls back through the app’s existing unknown-route behavior. The developer-only Design System token page retains its existing route.
 
 ## Backend boundaries
 
-- Bind `AdminDataTable` to the current query response. Supply one page of rows, stable IDs, count, sort, filter and independent loading/error signals. A feature adapter owns debounce, cancellation or stale-response handling, pagination reconciliation, and capabilities. The table never re-sorts or re-paginates the supplied rows.
-- Bind `GlobalSearch` to a caller-owned index or query provider. Return authorized results with stable IDs. Context, ranking, keyboard shortcut scope, and destination navigation are host decisions.
-- Let the feature own drawer form state, validation and async saves. Set `pending` before dispatch, pass an error on failure, and close after success. On actions with administrative consequences, use the backend's authorization and concurrency semantics when a contract exists.
-- Map workflow step IDs and statuses through a feature adapter. The wizard can keep showing progress between requests or be closed and reopened while a caller-owned operation continues. The host chooses how to handle draft cancellation, retries, or unknown targets.
-- Permission-dependent actions use optional slots and caller-provided capability state. Endpoint schemas, permission models, operation semantics and retries need explicit product/backend contracts.
+- Bind `AdminDataTable` to the current query response. Supply one page of rows, stable IDs, count, sort, filter and loading/error signals. A feature adapter owns debounce, cancellation or stale-response handling, pagination reconciliation, and capabilities.
+- Bind `GlobalSearch` to a caller-owned index or query provider. Return authorized results with stable IDs. Context, ranking, keyboard shortcut scope, and destination navigation are host decisions. Standard On-Prem uses section filters.
+- Let the feature own drawer form state, validation and async saves. Set `pending` before dispatch, pass an error on failure, and close after success. The feature also owns action availability, unsaved-change prompts and async operation lifetime.
+- Map workflow step IDs and statuses through a feature adapter. The wizard can be closed and reopened while a caller-owned operation continues when the caller provides a dismiss action. The host chooses how to handle draft cancellation, retries, or unknown targets.
+- Supply precomputed permission statuses and sources to `EffectivePermissionsView`. Supply displayable event or operation data to `AuditEventDetails`. Cloud role events, server diagnostics and LAB operation history retain separate adapters. Authorization, permission precedence, retention and endpoint definitions require approved feature contracts.
 
-The examples use fixed synthetic records and short local operation timers. They do not issue network requests, so there is no request-interception dependency. The public contracts allow a future API adapter. Integration, cross-browser validation, and feature-level authorization acceptance remain necessary before real deployment.
+The examples use fixed synthetic records and local operation timers. They do not issue API requests.
 
-## Development and verification
+## Local development and verification
+
+Use the repository's Node 24 and npm setup. Storybook uses the pinned official React/Vite 11.1.0 framework with Docs, Accessibility and Vitest addons.
 
 ```sh
 npm ci
-npm run dev
-npm run storybook
+npm run dev:all              # Admin on 5173 and Storybook on 6006
+npm run dev                  # Admin only
+npm run storybook            # Storybook only
 npx playwright install chromium
-npm run test:components
 npm run typecheck
 npm test
+npm run test:components
 npm run build
 npm run build:storybook
 ```
 
-Storybook publishes to `storybook-static/` and uses `public/` for the brand and font assets. Use its toolbar to switch Light/Dark themes or phone (390px), tablet (768px), desktop (1440px), and wide (1600px) viewports. The catalog width selector changes preview container width. For actual media query breakpoints and modal widths, resize the browser or use Storybook viewports.
+Open [Storybook directly](http://127.0.0.1:6006/). Canvas exposes Controls for scalar props and fixture state. Storybook Actions records instrumented callbacks. Autodocs documents rendered components and their inputs. The toolbar provides both app themes and phone (390px), tablet (768px), desktop (1440px), and wide (1600px) viewports.
 
-The Vitest addon runs Storybook stories in Chromium and runs accessibility checks on the rendered state. Interaction stories use the real exported components, including portal content. Set `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` if testing against an installed Google Chrome instead of Playwright's bundled Chromium. See the [Storybook Vitest integration](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon) and [viewport configuration](https://storybook.js.org/docs/essentials/viewport).
+Vitest runs the stories in Chromium, executes their play functions and fails on accessibility violations. Use `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` to use an installed Google Chrome. [Storybook Vitest integration](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon)
+
+### Visual regression
+
+With Storybook running, use `npm run test:visual -- --update` once to record local references and `npm run test:visual` to compare screenshots. The cases cover desktop, tablet and phone, including the shared layout, Standard header and LAB table and audit view. Review differences before explicitly refreshing references. Use the same browser build and host environment when comparing. The script writes reference and changed screenshots under `output/playwright/storybook-visual/`. Override the URL or artifact path with `STORYBOOK_VISUAL_URL` and `STORYBOOK_VISUAL_DIR`.
+
+## Deployment and URL configuration
+
+Build Storybook with `npm run build:storybook`. Serve the `storybook-static/` directory on the root of a static HTTP(S) origin. The existing app font and brand paths resolve from the origin root. For a subpath deployment, arrange for those assets at the origin root as well. A static host must serve Storybook files directly, including `index.json` and `iframe.html`.
+
+Set `VITE_STORYBOOK_URL` to the actual static Storybook URL in the admin app's Vite build environment, then rebuild the app. The variable is public client configuration. The development default is `http://127.0.0.1:6006/`. Production has no fallback. For separate origins, allow the admin origin to read Storybook's `index.json` via CORS and allow that URL in the app's `connect-src` policy if one is configured. The availability check expects a successful JSON index response. A same-origin deployment can use a root-relative URL. The two build outputs are independent.

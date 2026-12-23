@@ -1,17 +1,20 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect, screen, waitFor, within } from 'storybook/test';
 import { WorkflowExample } from './examples/workflow-example';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 import { AdminWorkflowDialog } from './index';
 
 export default {
-  title: 'Диалоги/AdminWorkflowDialog',
+  title: 'Overlays/Workflow Dialog',
   component: AdminWorkflowDialog,
   tags: ['autodocs'],
-  parameters: storyDocumentation('AdminWorkflowDialog'),
-  render: WorkflowExample,
+  ...exampleControls('Controlled step dialog for validation, progress and operation results.', {
+    cloud: 'Облачное · синхронизация', license: 'Серверное · лицензия', certificate: 'LAB · сертификат', invalid: 'Ошибка проверки',
+  }),
+  render: (args: ComponentProps<typeof WorkflowExample>) => <WorkflowExample key={args.variant } {...args} />,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof WorkflowExample>>;
 
 export const CloudRule: Story = {
   name: 'Облачное · правило синхронизации', args: { variant: 'cloud' },

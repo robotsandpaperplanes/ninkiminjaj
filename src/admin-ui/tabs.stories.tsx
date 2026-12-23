@@ -1,17 +1,20 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { AdminTabs } from './index';
 import { TabsExample } from './examples/examples';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 
 export default {
-  title: 'Страницы/AdminTabs',
+  title: 'Layout/Tabs',
   component: AdminTabs,
   tags: ['autodocs'],
-  parameters: storyDocumentation('AdminTabs'),
-  render: TabsExample,
+  ...exampleControls('Controlled panels with scrollable MUI tabs and keyboard navigation.', {
+    standard: 'Обычные вкладки', disabled: 'Недоступная вкладка', long: 'Длинный список',
+  }, { label: { control: 'text' }, keepMounted: { control: 'boolean' } }),
+  render: (args: ComponentProps<typeof TabsExample>) => <TabsExample key={args.variant } {...args} />,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof TabsExample>>;
 
 export const Keyboard: Story = {
   name: 'Управление с клавиатуры', args: { variant: 'standard' },

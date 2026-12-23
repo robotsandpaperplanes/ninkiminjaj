@@ -134,19 +134,11 @@ test('design-system route is development-only and preserves its product origin',
   finally { delete globalThis.localStorage; }
 });
 
-test('Components is an independent page and round-trips the originating mode route', () => {
-  for (const origin of [
-    { mode: 'cloud', section: 'multi-groups', id: 'group-one', groupTab: 'settings' },
-    { mode: 'on-prem', section: 'network', tab: 'fqdn' },
-    { mode: 'on-prem-lab', section: 'accounts', resourceId: 'demo-account' },
-  ]) {
-    const components = { ...origin, page: 'components' };
-    assert.equal(routePath(components), '/components');
-    assert.deepEqual(parseRoute('/components/', '', '', false, origin), components);
-    assert.equal(routePath({ ...components, page: undefined }), routePath(origin));
-    globalThis.localStorage = { getItem: () => '/components' };
-    try { assert.equal(rememberedRoute(origin.mode).page, undefined); }
-    finally { delete globalThis.localStorage; }
+test('The retired component catalog does not resolve as an administration route', () => {
+  for (const path of ['/components', '/components/', '/components/unknown']) {
+    assert.equal(parseRoute(path, '', '', false), null);
   }
-  assert.equal(parseRoute('/components/unknown'), null);
+  globalThis.localStorage = { getItem: () => '/components' };
+  try { assert.equal(rememberedRoute('cloud').page, undefined); }
+  finally { delete globalThis.localStorage; }
 });

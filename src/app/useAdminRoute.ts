@@ -46,7 +46,6 @@ export function useAdminRoute(allow: (next: AdminRoute) => boolean) {
     history[replace ? 'replaceState' : 'pushState']({
       ...history.state, adminIndex: index.current,
       designSystemOrigin: next.page === 'design-system' ? origin : undefined,
-      componentsOrigin: next.page === 'components' ? origin : undefined,
     }, '', routePath(next));
     routeRef.current = next;
     remember(next);

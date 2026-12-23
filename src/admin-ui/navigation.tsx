@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from 'react';
 import { AppBar, Box, Collapse, List, ListItemButton, ListItemIcon, ListItemText, Stack, Toolbar, Typography } from '@mui/material';
 import { ExpandMoreOutlined } from '@mui/icons-material';
+import { typographyRoles } from '../design-system/tokens/typography';
+import { AdminBrand } from '../shared/AdminBrand';
 import { sidebarIconSx, sidebarRowSx, SidebarSectionHeading, standardSidebarWidth, wideCloudSidebarWidth, wideSidebarQuery, wideSidebarWidth } from '../app/sidebar-ui';
 
 export type AdminAppHeaderProps = {
@@ -17,9 +19,7 @@ export function AdminAppHeader({ appearance, modeControl, menuControl, search, a
     <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0.5, sm: 2 }, flexWrap: 'wrap' }}>
       {menuControl}
       <Stack direction="row" alignItems="center" gap={1.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
-        <Box component="img" src="/brand/mts-mark.svg" alt="" sx={{ width: 28, height: 28 }} />
-        <Box component="img" src={appearance === 'dark' ? '/brand/mts-link.svg' : '/brand/mts-link-dark.svg'}
-          alt="МТС Линк" sx={{ width: 56, height: 29, display: { xs: 'none', sm: 'block' } }} />
+        <AdminBrand dark={appearance === 'dark'} />
         {modeControl}
       </Stack>
       {search}
@@ -70,7 +70,7 @@ export function AdminSidebar({ label, heading, width = 'standard', groups, activ
         event.preventDefault();
         item.onNavigate();
       }}>
-      {icon(item.icon)}<ListItemText primary={item.label} />
+      {icon(item.icon)}<ListItemText primary={item.label} sx={{ my: 0 }} slotProps={{ primary: typographyRoles.navigationItem }} />
     </ListItemButton>;
   }
 
@@ -89,7 +89,7 @@ export function AdminSidebar({ label, heading, width = 'standard', groups, activ
           return <Box key={item.id}>
             <ListItemButton component="button" type="button" aria-expanded={expanded} aria-controls={controls} sx={{ ...sidebarRowSx, width: '100%' }}
               onClick={() => onToggle(item.id, !expanded)}>
-              {icon(item.icon)}<ListItemText primary={item.label} />
+              {icon(item.icon)}<ListItemText primary={item.label} sx={{ my: 0 }} slotProps={{ primary: typographyRoles.navigationItem }} />
               <ExpandMoreOutlined aria-hidden sx={{ fontSize: 18, transform: expanded ? 'scaleY(-1)' : undefined }} />
             </ListItemButton>
             <Collapse id={controls} in={expanded}>{item.items.map(child => link(child, true))}</Collapse>

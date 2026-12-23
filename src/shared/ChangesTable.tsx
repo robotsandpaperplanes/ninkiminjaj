@@ -1,7 +1,7 @@
 import { ArrowForwardOutlined } from '@mui/icons-material';
 import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 
-type ChangesRow = Readonly<{ label: string; before: string; after: string; reduced?: boolean; field?: string }>;
+export type ChangesRow = Readonly<{ label: string; before: string; after: string; reduced?: boolean; field?: string }>;
 
 export function ChangesTable({ rows, showArrow = false }: { rows: readonly ChangesRow[]; showArrow?: boolean }) {
   return <TableContainer component={Paper} variant="outlined">

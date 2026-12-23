@@ -1,17 +1,20 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, screen, within } from 'storybook/test';
 import { EntityDetailsDrawer } from './index';
 import { DrawerExample } from './examples/examples';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 
 export default {
-  title: 'Диалоги/EntityDetailsDrawer',
+  title: 'Overlays/Details Drawer',
   component: EntityDetailsDrawer,
   tags: ['autodocs'],
-  parameters: storyDocumentation('EntityDetailsDrawer'),
-  render: DrawerExample,
+  ...exampleControls('Controlled modal details panel. The host owns draft values, save and close handling.', {
+    edit: 'Редактирование', 'read-only': 'Только просмотр', server: 'Серверное · аккаунт', lab: 'LAB · шаблон', loading: 'Загрузка', pending: 'Сохранение', error: 'Ошибка',
+  }, { title: { control: 'text' }, initiallyOpen: { control: 'boolean' }, withTabs: { control: 'boolean' } }),
+  render: (args: ComponentProps<typeof DrawerExample>, { viewMode }: { viewMode: string }) => <DrawerExample key={args.variant + String(args.initiallyOpen)} {...args} initiallyOpen={viewMode === 'docs' ? false : args.initiallyOpen} />,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof DrawerExample>>;
 
 export const Edit: Story = {
   name: 'Редактирование и сохранение', args: { variant: 'edit' },
@@ -48,3 +51,16 @@ async function open({ canvas, userEvent }: Parameters<NonNullable<Story['play']>
   await userEvent.click(canvas.getByRole('button', { name: 'Открыть сведения' }));
   await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
 }
+
+export const Closed: Story = { name: 'Закрытая панель', args: { variant: 'edit' } };
+export const StandardServer: Story = {
+  name: 'Серверное · аккаунт', args: { variant: 'server', initiallyOpen: true }, globals: { theme: 'light' },
+};
+export const Lab: Story = {
+  name: 'LAB · шаблон с вкладками', args: { variant: 'lab', initiallyOpen: true, withTabs: true },
+  play: async ({ userEvent }) => {
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Показать историю' }));
+    await expect(dialog.getByRole('tabpanel', { name: 'История' })).toHaveTextContent('История изменений');
+  },
+};

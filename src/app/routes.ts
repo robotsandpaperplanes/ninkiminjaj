@@ -11,7 +11,7 @@ export type NetworkTab = 'ip' | 'fqdn' | 'history';
 export type GroupDefaultsTab = 'permissions' | 'settings' | 'products';
 export type AdminRoute = (
   | { mode: 'cloud'; section: CloudSection; id?: string; groupTab?: GroupDefaultsTab; actorId?: string }
-  | { mode: 'on-prem' | 'on-prem-lab'; section: OnPremSection; tab?: NetworkTab }) & { page?: 'design-system' | 'components'; resourceId?: string };
+  | { mode: 'on-prem' | 'on-prem-lab'; section: OnPremSection; tab?: NetworkTab }) & { page?: 'design-system'; resourceId?: string };
 
 function supportsResource(mode: AdminRoute['mode'], section: AdminRoute['section']) {
   return mode === 'cloud' ? section === 'devices' || section === 'integrations'
@@ -30,9 +30,6 @@ export function defaultCloudRoute(): AdminRoute {
 export function parseRoute(pathname: string, search = '', hash = '', internal = designSystemEnabled, origin?: AdminRoute): AdminRoute | null {
   if (pathname === '/design-system' || pathname === '/design-system/') {
     return internal ? { ...(origin ?? defaultCloudRoute()), page: 'design-system' } : null;
-  }
-  if (pathname === '/components' || pathname === '/components/') {
-    return { ...(origin ?? defaultCloudRoute()), page: 'components' };
   }
   const parts = pathname.split('/').filter(Boolean);
   if (!parts.length) return hash === '#employees' || hash === '#api' ? { mode: 'cloud', section: hash.slice(1) as 'employees' | 'api' } : defaultCloudRoute();
@@ -68,9 +65,7 @@ export function routePath(route: AdminRoute): string {
 }
 export function locationRoute(): AdminRoute | null {
   if (typeof location === 'undefined') return null;
-  const componentPath = /^\/components\/?$/.test(location.pathname);
-  const saved = typeof history === 'undefined' ? undefined
-    : componentPath ? history.state?.componentsOrigin : history.state?.designSystemOrigin;
+  const saved = typeof history === 'undefined' ? undefined : history.state?.designSystemOrigin;
   const originUrl = typeof saved === 'string' ? saved.split('?') : undefined;
   const origin = originUrl ? parseRoute(originUrl[0], originUrl[1]) ?? undefined : undefined;
   return parseRoute(location.pathname || '/', location.search || '', location.hash || '', designSystemEnabled, origin);

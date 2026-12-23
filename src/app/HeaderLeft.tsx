@@ -1,20 +1,18 @@
-import { Box, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
+import { AdminBrand } from '../shared/AdminBrand';
 import type { AdminRoute } from './routes';
 import ModeSwitch from './ModeSwitch';
+import { openStorybook } from './storybook';
 
 // One shared composition for Cloud, Standard On-Prem and LAB.
-export default function HeaderLeft({ dark, mode, onModeChange, components, onComponents }: {
+export default function HeaderLeft({ dark, mode, onModeChange, onNotice }: {
   dark: boolean;
   mode: AdminRoute['mode'];
-  components?: boolean;
-  onComponents?: () => void;
+  onNotice: (message: string) => void;
   onModeChange: (mode: AdminRoute['mode']) => void;
 }) {
   return <Stack direction="row" alignItems="center" gap={1.5} sx={{ flex: 1, minWidth: 0 }}>
-    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ flexShrink: 0 }}>
-      <Box component="img" src="/brand/mts-mark.svg" alt="" sx={{ width: 28, height: 28 }} />
-      <Box component="img" src={dark ? '/brand/mts-link.svg' : '/brand/mts-link-dark.svg'} alt="МТС Линк" sx={{ height: 29, width: 56, display: { xs: 'none', sm: 'block' } }} />
-    </Stack>
-    <ModeSwitch mode={mode} onChange={onModeChange} components={components} onComponents={onComponents} />
+    <AdminBrand dark={dark} />
+    <ModeSwitch mode={mode} onChange={onModeChange} onComponents={() => void openStorybook(onNotice)} />
   </Stack>;
 }

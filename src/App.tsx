@@ -46,7 +46,7 @@ import SectionScenariosMenu from './SectionScenariosMenu';
 import ApiSection from './ApiSection';
 import { API_STORAGE, initialApiState, loadApiState } from './api-model';
 import { makeRoleDemo, roleExample, exampleRole, type RoleDemo } from './role-scenarios';
-import { Activity, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, AppBar, Avatar, Box, Button, ButtonBase, Chip, CssBaseline, Dialog,
   DialogActions, DialogContent, DialogTitle, Divider, Drawer, IconButton, InputAdornment,
@@ -71,7 +71,6 @@ import { hydrateGroup, newToken } from './group-model';
 
 // Keep the direct Vite flag here so production builds omit the lazy page chunk.
 const DesignSystemPage = import.meta.env && import.meta.env.DEV ? lazy(() => import('./design-system/pages/DesignSystemPage')) : null;
-const ComponentsPage = lazy(() => import('./admin-ui/ComponentsPage'));
 const designSystemIcon = new URL('./icons/palette_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24 1.svg', import.meta.url).href;
 
 const DATA_KEY = 'mts-link-groups-prototype-v1';
@@ -145,21 +144,12 @@ export default function App() {
   const [monitoringStore] = useState(createMonitoringStore);
   const [operationRequest, setOperationRequest] = useState<OperationRequest | null>(null);
   const designSystem = designSystemEnabled && route.page === 'design-system';
-  const components = route.page === 'components';
-  const internalPage = designSystem || components;
+  const internalPage = designSystem;
   const globalSearchMode = route.mode === 'on-prem' || internalPage ? undefined : route.mode;
   const [initialCloud] = useState(() => route.mode === 'cloud' ? route : rememberedRoute('cloud') as Extract<AdminRoute, { mode: 'cloud' }>);
-  const lastCloudPath = useRef(routePath(initialCloud.page === 'components' ? { ...initialCloud, page: undefined } : initialCloud));
+  const lastCloudPath = useRef(routePath(initialCloud));
   const [dark, setDark] = useState(storedDark);
   const theme = useMemo(() => makeTheme(dark), [dark]);
-  const hiddenOverviewTheme = useMemo(() => ({
-    ...theme,
-    components: {
-      ...theme.components,
-      // Keep the hidden Overview's Drawer inside the suspended subtree.
-      MuiDrawer: { defaultProps: { ModalProps: { disablePortal: true, disableScrollLock: true } } },
-    },
-  }), [theme]);
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
   const wideOverview = useMediaQuery('(min-width:1600px)', { noSsr: true });
   const wideNav = useMediaQuery(wideSidebarQuery, { noSsr: true });
@@ -300,7 +290,6 @@ export default function App() {
   const [labAccountScenario, setLabAccountScenario] = useState<DemoScenario>('success');
   const closeResource = () => navigate({ ...route, resourceId: undefined }, true);
   const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null);
-  useEffect(() => { if (components) setProfileAnchor(null); }, [components]);
   useEffect(() => { setProfileAnchor(null); }, [onPrem]);
   useEffect(() => { try { localStorage.setItem(API_STORAGE, JSON.stringify(apiState)); } catch {} }, [apiState]);
   useEffect(() => { try { localStorage.setItem('mts-link-admin-active-section', activeSection); } catch {} }, [activeSection]);
@@ -399,7 +388,7 @@ export default function App() {
     setNotice(value === 'inherit' ? 'Переопределение сброшено' : 'Индивидуальное разрешение сохранено');
     return true;
   }
-  const activeMenu = components ? 'Компоненты' : designSystem ? 'Design System' : onPrem ? onPremLabels[route.section] : cloudNavigationLabels[cloudSection];
+  const activeMenu = designSystem ? 'Design System' : onPrem ? onPremLabels[route.section] : cloudNavigationLabels[cloudSection];
   const showCloudReset = !internalPage && !onPrem && !productsMode && !chatsModerationMode && !teamsMode && !federationsMode && !securityMode && !remainingMode && !monitoringMode && !auditMode;
   useEffect(() => { document.title = activeMenu + ' · МТС Линк Бизнес'; }, [activeMenu]);
   function sectionNotice(section: string) { setNotice('Раздел «' + section + '» пока не представлен.'); }
@@ -416,13 +405,12 @@ export default function App() {
       <AppBar position="fixed" color="inherit" elevation={0} sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', zIndex: theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0, sm: 2 },
           ...(globalSearchMode && { '@media (min-width: 600px) and (max-width: 767.98px)': { gap: 1 } }) }}>
-          {mobile && !components && <IconButton edge="start" aria-label="Открыть меню" onClick={() => setMobileNav(true)}><MenuOutlined /></IconButton>}
-          <HeaderLeft dark={dark} mode={route.mode} components={components}
-            onComponents={() => { setMobileNav(false); navigate({ ...route, page: 'components' }); }}
+          {mobile && <IconButton edge="start" aria-label="Открыть меню" onClick={() => setMobileNav(true)}><MenuOutlined /></IconButton>}
+          <HeaderLeft dark={dark} mode={route.mode} onNotice={setNotice}
             onModeChange={mode => {
-              if (mode !== route.mode || components) {
+              if (mode !== route.mode) {
                 setMobileNav(false);
-                navigate(mode === route.mode ? { ...route, page: undefined } : switchModeRoute(route, mode));
+                navigate(switchModeRoute(route, mode));
               }
             }} />
           {globalSearchMode &&
@@ -431,7 +419,7 @@ export default function App() {
               onNavigate={next => { setMobileNav(false); setOperationRequest(null); navigate(next); }} />}
           <Tooltip title={dark ? 'Включить светлую тему' : 'Включить тёмную тему'}><IconButton aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} onClick={() => setDark(value => !value)}>{dark ? <LightModeOutlined sx={{ fontSize: 22 }} /> : <DarkModeOutlined sx={{ fontSize: 22 }} />}</IconButton></Tooltip>
           {!internalPage && !onPrem && groupMode && <Tooltip title={roleMode ? 'Поиск ролей' : 'Поиск групп'}><IconButton aria-label={roleMode ? 'Поиск ролей' : 'Поиск групп'} color={searchOpen ? 'primary' : 'default'} onClick={() => { if (selectedGroup) { leaveRef.current?.(); return; } setSearchOpen(v => !v); setQuery(''); }}><SearchOutlined sx={{ fontSize: 22 }} /></IconButton></Tooltip>}
-          {!components && <Tooltip title="Уведомления"><IconButton aria-label="Уведомления" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={() => setNotice('Новых уведомлений нет')}><FlagOutlined sx={{ fontSize: 21 }} /></IconButton></Tooltip>}
+          <Tooltip title="Уведомления"><IconButton aria-label="Уведомления" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} onClick={() => setNotice('Новых уведомлений нет')}><FlagOutlined sx={{ fontSize: 21 }} /></IconButton></Tooltip>
           {lab && !internalPage && <Tooltip title="Обзор системы"><span><IconButton aria-label="Обзор системы" aria-expanded={overviewOpen} aria-controls="lab-overview-panel" disabled={fullOverview} color={overviewOpen ? 'primary' : 'default'} onClick={() => overviewPreference.setOpen(!overviewOpen)}><SpaceDashboardOutlined sx={{ fontSize: 22 }} /></IconButton></span></Tooltip>}
           <Box component="span" id="on-prem-scenarios" sx={{ display: onPrem && !internalPage ? 'inline-flex' : 'none' }} />
           {fullOverview && <SectionScenariosMenu section="Обзор системы" entries={[
@@ -451,29 +439,22 @@ export default function App() {
               if (organizationMode && id !== (organizationToBe ? 'to-be' : 'as-is')) setVersion(id === 'to-be' ? 2 : 1);
               if (roleMode) selectRoleScenario(id);
             }} />}
-          {!components && <Tooltip title="Профиль и оформление"><IconButton aria-label="Профиль и оформление" aria-haspopup="menu" aria-expanded={Boolean(profileAnchor)} onClick={e => setProfileAnchor(e.currentTarget)} sx={{ p: .5, ml: { xs: 0, sm: .5 } }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'action.selected', color: 'primary.main', border: 1, borderColor: 'divider' }}><PersonOutlineOutlined sx={{ fontSize: 21 }} /></Avatar></IconButton></Tooltip>}
+          <Tooltip title="Профиль и оформление"><IconButton aria-label="Профиль и оформление" aria-haspopup="menu" aria-expanded={Boolean(profileAnchor)} onClick={e => setProfileAnchor(e.currentTarget)} sx={{ p: .5, ml: { xs: 0, sm: .5 } }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'action.selected', color: 'primary.main', border: 1, borderColor: 'divider' }}><PersonOutlineOutlined sx={{ fontSize: 21 }} /></Avatar></IconButton></Tooltip>
         </Toolbar>
       </AppBar>
-      <Drawer variant={mobile ? 'temporary' : 'permanent'} open={!components && (!mobile || mobileNav)} onClose={() => setMobileNav(false)}
-        sx={{ ...(components && { display: 'none' }), width: { md: sidebarWidth }, flexShrink: 0, '& .MuiDrawer-paper': { width: sidebarWidth, boxSizing: 'border-box', top: 64, height: 'calc(100% - 64px)', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider' } }}
+      <Drawer variant={mobile ? 'temporary' : 'permanent'} open={!mobile || mobileNav} onClose={() => setMobileNav(false)}
+        sx={{ width: { md: sidebarWidth }, flexShrink: 0, '& .MuiDrawer-paper': { width: sidebarWidth, boxSizing: 'border-box', top: 64, height: 'calc(100% - 64px)', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider' } }}
         ModalProps={{ keepMounted: true }}>
         {sidebar}
       </Drawer>
-      <Box component="main" sx={{ ml: { md: components ? 0 : `${sidebarWidth}px` }, mr: overviewOpen && wideOverview ? `${overviewPanelWidth}px` : 0, minWidth: 0, pt: '64px' }}>
-        <Box sx={{ ...(components ? { p: { xs: 2, sm: 3, md: 5 }, maxWidth: 1500 } : designSystem || fullOverview || route.mode === 'on-prem'
+      <Box component="main" sx={{ ml: { md: `${sidebarWidth}px` }, mr: overviewOpen && wideOverview ? `${overviewPanelWidth}px` : 0, minWidth: 0, pt: '64px' }}>
+        <Box sx={{ ...(designSystem || fullOverview || route.mode === 'on-prem'
           ? { p: { xs: 2, sm: 3, md: lab ? 3 : 5 }, maxWidth: lab ? 'none' : 1500 } : adminPageFrame), minWidth: 0, mx: 'auto' }}>
-          {components && <Suspense fallback={<Typography>Загрузка компонентов…</Typography>}>
-            <ComponentsPage onBack={() => navigate({ ...route, page: undefined })} />
-          </Suspense>}
           {designSystem && DesignSystemPage && <Suspense fallback={<Typography>Загрузка дизайн-системы…</Typography>}><DesignSystemPage dark={dark} onBack={() => navigate({ ...route, page: undefined })} /></Suspense>}
           <ProductInstallationVariant lab={false}><OnPremAdmin active={route.mode === 'on-prem' && !internalPage} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} /></ProductInstallationVariant>
           <LabSessionContext.Provider value={labSession}><ProductInstallationVariant lab><OverviewOperationContext.Provider value={operationRequest}>
             <OnPremAdmin accountScenario={{ value: labAccountScenario, change: setLabAccountScenario }} resourceId={lab ? route.resourceId : undefined} onCloseResource={closeResource} active={lab && !internalPage} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
-            {(fullOverview || (overviewRoute && components)) && <Activity mode={components ? 'hidden' : 'visible'}>
-              <ThemeProvider theme={components ? hiddenOverviewTheme : theme}>
-                <Overview full serviceAction={openServiceAction} navigate={labNavigate} openOperation={openOverviewOperation} />
-              </ThemeProvider>
-            </Activity>}
+            {fullOverview && <Overview full serviceAction={openServiceAction} navigate={labNavigate} openOperation={openOverviewOperation} />}
           </OverviewOperationContext.Provider></ProductInstallationVariant></LabSessionContext.Provider>
           <EmployeeLifecyclePolicyContext.Provider value={{ policy: employeeLifecyclePolicy, setPolicy: setEmployeeLifecyclePolicy }}><ModeVisibility.Provider value={!onPrem && !internalPage}><Box hidden={onPrem || internalPage} sx={{ display: onPrem || internalPage ? 'none' : 'block' }}>
           <ModeVisibility.Provider value={!onPrem && !internalPage && remainingMode}><Box hidden={!remainingMode} sx={{ display: remainingMode ? 'block' : 'none' }}><RemainingCloudPages devices={devices} resourceId={route.mode === 'cloud' ? route.resourceId : undefined} onCloseResource={closeResource} section={remainingMode ? activeSection as RemainingCloudSection : 'branding'} notify={setNotice} /></Box></ModeVisibility.Provider>
@@ -605,7 +586,7 @@ export default function App() {
         </ButtonBase>)}
       </DialogContent><DialogActions sx={{ px: 3, py: 2 }}><Button variant="contained" onClick={() => setDefaultsOpen(false)}>Понятно</Button></DialogActions>
     </Dialog>
-    <Menu anchorEl={components ? null : profileAnchor} open={!components && Boolean(profileAnchor)} onClose={() => setProfileAnchor(null)} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }} transformOrigin={{ horizontal: 'right', vertical: 'top' }} slotProps={{ paper: { sx: { width: 255, mt: 1 } } }}>
+    <Menu anchorEl={profileAnchor} open={Boolean(profileAnchor)} onClose={() => setProfileAnchor(null)} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }} transformOrigin={{ horizontal: 'right', vertical: 'top' }} slotProps={{ paper: { sx: { width: 255, mt: 1 } } }}>
       <Box sx={{ px: 2, py: 1 }}><Typography variant="subtitle1">{onPrem ? 'Администратор сервера' : 'Администратор организации'}</Typography><Typography variant="caption" color="text.secondary">{onPrem ? 'Серверное администрирование' : organization.overview.name}</Typography></Box><Divider />
       <MenuItem onClick={() => { setDark(false); setProfileAnchor(null); }}><ListItemIcon><LightModeOutlined fontSize="small" /></ListItemIcon><ListItemText>Светлая тема</ListItemText>{!dark && <CheckOutlined fontSize="small" color="primary" />}</MenuItem>
       <MenuItem onClick={() => { setDark(true); setProfileAnchor(null); }}><ListItemIcon><DarkModeOutlined fontSize="small" /></ListItemIcon><ListItemText>Тёмная тема</ListItemText>{dark && <CheckOutlined fontSize="small" color="primary" />}</MenuItem>

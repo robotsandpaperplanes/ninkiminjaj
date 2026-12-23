@@ -22,8 +22,6 @@ const preview: Preview = {
       desktop: { name: 'Рабочий стол', styles: { width: '1440px', height: '1000px' } },
       wide: { name: 'Широкий экран', styles: { width: '1600px', height: '1000px' } },
     } },
-    options: { storySort: { order: ['Навигация', 'Страницы', 'Данные', 'Диалоги', 'Поиск'] } },
-    controls: { disable: true },
   },
   decorators: [
     (Story, { globals }) => <ThemeProvider theme={globals.theme === 'light' ? themes.light : themes.dark}>

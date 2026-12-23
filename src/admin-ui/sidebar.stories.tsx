@@ -1,17 +1,20 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { AdminSidebar } from './index';
 import { SidebarExample } from './examples/examples';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 
 export default {
-  title: 'Навигация/AdminSidebar',
+  title: 'Navigation/Sidebar',
   component: AdminSidebar,
   tags: ['autodocs'],
-  parameters: storyDocumentation('AdminSidebar'),
-  render: SidebarExample,
+  ...exampleControls('Controlled navigation tree using the application’s section headings, widths and row styles.', {
+    cloud: 'Облачное', server: 'Серверное', lab: 'Серверное (LAB)', long: 'Длинное меню LAB',
+  }, { heading: { control: 'text' }, initiallyExpanded: { control: 'boolean' } }),
+  render: (args: ComponentProps<typeof SidebarExample>) => <SidebarExample key={args.variant + String(args.initiallyExpanded)} {...args} />,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof SidebarExample>>;
 
 export const Cloud: Story = {
   name: 'Облачное', args: { variant: 'cloud' },
@@ -31,3 +34,5 @@ export const Long: Story = {
     await expect(nav.scrollHeight).toBeGreaterThan(nav.clientHeight);
   },
 };
+
+export const Expanded: Story = { name: 'Раздел раскрыт', args: { variant: 'lab', initiallyExpanded: true } };
