@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useArgs, useGlobals } from 'storybook/preview-api';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { makeTheme } from '../theme';
+import { storybookFontFamily } from '../../.storybook/typography';
 import { AdminAppHeader, type AdminHeaderAppearance } from './index';
 import { HeaderExample, type HeaderStoryArgs } from './examples/header-example';
 
@@ -181,7 +182,7 @@ export const DarkAppearance: Story = {
   },
 };
 
-const testThemes = { dark: makeTheme(true), light: makeTheme(false) };
+const testThemes = { dark: makeTheme(true, storybookFontFamily), light: makeTheme(false, storybookFontFamily) };
 
 // Portable stories have no manager to apply UPDATE_GLOBALS.
 function ThemeCallbackExample({ onAppearanceChange, ...args }: HeaderStoryArgs) {

@@ -4,7 +4,7 @@ const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   stories: ['../src/admin-ui/**/*.mdx', '../src/admin-ui/**/*.stories.tsx'],
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
-  staticDirs: ['../public'],
+  staticDirs: ['../public', { from: './fonts', to: '/storybook-fonts' }],
   storySorts: [{ order: [
     'Introduction', 'Foundations', ['Theme', 'Typography', 'Colors', 'Spacing', 'Icons'],
     'Navigation', ['App Header', 'Sidebar', 'Breadcrumb'], 'Layout', ['Admin Page Layout', 'Page Header', 'Tabs'],

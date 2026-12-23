@@ -5,10 +5,11 @@ import { themes as storybookThemes } from 'storybook/theming';
 import { colorVariables } from '../src/design-system/catalog';
 import { makeTheme } from '../src/theme';
 import '../src/styles.css';
+import { storybookFontFamily } from './typography';
 
 // Keep Docs blocks in the lazy Docs bundle so the renderer can resolve its MDX provider.
 const ComponentDocs = lazy(() => import('./component-docs'));
-const themes = { dark: makeTheme(true), light: makeTheme(false) };
+const themes = { dark: makeTheme(true, storybookFontFamily), light: makeTheme(false, storybookFontFamily) };
 const preview: Preview = {
   globalTypes: {
     theme: {
@@ -20,7 +21,8 @@ const preview: Preview = {
   },
   initialGlobals: { theme: 'dark' },
   parameters: {
-    docs: { theme: storybookThemes.dark, page: () => <Suspense fallback={null}><ComponentDocs /></Suspense>, canvas: { layout: 'fullscreen' } },
+    docs: { theme: { ...storybookThemes.dark, fontBase: storybookFontFamily },
+      page: () => <Suspense fallback={null}><ComponentDocs /></Suspense>, canvas: { layout: 'fullscreen' } },
     backgrounds: { disable: true },
     a11y: { test: 'error' },
     viewport: { options: {
