@@ -14,7 +14,7 @@ declare module '@mui/material/styles' {
 }
 
 // Keep one factory and the established ThemeProvider for both applications.
-export function makeTheme(dark: boolean) {
+export function makeTheme(dark: boolean, fontFamily = sharedTypography.fontFamily) {
   const mode = dark ? 'dark' : 'light';
   const palette = sharedPalettes[mode];
   const colors = sharedSemanticColors(mode);
@@ -22,7 +22,7 @@ export function makeTheme(dark: boolean) {
     palette,
     foundation: { colors, typography: typographyRoles },
     shape: { borderRadius: 8 },
-    typography: sharedTypography,
+    typography: { ...sharedTypography, fontFamily },
     components: {
       MuiCssBaseline: { styleOverrides: theme => ({ ':root': colorVariables(theme) }) },
       MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 4, minHeight: 36 } } },

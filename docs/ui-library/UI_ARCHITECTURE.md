@@ -1,6 +1,6 @@
 # Admin UI architecture
 
-The in-repository public API is [src/admin-ui/index.ts](../../src/admin-ui/index.ts). Consumers render these components under the project's [MUI theme factory](../../src/theme.ts). Storybook uses that same factory with the app's Roboto files, global styles, Material icons, and brand assets. The header reuses the shared brand, the sidebar uses the app's navigation styling, the page layout exposes its page header, breadcrumb and tab styling for reuse, and the audit view uses the existing changes table.
+The in-repository public API is [src/admin-ui/index.ts](../../src/admin-ui/index.ts). Consumers render these components under the project's [MUI theme factory](../../src/theme.ts). Storybook uses the same factory, global styles, Material icons, and brand assets, with Inter for the manager, Docs, and component previews. The admin app uses Roboto. The header reuses the shared brand, the sidebar uses the app's navigation styling, the page layout exposes its page header, breadcrumb and tab styling for reuse, and the audit view uses the existing changes table.
 
 | Layer | Responsibility |
 | --- | --- |
@@ -47,6 +47,8 @@ npm run build:storybook
 Open [Storybook directly](http://127.0.0.1:6006/). Start with **Playground** for each of the 14 component families. Canvas exposes Controls for public scalar props and fixture state, with Actions for instrumented callbacks. Platform presets provide starting points for actual mode differences. Use **Reset controls** to restore story args and **Reload story** to reset in-canvas interactions.
 
 The global theme toolbar controls the previewed MUI components. The App Header theme button updates that same setting. The manager and Docs use independent dark themes. Autodocs shows one interactive Playground, a property reference, and integration code. Switch the Canvas viewport between 320, 390, 768, 1024, 1280, 1440, 1600, and 1920px without leaving the story.
+
+Storybook serves the [Google Fonts Inter](https://fonts.google.com/specimen/Inter) Latin and Cyrillic subsets, including both extended subsets and variable upright and italic weights. The webfonts and SIL Open Font License are bundled in [`.storybook/fonts`](../../.storybook/fonts). **Foundations → Typography** includes Serbian Cyrillic, Serbian Latin, Macedonian, and extended Cyrillic samples. The bundled fonts use the default Cyrillic shapes in italic and cover part of the extended Cyrillic Unicode blocks.
 
 Regression stories retain their original IDs. The sidebar excludes the `regression` tag by default. Use its tag filter or direct story links to inspect keyboard, error, destructive, and visual cases. Dedicated regression stories may lock a theme or viewport for repeatability.
 
