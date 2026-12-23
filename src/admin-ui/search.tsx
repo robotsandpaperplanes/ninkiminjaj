@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, IconButton, LinearProgress, ListSubheader, Stack, TextField, Typography } from '@mui/material';
 import { CloseOutlined, SearchOutlined } from '@mui/icons-material';
+import type { HeaderSearchTriggerProps } from '../shared/HeaderSearchTrigger';
 
 export type SearchResult = { id: string; title: string; description?: string; icon?: ReactNode };
 export type SearchGroup = { id: string; label: string; results: readonly SearchResult[] };
@@ -15,9 +16,10 @@ export type GlobalSearchProps = {
   loading?: boolean;
   error?: string;
   shortcut?: 'control' | 'meta';
+  renderTrigger?: (trigger: HeaderSearchTriggerProps) => ReactNode;
 };
 
-export function GlobalSearch({ open, onOpenChange, query, onQueryChange, groups, onSelect, loading, error, shortcut }: GlobalSearchProps) {
+export function GlobalSearch({ open, onOpenChange, query, onQueryChange, groups, onSelect, loading, error, shortcut, renderTrigger }: GlobalSearchProps) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [activeId, setActiveId] = useState<string>();
@@ -68,10 +70,10 @@ export function GlobalSearch({ open, onOpenChange, query, onQueryChange, groups,
   }
 
   return <>
-    <Button startIcon={<SearchOutlined />} onClick={focusAndOpen} aria-haspopup="dialog"
+    {renderTrigger ? renderTrigger({ onClick: focusAndOpen, shortcut }) : <Button startIcon={<SearchOutlined />} onClick={focusAndOpen} aria-haspopup="dialog"
       aria-keyshortcuts={shortcut ? (shortcut === 'meta' ? 'Meta+K' : 'Control+K') : undefined}>
       Поиск
-    </Button>
+    </Button>}
     <Dialog open={open} onClose={() => onOpenChange(false)} aria-labelledby={`${id}-title`} fullWidth maxWidth="sm">
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ pr: 1 }}>
         <DialogTitle id={`${id}-title`}>Глобальный поиск</DialogTitle>

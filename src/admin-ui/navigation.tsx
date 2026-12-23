@@ -1,32 +1,10 @@
 import { useId, type ReactNode } from 'react';
-import { AppBar, Box, Collapse, List, ListItemButton, ListItemIcon, ListItemText, Stack, Toolbar, Typography } from '@mui/material';
+import { Box, Collapse, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import { ExpandMoreOutlined } from '@mui/icons-material';
 import { typographyRoles } from '../design-system/tokens/typography';
-import { AdminBrand } from '../shared/AdminBrand';
 import { sidebarIconSx, sidebarRowSx, SidebarSectionHeading, standardSidebarWidth, wideCloudSidebarWidth, wideSidebarQuery, wideSidebarWidth } from '../app/sidebar-ui';
 
-export type AdminAppHeaderProps = {
-  appearance: 'light' | 'dark';
-  modeControl?: ReactNode;
-  menuControl?: ReactNode;
-  search?: ReactNode;
-  actions?: ReactNode;
-  position?: 'static' | 'sticky' | 'fixed';
-};
-
-export function AdminAppHeader({ appearance, modeControl, menuControl, search, actions, position = 'static' }: AdminAppHeaderProps) {
-  return <AppBar position={position} color="inherit" elevation={0} sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
-    <Toolbar sx={{ minHeight: '64px !important', px: { xs: 1, sm: 2, md: 3 }, gap: { xs: 0.5, sm: 2 }, flexWrap: 'wrap' }}>
-      {menuControl}
-      <Stack direction="row" alignItems="center" gap={1.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
-        <AdminBrand dark={appearance === 'dark'} />
-        {modeControl}
-      </Stack>
-      {search}
-      {actions && <Stack direction="row" alignItems="center" sx={{ flexWrap: 'wrap' }}>{actions}</Stack>}
-    </Toolbar>
-  </AppBar>;
-}
+export * from './app-header';
 
 export type SidebarWidth = 'standard' | 'cloud' | 'lab';
 
