@@ -44,15 +44,14 @@ export function SidebarExample({ variant, heading = 'Демонстрацион�
 
   const peopleId = cloud ? 'employees' : 'accounts';
   const actionLabel = cloud ? 'Добавить сотрудника' : 'Добавить аккаунт';
-  const baseGroups = cloud ? cloudSidebarGroups(heading, target, label => setNotice(`Раздел «${label}» пока недоступен.`))
-    : onPremSidebarGroups({ organizationName: heading, lab, scenario: 'full', target: section => target(onPremSidebarItemId(section)) });
-  const groups = baseGroups.map(group => ({
+  const addAction = showAddAction ? { disabled: addActionDisabled,
+    onClick: () => { onAddClick?.(actionLabel); setNotice(`Выбрано действие «${actionLabel}»`); } } : undefined;
+  const baseGroups = cloud ? cloudSidebarGroups(heading, target, label => setNotice(`Раздел «${label}» пока недоступен.`), addAction)
+    : onPremSidebarGroups({ organizationName: heading, lab, scenario: 'full', addAccount: addAction,
+      target: section => target(onPremSidebarItemId(section)) });
+  const groups = peopleLabel === undefined ? baseGroups : baseGroups.map(group => ({
     ...group,
-    items: group.items.map(item => item.id === peopleId && !('items' in item) ? {
-      ...item, label: peopleLabel ?? item.label, trailingIndicator: undefined,
-      action: showAddAction ? { label: actionLabel, icon: item.trailingIndicator, disabled: addActionDisabled,
-        onClick: () => { onAddClick?.(actionLabel); setNotice(`Выбрано действие «${actionLabel}»`); } } : undefined,
-    } : item),
+    items: group.items.map(item => item.id === peopleId && !('items' in item) ? { ...item, label: peopleLabel } : item),
   }));
 
   const sidebar = <AdminSidebar label={label} width={width ?? (cloud ? 'cloud' : lab ? 'lab' : 'standard')} showIcons={showIcons}

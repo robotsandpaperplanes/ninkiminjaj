@@ -10,10 +10,11 @@ type Props = {
   activeSection?: CloudSection;
   onNavigate: (section: CloudSection) => void;
   onNotice: (label: string) => void;
+  onAddEmployee: () => void;
 };
 
-export default function CloudSidebar({ organizationName, activeSection, onNavigate, onNotice }: Props) {
-  const groups = cloudSidebarGroups(organizationName, section => ({ onNavigate: () => onNavigate(section) }), onNotice);
+export default function CloudSidebar({ organizationName, activeSection, onNavigate, onNotice, onAddEmployee }: Props) {
+  const groups = cloudSidebarGroups(organizationName, section => ({ onNavigate: () => onNavigate(section) }), onNotice, { onClick: onAddEmployee });
   const activeBranch = groups.flatMap(group => group.items)
     .find(item => 'items' in item && item.items.some(child => child.id === activeSection))?.id;
   const [expandedIds, setExpanded] = useState<readonly string[]>(() => activeBranch ? [activeBranch] : []);

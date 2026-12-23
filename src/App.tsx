@@ -9,7 +9,7 @@ import RoleAuditPage from './cloud/RoleAuditPage';
 import { commitRoleUpdate, groupAuditEvents, isStoredRoleEvent, recordPermissionOverride, sampleRoleEvents, type RoleUpdate, type RoleWorkingCopy } from './cloud/role-audit';
 import EmployeeProfilePage, { MissingEmployee } from './cloud/EmployeeProfilePage';
 import { readEmployeeOverrides, resolveEmployeeAccess, type OverrideKey, type OverrideValue } from './cloud/employee-access';
-import { writeWorkingCopy } from './shared/admin-ui';
+import { FormDialog, writeWorkingCopy } from './shared/admin-ui';
 import MonitoringPage from './cloud/monitoring/MonitoringPage';
 import RemainingCloudPages from './cloud/RemainingCloudPages';
 import ProductsOverview from './cloud/ProductsOverview';
@@ -22,6 +22,8 @@ import { ProductInstallation, ProductInstallationVariant } from './on-prem/Produ
 import { ModeVisibility } from './app/ModeVisibility';
 import OnPremAdmin from './on-prem/OnPremAdmin';
 import OnPremSidebar from './on-prem/OnPremSidebar';
+import { AddAccountDialog } from './on-prem/Accounts';
+import { accountsAvailable } from './on-prem/accounts-model';
 import HeaderLeft from './app/HeaderLeft';
 import GlobalSearch from './app/search/GlobalSearch';
 import { useFeatureState } from './cloud/feature-state';
@@ -287,7 +289,15 @@ export default function App() {
   const [resetOpen, setResetOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const devices = useFeatureState('devices', devicesSeed, isDevices, setNotice);
+  const [standardAccountScenario, setStandardAccountScenario] = useState<DemoScenario>('success');
   const [labAccountScenario, setLabAccountScenario] = useState<DemoScenario>('success');
+  const [addPersonPath, setAddPersonPath] = useState<string | null>(null);
+  const currentPath = routePath(route);
+  const addAccountAvailable = accountsAvailable(lab ? labAccountScenario : standardAccountScenario);
+  const addPersonOpen = addPersonPath === currentPath;
+  const openAddPerson = () => setAddPersonPath(currentPath);
+  const closeAddPerson = () => setAddPersonPath(null);
+  useEffect(() => { setAddPersonPath(null); }, [currentPath]);
   const closeResource = () => navigate({ ...route, resourceId: undefined }, true);
   const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null);
   useEffect(() => { setProfileAnchor(null); }, [onPrem]);
@@ -395,8 +405,10 @@ export default function App() {
 
 
   const sidebar = onPrem ? <OnPremSidebar key={route.mode} lab={lab} organizationName={organization.overview.name} activeSection={route.section}
+    addAccount={{ onClick: openAddPerson, disabled: !addAccountAvailable }}
     onNavigate={section => { setMobileNav(false); setOperationRequest(null); navigate({ mode: lab ? 'on-prem-lab' : 'on-prem', section, ...(section === 'network' ? { tab: 'ip' as const } : {}) }); }} />
     : <CloudSidebar organizationName={organization.overview.name} activeSection={internalPage ? undefined : cloudSection}
+      onAddEmployee={openAddPerson}
       onNavigate={section => { setMobileNav(false); openSection(section); }}
       onNotice={label => { setMobileNav(false); sectionNotice(label); }} />;
 
@@ -451,9 +463,11 @@ export default function App() {
         <Box sx={{ ...(designSystem || fullOverview || route.mode === 'on-prem'
           ? { p: { xs: 2, sm: 3, md: lab ? 3 : 5 }, maxWidth: lab ? 'none' : 1500 } : adminPageFrame), minWidth: 0, mx: 'auto' }}>
           {designSystem && DesignSystemPage && <Suspense fallback={<Typography>Загрузка дизайн-системы…</Typography>}><DesignSystemPage dark={dark} onBack={() => navigate({ ...route, page: undefined })} /></Suspense>}
-          <ProductInstallationVariant lab={false}><OnPremAdmin active={route.mode === 'on-prem' && !internalPage} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} /></ProductInstallationVariant>
+          <ProductInstallationVariant lab={false}><OnPremAdmin accountScenario={{ value: standardAccountScenario, change: setStandardAccountScenario }} onAddAccount={openAddPerson}
+            active={route.mode === 'on-prem' && !internalPage} section={route.mode === 'on-prem' ? route.section : 'certificates'} networkTab={route.mode === 'on-prem' && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem', section: 'network', tab })} notify={setNotice} /></ProductInstallationVariant>
           <LabSessionContext.Provider value={labSession}><ProductInstallationVariant lab><OverviewOperationContext.Provider value={operationRequest}>
-            <OnPremAdmin accountScenario={{ value: labAccountScenario, change: setLabAccountScenario }} resourceId={lab ? route.resourceId : undefined} onCloseResource={closeResource} active={lab && !internalPage} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
+            <OnPremAdmin accountScenario={{ value: labAccountScenario, change: setLabAccountScenario }} onAddAccount={openAddPerson}
+              resourceId={lab ? route.resourceId : undefined} onCloseResource={closeResource} active={lab && !internalPage} section={lab ? route.section : 'certificates'} networkTab={lab && route.section === 'network' ? route.tab : undefined} onNetworkTabChange={tab => navigate({ mode: 'on-prem-lab', section: 'network', tab })} notify={setNotice} />
             {fullOverview && <Overview full serviceAction={openServiceAction} navigate={labNavigate} openOperation={openOverviewOperation} />}
           </OverviewOperationContext.Provider></ProductInstallationVariant></LabSessionContext.Provider>
           <EmployeeLifecyclePolicyContext.Provider value={{ policy: employeeLifecyclePolicy, setPolicy: setEmployeeLifecyclePolicy }}><ModeVisibility.Provider value={!onPrem && !internalPage}><Box hidden={onPrem || internalPage} sx={{ display: onPrem || internalPage ? 'none' : 'block' }}>
@@ -554,6 +568,10 @@ export default function App() {
     </Box>
 
     <LabSessionContext.Provider value={labSession}><OverviewPanel open={overviewOpen} persistent={wideOverview} onClose={() => overviewPreference.setOpen(false)} navigate={labNavigate} openOperation={openOverviewOperation} /></LabSessionContext.Provider>
+    {onPrem ? <AddAccountDialog open={addPersonOpen && addAccountAvailable} onClose={closeAddPerson} />
+      : <FormDialog title="Добавить сотрудника" open={addPersonOpen} onClose={closeAddPerson}>
+        <Box sx={{ minHeight: 160 }} />
+      </FormDialog>}
     <Dialog open={!internalPage && !onPrem && edit !== null} onClose={closeGroup} fullWidth maxWidth="sm" fullScreen={phone} aria-labelledby="group-dialog-title">
       <DialogHeading title={roleMode ? 'Создать роль' : edit === 'new' ? 'Добавить группу' : 'Настройки группы'} subtitle={roleMode ? 'Организация / Роли' : 'Организация / Группы'} onClose={closeGroup} />
       <Box component="form" onSubmit={e => { e.preventDefault(); saveGroup(); }}>
