@@ -4,11 +4,11 @@ import { CheckOutlined, ExpandMoreOutlined } from '@mui/icons-material';
 
 const modeLabels = { cloud: 'Cloud', 'on-prem': 'On-prem', 'on-prem-lab': 'On-prem lab' } as const;
 
-type Mode = keyof typeof modeLabels;
+export type AdminMode = keyof typeof modeLabels;
 
 export default function ModeSwitch({ mode, onChange, onComponents }: {
-  mode: Mode;
-  onChange: (mode: Mode) => void;
+  mode: AdminMode;
+  onChange?: (mode: AdminMode) => void;
   onComponents?: () => void;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -18,7 +18,7 @@ export default function ModeSwitch({ mode, onChange, onComponents }: {
       {modeLabels[mode]}
     </Button>
     <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
-      {(['cloud', 'on-prem', 'on-prem-lab'] as const).map(value => <MenuItem key={value} selected={mode === value} onClick={() => { setAnchor(null); onChange(value); }}>
+      {(['cloud', 'on-prem', 'on-prem-lab'] as const).map(value => <MenuItem key={value} selected={mode === value} disabled={!onChange} onClick={() => { setAnchor(null); onChange?.(value); }}>
         <ListItemText>{modeLabels[value]}</ListItemText>
         {mode === value && <CheckOutlined color="primary" fontSize="small" sx={{ ml: 2 }} />}
       </MenuItem>)}

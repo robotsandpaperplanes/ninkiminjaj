@@ -9,6 +9,9 @@ const cases = [
   { id: 'layout-admin-page-layout--cloud-parent', width: 1440, height: 900, selector: 'h1' },
   { id: 'layout-admin-page-layout--narrow', width: 390, height: 844, selector: 'h1' },
   { id: 'navigation-app-header--standard-server', width: 1440, height: 900, selector: 'header' },
+  { id: 'navigation-app-header--mobile', width: 390, height: 844, selector: 'header' },
+  { id: 'navigation-app-header--tablet', width: 768, height: 900, selector: 'header' },
+  { id: 'navigation-app-header--long-corporate-logo', width: 320, height: 720, selector: 'header' },
   { id: 'data-display-data-table--lab', width: 768, height: 900, selector: 'table' },
   { id: 'audit-audit-event-details--lab-operation', width: 390, height: 844, selector: 'dl' },
 ];

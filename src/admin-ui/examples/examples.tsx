@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, IconButton, Paper, MenuItem, Stack, Tab, TextField, Typography, useTheme } from '@mui/material';
-import { FlagOutlined, GroupsOutlined, MenuOutlined, PersonOutlineOutlined, SpaceDashboardOutlined } from '@mui/icons-material';
-import ModeSwitch from '../../app/ModeSwitch';
-import { AdminAppHeader, AdminDataTable, AdminPageLayout, AdminSidebar, AdminTabs, ConfirmationDialog, EntityDetailsDrawer, GlobalSearch,
-  type AdminAppHeaderProps, type AdminSidebarProps, type GlobalSearchProps, type SearchGroup, type SearchResult, type TableSort } from '..';
+import { Alert, Box, Button, Chip, IconButton, Paper, MenuItem, Stack, Tab, TextField, Typography } from '@mui/material';
+import { FlagOutlined, GroupsOutlined, SpaceDashboardOutlined } from '@mui/icons-material';
+import { AdminDataTable, AdminPageLayout, AdminSidebar, AdminTabs, ConfirmationDialog, EntityDetailsDrawer, GlobalSearch,
+  type AdminSidebarProps, type GlobalSearchProps, type SearchGroup, type SearchResult, type TableSort } from '..';
 
 type Mode = 'cloud' | 'server' | 'lab';
 
@@ -36,28 +35,6 @@ export function TabsExample({ variant, label = 'Разделы настроек'
     { id: 'access', label: 'Права доступа', content: 'Параметры доступа', disabled: variant === 'disabled' },
     ...(variant === 'long' ? ['Уведомления', 'Сеть', 'Безопасность', 'Продукты'].map((label, index) => ({ id: 'more-' + index, label, content: label })) : []),
   ]} />;
-}
-
-const adminMode = { cloud: 'cloud', server: 'on-prem', lab: 'on-prem-lab' } as const;
-
-export function HeaderExample({ variant, position, showActions = true }: {
-  variant: string; position?: AdminAppHeaderProps['position']; showActions?: boolean;
-}) {
-  const theme = useTheme();
-  const [mode, setMode] = useState(adminMode[variant as Mode]);
-  const [action, setAction] = useState('');
-  return <Stack gap={1}>
-    <AdminAppHeader appearance={theme.palette.mode} position={position}
-      modeControl={<ModeSwitch mode={mode} onChange={setMode} />}
-      menuControl={<IconButton aria-label="Открыть меню" sx={{ display: { md: 'none' } }} onClick={() => setAction('Открыто меню')}><MenuOutlined /></IconButton>}
-      search={mode !== 'on-prem' && <SearchExample key={mode} variant={mode === 'on-prem-lab' ? 'lab' : 'cloud'} />}
-      actions={showActions && <>
-        <IconButton aria-label="Уведомления" onClick={() => setAction('Новых уведомлений нет')}><FlagOutlined /></IconButton>
-        {mode === 'on-prem-lab' && <IconButton aria-label="Обзор системы" onClick={() => setAction('Открыт обзор системы')}><SpaceDashboardOutlined /></IconButton>}
-        <IconButton aria-label="Профиль" onClick={() => setAction('Открыт профиль')}><PersonOutlineOutlined /></IconButton>
-      </>} />
-    {action && <Typography role="status">{action}</Typography>}
-  </Stack>;
 }
 
 export function SidebarExample({ variant, heading, initiallyExpanded = false }: {
