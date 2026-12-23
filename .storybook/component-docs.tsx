@@ -5,7 +5,8 @@ export default function ComponentDocs() {
   const { story } = useOf('story', ['story']);
   const { controls, docs } = story.parameters;
   const editable: string[] = controls?.include ?? [];
-  const reference = Object.keys(story.argTypes).filter(name => !editable.includes(name) && !story.argTypes[name]?.table?.disable);
+  const reference = Object.entries(story.argTypes).filter(([, argType]) => !argType?.table?.disable)
+    .map(([name, argType]) => argType?.name || name).filter(name => !editable.includes(name));
 
   return <>
     <Title />
