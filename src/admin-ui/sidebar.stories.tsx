@@ -9,11 +9,12 @@ export default {
   title: 'Navigation/Sidebar',
   component: AdminSidebar,
   tags: ['autodocs'],
-  ...exampleControls("Uses the application’s navigation trees and leading icons. Cloud includes Employees and its product branches. On-Prem uses Accounts and server settings. LAB adds System Overview. The optional right-side button requests Add Employee or Add Account independently of the row link. The host owns routing, expansion, and the add workflow. Give the rail a bounded height for scrolling. Below 900px the example shows the sidebar in a temporary drawer.", {
+  ...exampleControls("Uses the application’s navigation trees and leading icons. Cloud includes Employees and its product branches. On-Prem uses Accounts and server settings. LAB adds System Overview. Long labels wrap with the icon aligned to the first line. Hover highlights the full width of a row with an add action, and the button has its own hover state and callback. The host owns routing, expansion, and the add workflow. Give the rail a bounded height for scrolling. Below 900px the example shows the sidebar in a temporary drawer.", {
     cloud: 'Cloud', server: 'On-Prem', lab: 'On-Prem LAB', long: 'Длинное меню LAB',
   }, {
     heading: { name: 'Организация', control: 'text', table: { category: 'Навигация' } },
     label: { name: 'Название области навигации', control: 'text', table: { category: 'Навигация' } },
+    peopleLabel: { name: 'Название пункта сотрудников или аккаунтов', control: 'text', table: { category: 'Навигация' } },
     width: { name: 'Ширина на широком экране', control: { type: 'select', labels: { standard: '240 px', lab: '280 px', cloud: '320 px' } },
       options: ['standard', 'lab', 'cloud'], table: { category: 'Навигация' } },
     initiallyExpanded: { name: 'Раскрыть раздел встреч', control: 'boolean', table: { category: 'Навигация' } },
@@ -83,6 +84,21 @@ export const IndependentAction: Story = {
     await userEvent.click(employees);
     await expect(args.onNavigate).toHaveBeenCalledExactlyOnceWith('employees');
     await expect(args.onAddClick).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const WrappedAction: Story = {
+  tags: ['regression', '!autodocs'], name: 'Двухстрочный пункт с кнопкой',
+  args: { variant: 'server', width: 'standard', peopleLabel: 'Учётные записи команды' },
+  play: async ({ args, canvas }) => {
+    const row = canvas.getByRole('link', { name: args.peopleLabel });
+    const label = canvas.getByText('Учётные записи команды');
+    const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+    const text = label.getBoundingClientRect();
+    const icon = row.querySelector('.MuiListItemIcon-root')!.getBoundingClientRect();
+    await expect(text.height).toBeCloseTo(2 * lineHeight, 0);
+    await expect(icon.top + icon.height / 2).toBeCloseTo(text.top + lineHeight / 2, 0);
+    await expect(canvas.getByRole('button', { name: 'Добавить аккаунт' })).toBeVisible();
   },
 };
 

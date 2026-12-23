@@ -42,6 +42,8 @@ Use `href` for a native destination and `onNavigate` to handle ordinary internal
 
 Set `showIcons` to hide the leading icons. Supply `action` with a localized label, icon, callback, and optional disabled state to render a separate button on the right. Cloud uses **Добавить сотрудника** for Employees. Both server modes use **Добавить аккаунт** for Accounts. The action requests a workflow from the host and leaves selection and navigation alone. Use `onToggle(id, expanded)` to update the controlled branches. `renderBranchIndicator` allows the caller to supply the mode's chevron.
 
+Long labels wrap with their leading icons aligned to the first line. On pointer hover, the background of a row with an action spans both the label and button. The button also has its own hover highlight.
+
 The rail is 240px by default. From 1440px, `width="cloud"` uses 320px and `width="lab"` uses 280px. Place the rail in a bounded container to enable independent scrolling. The host can use a temporary Drawer below 900px, as the Storybook examples do. The examples use the application's navigation definitions and record the add action in Storybook.
 
 ## AdminDataTable integration

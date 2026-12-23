@@ -12,6 +12,7 @@ type SidebarVariant = 'cloud' | 'server' | 'lab' | 'long';
 type SidebarExampleProps = Pick<AdminSidebarProps, 'heading' | 'width' | 'showIcons'> & {
   variant: SidebarVariant;
   label?: string;
+  peopleLabel?: string;
   initiallyExpanded?: boolean;
   showAddAction?: boolean;
   addActionDisabled?: boolean;
@@ -21,7 +22,7 @@ type SidebarExampleProps = Pick<AdminSidebarProps, 'heading' | 'width' | 'showIc
 };
 
 export function SidebarExample({ variant, heading = 'Демонстрационная организация', label = 'Разделы админ-панели',
-  width, initiallyExpanded = false, showIcons = true, showAddAction = true, addActionDisabled = false,
+  width, peopleLabel, initiallyExpanded = false, showIcons = true, showAddAction = true, addActionDisabled = false,
   onNavigate, onToggle, onAddClick }: SidebarExampleProps) {
   const cloud = variant === 'cloud';
   const lab = variant === 'lab' || variant === 'long';
@@ -68,12 +69,13 @@ export function SidebarExample({ variant, heading = 'Демонстрацион�
     }
     if ('unavailable' in item) return { ...content, description: item.unavailable };
     if ('notice' in item) return { ...content, onNavigate: () => setNotice(`Раздел «${item.label}» пока недоступен.`) };
-    return { ...destination(item.section, item.label, true), icon: content.icon,
+    return { ...destination(item.section, item.section === 'employees' ? peopleLabel ?? item.label : item.label, true), icon: content.icon,
       action: item.section === 'employees' ? peopleAction() : undefined };
   }
 
   function serverDestination(item: NavigationItem): SidebarDestination {
-    return { ...destination(item.id, item.label, item.section !== undefined), icon: item.icon && <NavigationIcon src={item.icon} />,
+    return { ...destination(item.id, item.section === 'accounts' ? peopleLabel ?? item.label : item.label, item.section !== undefined),
+      icon: item.icon && <NavigationIcon src={item.icon} />,
       action: item.section === 'accounts' ? peopleAction() : undefined };
   }
 
