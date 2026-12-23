@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
 
+const localStorybookUrl = 'http://127.0.0.1:6006/';
+const publishedStorybookUrl = 'https://ninkiminjaj-storybook.vercel.app/';
+
 function storybookUrl() {
   const configured = import.meta.env?.VITE_STORYBOOK_URL?.trim();
-  const destination = configured || (import.meta.env?.DEV ? 'http://127.0.0.1:6006/' : undefined);
-  if (!destination) return;
+  const destination = configured || (import.meta.env?.DEV ? localStorybookUrl : publishedStorybookUrl);
   try {
     const url = new URL(destination, window.location.origin);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return;
