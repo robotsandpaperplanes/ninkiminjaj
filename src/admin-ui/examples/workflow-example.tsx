@@ -12,17 +12,19 @@ const labels: Record<Phase, string> = {
 const serverPhases: readonly Phase[] = ['edit', 'validate', 'review', 'confirm', 'apply', 'result'];
 const cloudPhases: readonly Phase[] = ['edit', 'review', 'apply', 'result'];
 
-export function WorkflowExample({ variant }: { variant: string }) {
+export function WorkflowExample({ variant, title: titleOverride, caption = 'Демонстрационные данные', initiallyOpen = false }: {
+  variant: string; title?: string; caption?: string; initiallyOpen?: boolean;
+}) {
   const cloud = variant === 'cloud';
   const certificate = variant === 'certificate';
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [phase, setPhase] = useState<Phase>('edit');
   const [ruleName, setRuleName] = useState('');
   const [file, setFile] = useState<'example' | 'invalid'>();
   const [checking, setChecking] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [attempt, setAttempt] = useState(1);
-  const title = cloud ? 'Новое правило синхронизации' : certificate ? 'Замена сертификата' : 'Замена лицензии';
+  const title = titleOverride ?? (cloud ? 'Новое правило синхронизации' : certificate ? 'Замена сертификата' : 'Замена лицензии');
   const phases = cloud ? cloudPhases : serverPhases;
   const invalid = phase === 'validate' && !checking && file === 'invalid';
   const partial = certificate && attempt === 1;
@@ -90,7 +92,7 @@ export function WorkflowExample({ variant }: { variant: string }) {
     <Button variant="outlined" onClick={() => setOpen(true)}>
       {phase === 'apply' ? 'Посмотреть ход выполнения' : phase === 'result' ? 'Посмотреть результат' : 'Открыть мастер'}
     </Button>
-    <AdminWorkflowDialog open={open} title={title} caption="Демонстрационные данные"
+    <AdminWorkflowDialog open={open} title={title} caption={caption}
       steps={phases.map(id => ({ id, label: id === 'edit' && !cloud ? certificate ? 'Файлы' : 'Файл'
         : id === 'review' && cloud ? 'Проверка изменений' : labels[id] }))}
       activeStep={phase} status={status}

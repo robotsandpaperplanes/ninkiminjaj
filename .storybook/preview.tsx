@@ -1,8 +1,13 @@
+import { lazy, Suspense } from 'react';
 import type { Preview } from '@storybook/react-vite';
 import { Box, CssBaseline, ThemeProvider } from '@mui/material';
+import { themes as storybookThemes } from 'storybook/theming';
+import { colorVariables } from '../src/design-system/catalog';
 import { makeTheme } from '../src/theme';
 import '../src/styles.css';
 
+// Keep Docs blocks in the lazy Docs bundle so the renderer can resolve its MDX provider.
+const ComponentDocs = lazy(() => import('./component-docs'));
 const themes = { dark: makeTheme(true), light: makeTheme(false) };
 const preview: Preview = {
   globalTypes: {
@@ -15,6 +20,8 @@ const preview: Preview = {
   },
   initialGlobals: { theme: 'dark' },
   parameters: {
+    docs: { theme: storybookThemes.dark, page: () => <Suspense fallback={null}><ComponentDocs /></Suspense>, canvas: { layout: 'fullscreen' } },
+    backgrounds: { disable: true },
     a11y: { test: 'error' },
     viewport: { options: {
       compactPhone: { name: 'Компактный телефон', styles: { width: '320px', height: '720px' } },
@@ -28,10 +35,20 @@ const preview: Preview = {
     } },
   },
   decorators: [
-    (Story, { globals }) => <ThemeProvider theme={globals.theme === 'light' ? themes.light : themes.dark}>
-      <CssBaseline />
-      <Box sx={{ minWidth: 0 }}><Story /></Box>
-    </ThemeProvider>,
+    (Story, { globals, viewMode, parameters }) => {
+      const theme = globals.theme === 'light' ? themes.light : themes.dark;
+      return <ThemeProvider theme={theme}>
+        {viewMode === 'docs' ? (
+          <Box sx={{ ...colorVariables(theme), minWidth: 0, typography: 'body1', bgcolor: 'background.default',
+            color: 'text.primary', p: parameters.layout === 'fullscreen' ? 0 : 2 }}>
+            <Story />
+          </Box>
+        ) : <>
+          <CssBaseline />
+          <Box sx={{ minWidth: 0 }}><Story /></Box>
+        </>}
+      </ThemeProvider>;
+    },
   ],
 };
 export default preview;

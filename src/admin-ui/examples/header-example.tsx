@@ -1,11 +1,10 @@
 import { useEffect, useId, useState } from 'react';
-import { Alert, Box, Button, Divider, Drawer, ListItemButton, Stack, ThemeProvider, Typography, useTheme } from '@mui/material';
+import { Alert, Box, Button, Divider, Drawer, ListItemButton, Stack, Typography } from '@mui/material';
 import SectionScenariosMenu from '../../SectionScenariosMenu';
-import { makeTheme } from '../../theme';
-import { AdminAppHeader, AdminHeaderSearchTrigger, GlobalSearch, type AdminAppHeaderProps, type AdminHeaderAppearance,
+import { AdminAppHeader, AdminHeaderSearchTrigger, GlobalSearch, type AdminAppHeaderProps,
   type AdminHeaderBrand, type AdminMode, type SearchGroup } from '..';
 
-export type HeaderStoryArgs = AdminAppHeaderProps & {
+export type HeaderStoryArgs = Omit<AdminAppHeaderProps, 'appearance'> & {
   brandType?: AdminHeaderBrand['type'];
   customLogoSrc?: string;
   customLogoAlt?: string;
@@ -13,7 +12,6 @@ export type HeaderStoryArgs = AdminAppHeaderProps & {
   showLogoUpload?: boolean;
 };
 
-const themes = { dark: makeTheme(true), light: makeTheme(false) };
 const organizationLabels = {
   cloud: 'Демонстрационная организация',
   'on-prem': 'Серверное администрирование',
@@ -57,13 +55,10 @@ function LogoUpload({ onFile, fallback, hasFile }: {
 // Props from Controls remain the inputs. Local state also makes the story portable to the test runner.
 export function HeaderExample({
   brandType = 'mts-link', customLogoSrc, customLogoAlt, showMobileNavigation = true, showLogoUpload,
-  mode: modeArg = 'cloud', appearance: appearanceArg, onModeChange, onAppearanceChange,
+  mode: modeArg = 'cloud', onModeChange, onAppearanceChange,
   onNotificationsClick, onAddEmployeeClick, onComponents, ...visibility
 }: HeaderStoryArgs) {
-  const outerTheme = useTheme();
-  const requestedAppearance = appearanceArg ?? outerTheme.palette.mode;
   const [mode, setMode] = useState(modeArg);
-  const [appearance, setAppearance] = useState(requestedAppearance);
   const [scenario, setScenario] = useState('0');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(visibility.systemOverview?.open ?? false);
@@ -78,11 +73,10 @@ export function HeaderExample({
   const showSearch = visibility.showGlobalSearch ?? true;
 
   useEffect(() => { setMode(modeArg); setScenario('0'); }, [modeArg]);
-  useEffect(() => { setAppearance(requestedAppearance); }, [requestedAppearance]);
   useEffect(() => { if (!showMobileNavigation) setMobileOpen(false); }, [showMobileNavigation]);
   useEffect(() => { if (!showOverview) setOverviewOpen(false); }, [showOverview]);
   useEffect(() => { if (!showSearch) setSearchOpen(false); }, [showSearch]);
-  useEffect(() => { setLogoFile(undefined); }, [customLogoSrc]);
+  useEffect(() => { setLogoFile(undefined); }, [brandType, customLogoSrc]);
   useEffect(() => {
     if (!logoFile) { setLogoUrl(''); return; }
     const url = URL.createObjectURL(logoFile);
@@ -104,40 +98,33 @@ export function HeaderExample({
     onModeChange?.(next);
   }
 
-  function changeAppearance(next: AdminHeaderAppearance) {
-    setAppearance(next);
-    onAppearanceChange?.(next);
-  }
-
-  return <ThemeProvider theme={themes[appearance]}>
-    <Box sx={{ minWidth: 0, bgcolor: 'background.default', color: 'text.primary' }}>
-      <AdminAppHeader {...visibility} brand={brand} appearance={appearance} mode={mode} onModeChange={changeMode}
-        onAppearanceChange={changeAppearance} onComponents={onComponents && (() => { onComponents(); setNotice('Вы находитесь в Storybook'); })}
-        mobileNavigation={showMobileNavigation ? { open: mobileOpen, controls: navigationId, onOpen: () => setMobileOpen(true) } : undefined}
-        onNotificationsClick={() => { onNotificationsClick?.(); setNotice('Новых уведомлений нет'); }}
-        onAddEmployeeClick={() => { onAddEmployeeClick?.(); setNotice('Выбрано действие «Добавить сотрудника»'); }}
-        systemOverview={{ ...visibility.systemOverview, controls: overviewId, open: overviewOpen,
-          onToggle: () => { setOverviewOpen(!overviewOpen); visibility.systemOverview?.onToggle(); } }}
-        prototypeScenarios={<SectionScenariosMenu section={mode === 'cloud' ? 'Организация' : 'Серверное администрирование'}
-          active={scenario} entries={labels.map((label, index) => ({ id: String(index), label }))}
-          onSelect={id => { setScenario(id); setNotice(`Выбран сценарий «${labels[Number(id)]}»`); }} />}
-        profile={visibility.profile ?? { menuContent: [<Box key="identity" sx={{ px: 2, py: 1 }}>
-          <Typography variant="subtitle1">{mode === 'cloud' ? 'Администратор организации' : 'Администратор сервера'}</Typography>
-          <Typography variant="caption" color="text.secondary">{organizationLabels[mode]}</Typography>
-        </Box>, <Divider key="divider" />] }}
-        search={<GlobalSearch open={searchOpen} onOpenChange={open => { setQuery(''); setSearchOpen(open); }}
-          query={query} onQueryChange={setQuery} groups={groups} onSelect={result => setNotice(result.title)} shortcut={shortcut}
-          renderTrigger={trigger => <AdminHeaderSearchTrigger {...trigger} />} />} />
-      <Drawer open={showMobileNavigation && mobileOpen} onClose={() => setMobileOpen(false)}
-        slotProps={{ paper: { id: navigationId, role: 'dialog', 'aria-label': 'Разделы администрирования', 'aria-modal': true } }}>
-        {searchGroups[mode].flatMap(group => group.results).map(result => <ListItemButton key={result.id} component="button"
-          onClick={() => { setMobileOpen(false); setNotice(result.title); }}>{result.title}</ListItemButton>)}
-      </Drawer>
-      {showLogoUpload && brandType === 'corporate' && <LogoUpload fallback={!source?.trim()} hasFile={!!logoFile} onFile={setLogoFile} />}
-      <Box id={overviewId} hidden={!showOverview || !overviewOpen} sx={{ px: 2, py: 1 }}>
-        <Typography>Обзор системы открыт</Typography>
-      </Box>
-      {notice && <Typography role="status" sx={{ px: 2, py: 1 }}>{notice}</Typography>}
+  return <Box sx={{ minWidth: 0, bgcolor: 'background.default', color: 'text.primary' }}>
+    <AdminAppHeader {...visibility} brand={brand} mode={mode} onModeChange={changeMode}
+      onAppearanceChange={onAppearanceChange} onComponents={onComponents && (() => { onComponents(); setNotice('Вы находитесь в Storybook'); })}
+      mobileNavigation={showMobileNavigation ? { open: mobileOpen, controls: navigationId, onOpen: () => setMobileOpen(true) } : undefined}
+      onNotificationsClick={() => { onNotificationsClick?.(); setNotice('Новых уведомлений нет'); }}
+      onAddEmployeeClick={() => { onAddEmployeeClick?.(); setNotice('Выбрано действие «Добавить сотрудника»'); }}
+      systemOverview={{ ...visibility.systemOverview, controls: overviewId, open: overviewOpen,
+        onToggle: () => { setOverviewOpen(!overviewOpen); visibility.systemOverview?.onToggle(); } }}
+      prototypeScenarios={<SectionScenariosMenu section={mode === 'cloud' ? 'Организация' : 'Серверное администрирование'}
+        active={scenario} entries={labels.map((label, index) => ({ id: String(index), label }))}
+        onSelect={id => { setScenario(id); setNotice(`Выбран сценарий «${labels[Number(id)]}»`); }} />}
+      profile={visibility.profile ?? { menuContent: [<Box key="identity" sx={{ px: 2, py: 1 }}>
+        <Typography variant="subtitle1">{mode === 'cloud' ? 'Администратор организации' : 'Администратор сервера'}</Typography>
+        <Typography variant="caption" color="text.secondary">{organizationLabels[mode]}</Typography>
+      </Box>, <Divider key="divider" />] }}
+      search={<GlobalSearch open={searchOpen} onOpenChange={open => { setQuery(''); setSearchOpen(open); }}
+        query={query} onQueryChange={setQuery} groups={groups} onSelect={result => setNotice(result.title)} shortcut={shortcut}
+        renderTrigger={trigger => <AdminHeaderSearchTrigger {...trigger} />} />} />
+    <Drawer open={showMobileNavigation && mobileOpen} onClose={() => setMobileOpen(false)}
+      slotProps={{ paper: { id: navigationId, role: 'dialog', 'aria-label': 'Разделы администрирования', 'aria-modal': true } }}>
+      {searchGroups[mode].flatMap(group => group.results).map(result => <ListItemButton key={result.id} component="button"
+        onClick={() => { setMobileOpen(false); setNotice(result.title); }}>{result.title}</ListItemButton>)}
+    </Drawer>
+    {showLogoUpload && brandType === 'corporate' && <LogoUpload fallback={!source?.trim()} hasFile={!!logoFile} onFile={setLogoFile} />}
+    <Box id={overviewId} hidden={!showOverview || !overviewOpen} sx={{ px: 2, py: 1 }}>
+      <Typography>Обзор системы открыт</Typography>
     </Box>
-  </ThemeProvider>;
+    {notice && <Typography role="status" sx={{ px: 2, py: 1 }}>{notice}</Typography>}
+  </Box>;
 }

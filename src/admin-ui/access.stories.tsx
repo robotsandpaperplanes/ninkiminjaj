@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import { EffectivePermissionsView, type EffectivePermissionRow } from './index';
+import { playgroundControls } from './examples/story-documentation';
 
 const openOverride = fn();
 const cloudPermissions: readonly EffectivePermissionRow[] = [
@@ -21,13 +22,22 @@ const meta = {
   component: EffectivePermissionsView,
   tags: ['autodocs'],
   args: { label: 'Итоговые права', error: '', loading: false, readOnly: false },
-  argTypes: { permissions: { control: false }, onRetry: { control: false } },
-  parameters: { docs: { description: { component: 'Displays resolved permissions and sources. The caller supplies results and which override actions are available.' } } },
+  ...playgroundControls(
+    'Displays resolved permissions and their sources. Cloud illustrates individual overrides. The caller computes effective access and supplies any override actions. Read-only mode suppresses those actions. Wide sets of columns scroll within the table.',
+    `import { EffectivePermissionsView } from './admin-ui';
+
+<EffectivePermissionsView permissions={resolvedPermissions}
+  readOnly={!canEdit} loading={loading} error={error} onRetry={reload} />`,
+    { label: { control: 'text' }, readOnly: { control: 'boolean' }, loading: { control: 'boolean' }, error: { control: 'text' } },
+  ),
 } satisfies Meta<typeof EffectivePermissionsView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const Playground: Story = { args: { permissions: cloudPermissions } };
+
 export const Cloud: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Облачное · индивидуальное разрешение',
   args: { permissions: cloudPermissions },
   play: async ({ canvas, userEvent }) => {
@@ -36,6 +46,7 @@ export const Cloud: Story = {
   },
 };
 export const CloudReadOnly: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Облачное · просмотр', args: { permissions: cloudPermissions, readOnly: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Группа «Проект»')).toBeVisible();
@@ -43,12 +54,14 @@ export const CloudReadOnly: Story = {
   },
 };
 export const ServerProjection: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Серверное · пример отображения доступа', globals: { theme: 'light' },
   args: { readOnly: true, permissions: [
     { id: 'account', label: 'Доступ к аккаунту', effective: { label: 'Активен' } },
   ] },
 };
 export const LabUnavailable: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'LAB · нет сведений об источниках',
   args: { readOnly: true, permissions: [] },
 };

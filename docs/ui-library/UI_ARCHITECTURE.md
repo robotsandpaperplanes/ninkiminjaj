@@ -44,7 +44,11 @@ npm run build
 npm run build:storybook
 ```
 
-Open [Storybook directly](http://127.0.0.1:6006/). Canvas exposes Controls for scalar props and fixture state. Storybook Actions records instrumented callbacks. Autodocs documents rendered components and their inputs. The toolbar provides both app themes and phone (390px), tablet (768px), desktop (1440px), and wide (1600px) viewports.
+Open [Storybook directly](http://127.0.0.1:6006/). Start with **Playground** for each of the 14 component families. Canvas exposes Controls for public scalar props and fixture state, with Actions for instrumented callbacks. Platform presets provide starting points for actual mode differences. Use **Reset controls** to restore story args and **Reload story** to reset in-canvas interactions.
+
+The global theme toolbar controls the previewed MUI components. The App Header theme button updates that same setting. The manager and Docs use independent dark themes. Autodocs shows one interactive Playground, a property reference, and integration code. Switch the Canvas viewport between 320, 390, 768, 1024, 1280, 1440, 1600, and 1920px without leaving the story.
+
+Regression stories retain their original IDs. The sidebar excludes the `regression` tag by default. Use its tag filter or direct story links to inspect keyboard, error, destructive, and visual cases. Dedicated regression stories may lock a theme or viewport for repeatability.
 
 Vitest runs the stories in Chromium, executes their play functions and fails on accessibility violations. Use `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` to use an installed Google Chrome. [Storybook Vitest integration](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon)
 

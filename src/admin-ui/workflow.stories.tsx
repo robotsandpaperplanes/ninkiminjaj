@@ -9,14 +9,25 @@ export default {
   title: 'Overlays/Workflow Dialog',
   component: AdminWorkflowDialog,
   tags: ['autodocs'],
-  ...exampleControls('Controlled step dialog for validation, progress and operation results.', {
+  ...exampleControls("A controlled step dialog for validation, progress, and results. The active heading receives focus as steps change. The dialog is fullscreen on phones. Cloud uses a synchronization rule, On-Prem a license, and LAB a certificate with partial success. Host code handles validation and retry.", {
     cloud: 'Облачное · синхронизация', license: 'Серверное · лицензия', certificate: 'LAB · сертификат', invalid: 'Ошибка проверки',
-  }),
-  render: (args: ComponentProps<typeof WorkflowExample>) => <WorkflowExample key={args.variant } {...args} />,
+  }, { title: { control: 'text' }, caption: { control: 'text' }, initiallyOpen: { control: 'boolean' } }, `import { AdminWorkflowDialog } from './admin-ui';
+
+<AdminWorkflowDialog open={open} title="Замена лицензии" steps={steps}
+  activeStep={stepId} status={status} primaryAction={next} dismissAction={dismiss}>
+  {stepContent}
+</AdminWorkflowDialog>`),
+  render: (args: ComponentProps<typeof WorkflowExample>) => <WorkflowExample key={args.variant + String(args.initiallyOpen)} {...args} />,
 };
 type Story = StoryObj<ComponentProps<typeof WorkflowExample>>;
 
+export const Playground: Story = { args: { variant: 'cloud', initiallyOpen: false } };
+export const CloudPreset: Story = { name: 'Cloud', args: { variant: 'cloud' } };
+export const ServerPreset: Story = { name: 'On-Prem', args: { variant: 'license' } };
+export const LabPreset: Story = { name: 'On-Prem LAB', args: { variant: 'certificate' } };
+
 export const CloudRule: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Облачное · правило синхронизации', args: { variant: 'cloud' },
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole('button', { name: 'Открыть мастер' });
@@ -40,6 +51,7 @@ export const CloudRule: Story = {
 };
 
 export const ServerLicense: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Серверное · замена лицензии', args: { variant: 'license' }, globals: { theme: 'light' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Открыть мастер' }));
@@ -59,6 +71,7 @@ export const ServerLicense: Story = {
 };
 
 export const LabCertificate: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Серверное (LAB) · частичный результат и повтор', args: { variant: 'certificate' },
   globals: { viewport: { value: 'phone', isRotated: false } },
   play: async ({ canvas, userEvent }) => {
@@ -81,6 +94,7 @@ export const LabCertificate: Story = {
 };
 
 export const ValidationError: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Ошибка проверки и исправление', args: { variant: 'invalid' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Открыть мастер' }));
