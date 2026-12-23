@@ -27,6 +27,12 @@ python3 scripts/export-local.py
 
 Python 3 is needed only for offline export. The exporter writes to `output/admin-panel` two directories above this project. No backend, real credentials or environment variables are required.
 
+## Storybook
+
+Run `npm run dev:all` for the admin application at [port 5173](http://127.0.0.1:5173/) and Storybook at [port 6006](http://127.0.0.1:6006/). Choose **Компоненты** in the header to open Storybook in a new tab. Run `npm run storybook` to develop components independently.
+
+See [Admin UI architecture and deployment](docs/ui-library/UI_ARCHITECTURE.md), [component inventory](docs/ui-library/COMPONENT_INVENTORY.md), [public API](docs/ui-library/COMPONENT_API.md), and [future adoption plan](docs/ui-library/MIGRATION_PLAN.md).
+
 ## Unified administration
 
 Use the shared header selector (`Cloud`, `On-prem`, `On-prem lab`) to switch modes. Direct entry points are `/cloud/employees`, `/on-prem/certificates` and `/on-prem-lab/overview`; On-Prem also includes License and Network settings. All three modes use the existing Cloud theme, with independent synthetic data and local working copies. See [INTEGRATION.md](docs/INTEGRATION.md) for routing, state boundaries, verification and limitations.

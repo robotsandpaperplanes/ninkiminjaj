@@ -4,3 +4,5 @@ dist/
 .DS_Store
 
 storybook-static/
+
+output/playwright/storybook-visual/

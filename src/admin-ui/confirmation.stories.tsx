@@ -1,17 +1,20 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, screen } from 'storybook/test';
 import { ConfirmationDialog } from './index';
 import { DialogExample } from './examples/examples';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 
 export default {
-  title: 'Диалоги/ConfirmationDialog',
+  title: 'Overlays/Confirmation Dialog',
   component: ConfirmationDialog,
   tags: ['autodocs'],
-  parameters: storyDocumentation('ConfirmationDialog'),
-  render: DialogExample,
+  ...exampleControls('Confirmation with cancel-first focus, a destructive treatment, and caller-controlled pending and error states.', {
+    standard: 'Обычное', destructive: 'Удаление', unsaved: 'Несохранённые изменения', pending: 'Выполнение', error: 'Ошибка',
+  }, { title: { control: 'text' }, confirmLabel: { control: 'text' }, cancelLabel: { control: 'text' } }),
+  render: (args: ComponentProps<typeof DialogExample>) => <DialogExample key={args.variant } {...args} />,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof DialogExample>>;
 
 export const Standard: Story = {
   name: 'Обычное подтверждение', args: { variant: 'standard' },

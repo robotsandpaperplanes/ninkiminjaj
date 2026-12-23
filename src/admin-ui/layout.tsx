@@ -1,8 +1,9 @@
 import { useId, type ReactNode } from 'react';
 import { Box, Tab, Tabs } from '@mui/material';
+import { adminTabsSx } from '../shared/AdminPageLayout';
 
-export { default as AdminPageLayout, adminPageFrame } from '../shared/AdminPageLayout';
-export type { AdminPageLayoutProps, AdminPageTabs } from '../shared/AdminPageLayout';
+export { default as AdminPageLayout, AdminPageHeader, AdminBreadcrumb, adminPageFrame } from '../shared/AdminPageLayout';
+export type { AdminPageLayoutProps, AdminPageTabs, AdminPageHeaderProps, AdminBreadcrumbProps, AdminBreadcrumbLink } from '../shared/AdminPageLayout';
 
 export type AdminTabsProps = {
   label: string;
@@ -17,7 +18,7 @@ export function AdminTabs({ label, items, value, onChange, keepMounted }: AdminT
   return <Box sx={{ minWidth: 0 }}>
     <Tabs aria-label={label} value={items.some(item => item.id === value) ? value : false}
       onChange={(_, next: string) => onChange(next)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
-      sx={{ boxShadow: theme => `inset 0 -1px ${theme.palette.divider}` }}>
+      sx={adminTabsSx}>
       {items.map(item => <Tab key={item.id} id={`${id}-tab-${item.id}`} aria-controls={`${id}-panel-${item.id}`}
         label={item.label} value={item.id} disabled={item.disabled} />)}
     </Tabs>

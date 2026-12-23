@@ -1,17 +1,20 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { AdminAppHeader } from './index';
 import { HeaderExample } from './examples/examples';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 
 export default {
-  title: 'Навигация/AdminAppHeader',
+  title: 'Navigation/App Header',
   component: AdminAppHeader,
   tags: ['autodocs'],
-  parameters: storyDocumentation('AdminAppHeader'),
-  render: HeaderExample,
+  ...exampleControls('Toolbar with slots for search, account, menu and mode-specific actions.', {
+    cloud: 'Облачное', server: 'Серверное', lab: 'Серверное (LAB)',
+  }, { position: { control: 'select', options: ['static', 'sticky', 'fixed'] }, showActions: { control: 'boolean' } }),
+  render: (args: ComponentProps<typeof HeaderExample>) => <HeaderExample key={args.variant } {...args} />,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof HeaderExample>>;
 
 export const Cloud: Story = { name: 'Облачное', args: { variant: 'cloud' } };
 export const StandardServer: Story = {

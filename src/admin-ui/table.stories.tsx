@@ -1,17 +1,20 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, screen } from 'storybook/test';
 import { AdminDataTable } from './index';
 import { TableExample } from './examples/examples';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 
 export default {
-  title: 'Данные/AdminDataTable',
+  title: 'Data Display/Data Table',
   component: AdminDataTable,
   tags: ['autodocs'],
-  parameters: storyDocumentation('AdminDataTable'),
-  render: TableExample,
+  ...exampleControls('Controlled table. Supply the currently resolved page, filter and sort state, selection, and request status.', {
+    cloud: 'Сотрудники', server: 'Серверное · узлы', lab: 'LAB · шаблоны', loading: 'Загрузка', empty: 'Пусто', 'no-results': 'Нет совпадений', error: 'Ошибка', 'read-only': 'Только просмотр', filtered: 'Фильтрация',
+  }, { label: { control: 'text' }, minWidth: { control: { type: 'number', min: 280, max: 1200, step: 40 } }, showFilter: { control: 'boolean' } }),
+  render: (args: ComponentProps<typeof TableExample>) => <TableExample key={args.variant } {...args} />,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof TableExample>>;
 
 export const Cloud: Story = {
   name: 'Сотрудники · сортировка, выбор и страницы', args: { variant: 'cloud' },
@@ -54,5 +57,15 @@ export const Error: Story = {
     await expect(canvas.getByRole('alert')).toHaveTextContent('Не удалось получить записи.');
     await userEvent.click(canvas.getByRole('button', { name: 'Повторить' }));
     await expect(canvas.getByText('Алексей Пример')).toBeVisible();
+  },
+};
+
+export const Filters: Story = {
+  name: 'Фильтр по записи', args: { variant: 'filtered' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Запись' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Кирилл Примеров' }));
+    await expect(canvas.getByText('Кирилл Примеров', { selector: 'td' })).toBeVisible();
+    await expect(canvas.queryByText('Алексей Пример', { selector: 'td' })).not.toBeInTheDocument();
   },
 };

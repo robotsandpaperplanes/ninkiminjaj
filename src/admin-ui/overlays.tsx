@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Drawer, IconButton, LinearProgress, Stack, Typography } from '@mui/material';
 import { CloseOutlined } from '@mui/icons-material';
+import { AdminTabs, type AdminTabsProps } from './layout';
 
 export type ConfirmationDialogProps = {
   open: boolean;
@@ -39,6 +40,8 @@ export type EntityDetailsDrawerProps = {
   summary?: ReactNode;
   sections: readonly { id: string; title: string; content: ReactNode }[];
   actions?: ReactNode;
+  headerActions?: ReactNode;
+  tabs?: AdminTabsProps;
   loading?: boolean;
   pending?: boolean;
   error?: string;
@@ -48,7 +51,7 @@ export type EntityDetailsDrawerProps = {
   onClose: () => void;
 };
 
-export function EntityDetailsDrawer({ open, title, summary, sections, actions, loading, pending, error, readOnly,
+export function EntityDetailsDrawer({ open, title, summary, sections, actions, headerActions, tabs, loading, pending, error, readOnly,
   saveDisabled, onSave, onClose }: EntityDetailsDrawerProps) {
   const id = useId();
   const canSave = onSave && !readOnly;
@@ -57,7 +60,10 @@ export function EntityDetailsDrawer({ open, title, summary, sections, actions, l
     slotProps={{ paper: { role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, sx: { width: 480, maxWidth: '100%', overflow: 'hidden' } } }}>
     <Stack direction="row" alignItems="start" justifyContent="space-between" gap={2} sx={{ p: 2 }}>
       <Typography id={id} component="h2" variant="h6" sx={{ overflowWrap: 'anywhere' }}>{title}</Typography>
-      <IconButton aria-label="Закрыть" disabled={pending} onClick={onClose}><CloseOutlined /></IconButton>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ flexShrink: 0 }}>
+        {headerActions}
+        <IconButton aria-label="Закрыть" disabled={pending} onClick={onClose}><CloseOutlined /></IconButton>
+      </Stack>
     </Stack>
     <Divider />
     {pending && <LinearProgress aria-label="Сохранение" />}
@@ -65,6 +71,7 @@ export function EntityDetailsDrawer({ open, title, summary, sections, actions, l
       {error && <Alert severity="error">{error}</Alert>}
       {loading ? <LinearProgress aria-label="Загрузка сведений" /> : <>
         {summary}
+        {tabs && <AdminTabs {...tabs} />}
         {sections.map(section => <Box component="section" key={section.id} aria-labelledby={`${id}-${section.id}`}>
           <Typography id={`${id}-${section.id}`} component="h3" variant="subtitle1" sx={{ mb: 1 }}>{section.title}</Typography>
           {section.content}

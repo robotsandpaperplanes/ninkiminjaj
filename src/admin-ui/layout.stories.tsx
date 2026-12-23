@@ -1,21 +1,27 @@
+import type { ComponentProps } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { AdminPageLayout } from './index';
 import { ExampleViewport, LayoutExample } from './examples/examples';
-import { storyDocumentation } from './examples/story-documentation';
+import { exampleControls } from './examples/story-documentation';
 
 export default {
-  title: 'Страницы/AdminPageLayout',
+  title: 'Layout/Admin Page Layout',
   component: AdminPageLayout,
   tags: ['autodocs'],
-  parameters: storyDocumentation('AdminPageLayout'),
-  render: ({ variant }: { variant: string }) => <ExampleViewport narrow={variant === 'narrow'}><LayoutExample variant={variant} /></ExampleViewport>,
+  ...exampleControls('The shared Cloud and LAB page structure. The Standard On-Prem example demonstrates adoption with server content.', {
+    parent: 'Список', child: 'Профиль', server: 'Серверное', lab: 'Серверное (LAB)', narrow: 'Длинный заголовок',
+  }, { title: { control: 'text' }, caption: { control: 'text' }, withBreadcrumb: { control: 'boolean' }, withActions: { control: 'boolean' }, withTabs: { control: 'boolean' } }),
+  render: (args: ComponentProps<typeof LayoutExample>) => <ExampleViewport narrow={args.variant === 'narrow'}><LayoutExample key={args.variant } {...args} /></ExampleViewport>,
 };
-type Story = StoryObj<{ variant: string }>;
+type Story = StoryObj<ComponentProps<typeof LayoutExample>>;
 
-export const CloudParent: Story = { name: 'Облачное · список', args: { variant: 'parent' } };
+export const CloudParent: Story = {
+  name: 'Облачное · список',
+  args: { variant: 'parent', title: 'Сотрудники', caption: 'Управление сотрудниками организации', withBreadcrumb: false, withTabs: false, withActions: true },
+};
 export const CloudChild: Story = {
-  name: 'Облачное · профиль', args: { variant: 'child' },
+  name: 'Облачное · профиль', args: { variant: 'child', withBreadcrumb: true, withTabs: true, withActions: true },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('navigation', { name: 'Навигация по разделам' })).toBeVisible();
     await userEvent.click(canvas.getByRole('tab', { name: 'История' }));
