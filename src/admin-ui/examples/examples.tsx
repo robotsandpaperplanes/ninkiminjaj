@@ -37,8 +37,8 @@ export function TabsExample({ variant, label = 'Разделы настроек'
   ]} />;
 }
 
-export function SidebarExample({ variant, heading, initiallyExpanded = false }: {
-  variant: string; heading?: string; initiallyExpanded?: boolean;
+export function SidebarExample({ variant, heading, label = 'Разделы администрирования', width, initiallyExpanded = false }: {
+  variant: string; heading?: string; label?: string; width?: AdminSidebarProps['width']; initiallyExpanded?: boolean;
 }) {
   const mode: Mode = variant === 'long' ? 'lab' : variant as Mode;
   const [active, setActive] = useState(mode === 'cloud' ? 'employees' : mode === 'lab' ? 'overview' : 'certificates');
@@ -58,7 +58,7 @@ export function SidebarExample({ variant, heading, initiallyExpanded = false }: 
     ] },
   ];
   return <Paper variant="outlined" sx={{ display: 'flex', height: variant === 'long' ? 280 : 370, maxWidth: '100%', width: 'fit-content', overflow: 'hidden' }}>
-    <AdminSidebar label="Разделы администрирования" heading={heading ?? modeText[mode]} width={mode === 'server' ? 'standard' : mode}
+    <AdminSidebar label={label} heading={heading ?? modeText[mode]} width={width ?? (mode === 'server' ? 'standard' : mode)}
       groups={groups} activeId={active} expandedIds={expandedIds}
       onToggle={(id, expanded) => setExpanded(current => expanded ? [...current, id] : current.filter(value => value !== id))} />
   </Paper>;
@@ -79,11 +79,11 @@ const labSearch: readonly SearchGroup[] = [
   ] },
 ];
 
-export function SearchExample({ variant, initiallyOpen = false, shortcut, onResultSelect }: {
-  variant: string; initiallyOpen?: boolean; shortcut?: GlobalSearchProps['shortcut']; onResultSelect?: (result: SearchResult) => void;
+export function SearchExample({ variant, initiallyOpen = false, initialQuery, shortcut, onResultSelect }: {
+  variant: string; initiallyOpen?: boolean; initialQuery?: string; shortcut?: GlobalSearchProps['shortcut']; onResultSelect?: (result: SearchResult) => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
-  const [query, setQuery] = useState(variant === 'empty' ? 'Без совпадений' : '');
+  const [query, setQuery] = useState(initialQuery ?? (variant === 'empty' ? 'Без совпадений' : ''));
   const [selected, setSelected] = useState('');
   const term = query.trim().toLocaleLowerCase('ru');
   const groups = (variant === 'initial' && !term ? [] : variant === 'lab' ? labSearch : cloudSearch).map(group => ({ ...group,
@@ -113,8 +113,8 @@ const labRows = [
 ];
 type DemoRow = typeof cloudRows[number];
 
-export function TableExample({ variant, label = 'Демонстрационные записи', minWidth, showFilter = true }: {
-  variant: string; label?: string; minWidth?: number; showFilter?: boolean;
+export function TableExample({ variant, label = 'Демонстрационные записи', minWidth, showFilter = true, emptyMessage, noResultsMessage }: {
+  variant: string; label?: string; minWidth?: number; showFilter?: boolean; emptyMessage?: string; noResultsMessage?: string;
 }) {
   const [query, setQuery] = useState(variant === 'no-results' ? 'Без совпадений' : '');
   const [page, setPage] = useState(0);
@@ -130,7 +130,7 @@ export function TableExample({ variant, label = 'Демонстрационны�
   if (sort) records.sort((a, b) => a.name.localeCompare(b.name, 'ru') * (sort.direction === 'asc' ? 1 : -1));
   const readOnly = variant === 'read-only' || variant === 'server';
   return <Stack gap={1}>
-    <AdminDataTable<DemoRow> label={label} minWidth={minWidth} rows={records.slice(page * pageSize, (page + 1) * pageSize)}
+    <AdminDataTable<DemoRow> label={label} minWidth={minWidth} emptyMessage={emptyMessage} noResultsMessage={noResultsMessage} rows={records.slice(page * pageSize, (page + 1) * pageSize)}
       rowId={row => row.id} columns={[
         { id: 'name', header: 'Название', cell: row => row.name, sortable: true },
         { id: 'detail', header: 'Сведения', cell: row => row.detail },
@@ -192,10 +192,10 @@ export function DrawerExample({ variant, title = 'Сведения о запис
   </Stack>;
 }
 
-export function DialogExample({ variant, title, confirmLabel, cancelLabel }: {
-  variant: string; title?: string; confirmLabel?: string; cancelLabel?: string;
+export function DialogExample({ variant, title, confirmLabel, cancelLabel, message, initiallyOpen = false }: {
+  variant: string; title?: string; confirmLabel?: string; cancelLabel?: string; message?: string; initiallyOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   useEffect(() => {
@@ -218,12 +218,12 @@ export function DialogExample({ variant, title, confirmLabel, cancelLabel }: {
         if (variant === 'pending') setPending(true);
         else { setSaved(true); setOpen(false); }
       }}>
-      <Typography>{destructive ? 'Изменения нельзя будет восстановить.' : 'Настройки будут применены к демонстрационной записи.'}</Typography>
+      <Typography>{message ?? (destructive ? 'Изменения нельзя будет восстановить.' : 'Настройки будут применены к демонстрационной записи.')}</Typography>
     </ConfirmationDialog>
     {saved && <Typography role="status">Операция подтверждена</Typography>}
   </Stack>;
 }
 
-export function ExampleViewport({ narrow, children }: { narrow: boolean; children: React.ReactNode }) {
+export function ExampleViewport({ narrow, children }: { narrow?: boolean; children: React.ReactNode }) {
   return <Box id="preview" sx={{ minWidth: 0, width: '100%', maxWidth: narrow ? 390 : undefined }}>{children}</Box>;
 }

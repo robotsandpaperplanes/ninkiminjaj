@@ -11,6 +11,7 @@ const config: StorybookConfig = {
     'Search', 'Data Display', ['Data Table', 'Entity Summary'], 'Overlays', ['Details Drawer', 'Confirmation Dialog', 'Workflow Dialog'],
     'Access Management', 'Audit',
   ] }],
+  tags: { regression: { defaultFilterSelection: 'exclude' } },
   docs: { defaultName: 'Документация' },
   typescript: { reactDocgen: 'react-docgen' },
   core: { disableTelemetry: true },

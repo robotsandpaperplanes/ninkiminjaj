@@ -5,6 +5,7 @@ import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import vite from './vite.config';
 
 export default mergeConfig(vite, defineConfig({
+  optimizeDeps: { include: ['storybook/theming'] },
   plugins: [storybookTest({ configDir: fileURLToPath(new URL('./.storybook', import.meta.url)), storybookScript: 'npm run storybook' })],
   test: {
     name: 'admin-ui',

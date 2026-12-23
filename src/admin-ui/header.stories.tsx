@@ -1,7 +1,10 @@
+import { useState } from 'react';
+import { ThemeProvider } from '@mui/material';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useArgs } from 'storybook/preview-api';
+import { useArgs, useGlobals } from 'storybook/preview-api';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
-import { AdminAppHeader } from './index';
+import { makeTheme } from '../theme';
+import { AdminAppHeader, type AdminHeaderAppearance } from './index';
 import { HeaderExample, type HeaderStoryArgs } from './examples/header-example';
 
 const defaultLogo = '/brand/mts-link-dark.svg';
@@ -16,38 +19,50 @@ const meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: 'Global toolbar using the application’s brand, mode selector, responsive search trigger and MUI theme. The host supplies actions, menu content, and navigation.' } },
+    docs: {
+      description: { component: 'Compose the admin toolbar with branding, navigation, and host actions. Cloud and LAB include global search, while LAB adds System Overview. Standard On-Prem uses section search. The keyboard-accessible selector and profile menu route actions through callbacks. At narrow widths, actions wrap and notifications hide below 600px. The theme button updates the preview toolbar theme.' },
+      integration: `import { AdminAppHeader } from './admin-ui';
+
+<AdminAppHeader
+  mode={mode}
+  onModeChange={navigate}
+  onAppearanceChange={setAppearance}
+  onNotificationsClick={openNotifications}
+  search={globalSearch}
+  prototypeScenarios={scenarios}
+/>`,
+    },
     controls: { include: [
-      'mode', 'brandType', 'customLogoSrc', 'customLogoAlt', 'appearance', 'showMobileNavigation',
+      'mode', 'brandType', 'customLogoSrc', 'customLogoAlt', 'showMobileNavigation',
       'showThemeToggle', 'showNotifications', 'showPrototypeScenarios', 'showProfile', 'showAddEmployee', 'showGlobalSearch', 'showSystemOverview',
     ] },
   },
   argTypes: {
-    mode: { control: { type: 'select', labels: { cloud: 'Cloud', 'on-prem': 'On-Prem', 'on-prem-lab': 'On-Prem LAB' } }, options: ['cloud', 'on-prem', 'on-prem-lab'] },
-    brandType: { control: { type: 'select', labels: { 'mts-link': 'МТС Линк', corporate: 'Корпоративный' } }, options: ['mts-link', 'corporate'] },
-    customLogoSrc: { control: 'text', description: 'URL of the corporate logo image.' },
-    customLogoAlt: { control: 'text', description: 'Alternative text for the corporate logo.' },
-    appearance: { control: { type: 'select', labels: { light: 'Светлая', dark: 'Тёмная' } }, options: ['light', 'dark'] },
-    showMobileNavigation: { control: 'boolean' },
-    showThemeToggle: { control: 'boolean' },
-    showNotifications: { control: 'boolean' },
-    showPrototypeScenarios: { control: 'boolean' },
-    showProfile: { control: 'boolean' },
-    showAddEmployee: { control: 'boolean' },
-    showGlobalSearch: { control: 'boolean' },
-    showSystemOverview: { control: 'boolean' },
+    mode: { table: { category: 'Платформа' }, control: { type: 'select', labels: { cloud: 'Cloud', 'on-prem': 'On-Prem', 'on-prem-lab': 'On-Prem LAB' } }, options: ['cloud', 'on-prem', 'on-prem-lab'] },
+    brandType: { table: { category: 'Бренд' }, control: { type: 'select', labels: { 'mts-link': 'МТС Линк', corporate: 'Корпоративный' } }, options: ['mts-link', 'corporate'] },
+    customLogoSrc: { table: { category: 'Бренд' }, control: 'text', description: 'URL of the corporate logo image.' },
+    customLogoAlt: { table: { category: 'Бренд' }, control: 'text', description: 'Alternative text for the corporate logo.' },
+    showMobileNavigation: { table: { category: 'Платформа' }, control: 'boolean' },
+    showThemeToggle: { table: { category: 'Действия' }, control: 'boolean' },
+    showNotifications: { table: { category: 'Действия' }, control: 'boolean' },
+    showPrototypeScenarios: { table: { category: 'Действия' }, control: 'boolean' },
+    showProfile: { table: { category: 'Действия' }, control: 'boolean' },
+    showAddEmployee: { table: { category: 'Действия' }, control: 'boolean' },
+    showGlobalSearch: { table: { category: 'Действия' }, control: 'boolean' },
+    showSystemOverview: { table: { category: 'Действия' }, control: 'boolean' },
   },
   args: {
-    mode: 'cloud', brandType: 'mts-link', appearance: 'dark', customLogoSrc: '', customLogoAlt: 'Логотип организации',
+    mode: 'cloud', brandType: 'mts-link', customLogoSrc: '', customLogoAlt: 'Логотип организации',
     showMobileNavigation: true, showThemeToggle: true, showNotifications: true, showPrototypeScenarios: true,
     showProfile: true, showGlobalSearch: true, showSystemOverview: false, showAddEmployee: false,
     onModeChange: fn(), onComponents: fn(), onAppearanceChange: fn(), onNotificationsClick: fn(), onAddEmployeeClick: fn(),
   },
   render: function Render(args) {
     const [, updateArgs] = useArgs<HeaderStoryArgs>();
+    const [, updateGlobals] = useGlobals();
     return <HeaderExample {...args}
       onModeChange={mode => { args.onModeChange?.(mode); updateArgs({ mode }); }}
-      onAppearanceChange={appearance => { args.onAppearanceChange?.(appearance); updateArgs({ appearance }); }} />;
+      onAppearanceChange={appearance => { args.onAppearanceChange?.(appearance); updateGlobals({ theme: appearance }); }} />;
   },
 } satisfies Meta<HeaderStoryArgs>;
 export default meta;
@@ -56,10 +71,12 @@ type Story = StoryObj<HeaderStoryArgs>;
 const mobileViewport = { value: 'phone', isRotated: false };
 const tabletViewport = { value: 'tablet', isRotated: false };
 
+export const Playground: Story = { args: { showLogoUpload: true } };
+
 export const Cloud: Story = {
   name: 'Cloud',
-  play: async ({ canvas }) => {
-    await expect(canvas.getByAltText('МТС Линк')).toHaveAttribute('src', '/brand/mts-link.svg');
+  play: async ({ canvas, globals }) => {
+    await expect(canvas.getByAltText('МТС Линк')).toHaveAttribute('src', globals.theme === 'light' ? defaultLogo : '/brand/mts-link.svg');
     await expect(canvas.getByRole('button', { name: /^Глобальный поиск/ })).toHaveAttribute('aria-keyshortcuts');
     await expect(canvas.queryByRole('button', { name: 'Обзор системы' })).not.toBeInTheDocument();
   },
@@ -76,8 +93,10 @@ export const StandardServer: Story = {
 export const Lab: Story = { name: 'On-Prem LAB', args: { mode: 'on-prem-lab', showSystemOverview: true } };
 
 export const CorporateBranding: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Корпоративный логотип',
-  args: { brandType: 'corporate', customLogoSrc: defaultLogo, appearance: 'light', showLogoUpload: true },
+  args: { brandType: 'corporate', customLogoSrc: defaultLogo, showLogoUpload: true },
+  globals: { theme: 'light' },
   play: async ({ canvas, userEvent }) => {
     const logo = canvas.getByRole('img', { name: 'Логотип организации' });
     await expect(logo).toHaveAttribute('src', defaultLogo);
@@ -92,6 +111,7 @@ export const CorporateBranding: Story = {
 };
 
 export const CorporateFallback: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Корпоративный логотип не задан',
   args: { brandType: 'corporate', showLogoUpload: true },
   play: async ({ canvas }) => {
@@ -101,6 +121,7 @@ export const CorporateFallback: Story = {
 };
 
 export const Minimal: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Минимальная панель',
   args: { showMobileNavigation: false, showThemeToggle: false, showNotifications: false, showPrototypeScenarios: false,
     showGlobalSearch: false, showSystemOverview: false, showAddEmployee: false },
@@ -122,6 +143,7 @@ const allActions = {
 } as const;
 
 export const AllActionsEnabled: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Все действия',
   args: allActions,
   play: async ({ args, canvas, userEvent }) => {
@@ -142,7 +164,8 @@ export const AllActionsEnabled: Story = {
 };
 
 export const LightAppearance: Story = {
-  name: 'Светлая тема', args: { appearance: 'light' },
+  tags: ['regression', '!autodocs'],
+  name: 'Светлая тема', globals: { theme: 'light' },
   play: async ({ canvas }) => {
     await expect(canvas.getByAltText('МТС Линк')).toHaveAttribute('src', defaultLogo);
     await expect(canvas.getByRole('button', { name: 'Включить тёмную тему' })).toBeInTheDocument();
@@ -150,6 +173,7 @@ export const LightAppearance: Story = {
 };
 
 export const DarkAppearance: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Тёмная тема',
   play: async ({ canvas }) => {
     await expect(canvas.getByAltText('МТС Линк')).toHaveAttribute('src', '/brand/mts-link.svg');
@@ -157,8 +181,21 @@ export const DarkAppearance: Story = {
   },
 };
 
+const testThemes = { dark: makeTheme(true), light: makeTheme(false) };
+
+// Portable stories have no manager to apply UPDATE_GLOBALS.
+function ThemeCallbackExample({ onAppearanceChange, ...args }: HeaderStoryArgs) {
+  const [theme, setTheme] = useState<AdminHeaderAppearance>('dark');
+  return <ThemeProvider theme={testThemes[theme]}>
+    <HeaderExample {...args} onAppearanceChange={next => { setTheme(next); onAppearanceChange?.(next); }} />
+  </ThemeProvider>;
+}
+
 export const ThemeToggle: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Переключение темы',
+  globals: { theme: 'dark' },
+  render: args => <ThemeCallbackExample {...args} />,
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Включить светлую тему' }));
     await expect(args.onAppearanceChange).toHaveBeenCalledWith('light');
@@ -169,10 +206,13 @@ export const ThemeToggle: Story = {
   },
 };
 
-export const Mobile: Story = { name: 'Телефон', args: allActions, globals: { viewport: mobileViewport } };
-export const Tablet: Story = { name: 'Планшет', args: { mode: 'on-prem-lab', showSystemOverview: true }, globals: { viewport: tabletViewport } };
+export const Mobile: Story = {
+  tags: ['regression', '!autodocs'], name: 'Телефон', args: allActions, globals: { viewport: mobileViewport } };
+export const Tablet: Story = {
+  tags: ['regression', '!autodocs'], name: 'Планшет', args: { mode: 'on-prem-lab', showSystemOverview: true }, globals: { viewport: tabletViewport } };
 
 export const LongCorporateLogo: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Широкий корпоративный логотип',
   args: { ...allActions, brandType: 'corporate', customLogoSrc: wideLogo, showLogoUpload: true },
   globals: { viewport: { value: 'compactPhone', isRotated: false } },
@@ -184,17 +224,20 @@ export const LongCorporateLogo: Story = {
 };
 
 export const OnPremEmployeeAction: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'On-Prem · добавление сотрудника',
   args: { mode: 'on-prem', showGlobalSearch: false, showAddEmployee: true },
 };
 
 export const OverviewDisabled: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'On-Prem LAB · обзор недоступен',
   args: { mode: 'on-prem-lab', showSystemOverview: true, systemOverview: { open: false, disabled: true, onToggle: fn() } },
   play: async ({ canvas }) => { await expect(canvas.getByRole('button', { name: 'Обзор системы' })).toBeDisabled(); },
 };
 
 export const ModeSelection: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Переключение режима',
   play: async ({ args, canvas, userEvent }) => {
     const trigger = canvas.getByRole('button', { name: 'Режим администрирования: Cloud' });
@@ -210,6 +253,7 @@ export const ModeSelection: Story = {
 };
 
 export const PrototypeScenarios: Story = {
+  tags: ['regression', '!autodocs'],
   name: 'Выбор сценария прототипа',
   args: { mode: 'on-prem', showGlobalSearch: false },
   play: async ({ canvas, userEvent }) => {
