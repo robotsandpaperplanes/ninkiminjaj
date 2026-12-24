@@ -2,6 +2,7 @@ import { organizationName } from './data';
 import { defaultPermissions, defaultSettings, newToken, productLabels, recordingAccessLabels, type Settings } from './group-model';
 
 export const ORGANIZATION_STORAGE = 'mts-link-admin-organization-v1';
+export const organizationMailDomain = 'dundermifflinpaper.com';
 export const generalOrganizationRights = ['deleteOwnEvents', 'viewAllEvents', 'allFiles', 'allContacts', 'upload'] as const;
 const organizationRights = [...generalOrganizationRights, 'createCourses'] as const;
 type RightKey = typeof organizationRights[number];

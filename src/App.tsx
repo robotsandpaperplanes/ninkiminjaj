@@ -39,16 +39,18 @@ import SsoSection from './SsoSection';
 import { advanceSync, createSyncState, loadSyncState, SYNC_STORAGE } from './sso-sync-model';
 import { SSO_STORAGE, createSsoState, loadSsoState } from './sso-model';
 import OrganizationSection from './OrganizationSection';
-import SecuritySection, { SECURITY_STORAGE, createSecurityState, loadSecurityState } from './SecuritySection';
+import SecuritySection, { SECURITY_STORAGE, loadSecurityState } from './SecuritySection';
 import FederationsSection from './FederationsSection';
 import { OrganizationIdentity } from './app/OrganizationIdentity';
 import { ORGANIZATION_STORAGE, createOrganizationState, loadOrganizationState } from './organization-model';
+import { ORGANIZATION_INVITATIONS_STORAGE, initialInvitationCollection } from './organization-invitations';
+import { ORGANIZATION_LOGOS_STORAGE } from './organization-logos';
 import { EMPLOYEE_STORAGE, createEmployeeDatabase, loadEmployeeDatabase, employeeSeed, removeEmployees } from './employee-data';
 import SectionScenariosMenu from './SectionScenariosMenu';
 import ApiSection from './ApiSection';
 import { API_STORAGE, initialApiState, loadApiState } from './api-model';
 import { makeRoleDemo, roleExample, exampleRole, type RoleDemo } from './role-scenarios';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, AppBar, Avatar, Box, Button, ButtonBase, Chip, CssBaseline, Dialog,
   DialogActions, DialogContent, DialogTitle, Divider, Drawer, IconButton, InputAdornment,
@@ -177,7 +179,6 @@ export default function App() {
   const federationsMode = activeSection === 'federations';
   const organizationMode = activeSection === 'organization';
   const organizationToBe = version === 2;
-  const showOrganizationVariant = useCallback((toBe: boolean) => setVersion(toBe ? 2 : 1), []);
   const remainingMode = Object.hasOwn(remainingCloudLabels, activeSection);
   const productsMode = activeSection === 'products';
   const chatsModerationMode = activeSection === 'chats-moderation';
@@ -195,7 +196,7 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem(SSO_STORAGE, JSON.stringify(sso)); } catch { /* Retain the in-memory working copy. */ }
   }, [sso]);
-  const [security, setSecurity] = useState(loadSecurityState);
+  const [security] = useState(loadSecurityState);
   useEffect(() => {
     try { localStorage.setItem(SECURITY_STORAGE, JSON.stringify(security)); } catch { /* Retain the in-memory working copy. */ }
   }, [security]);
@@ -448,7 +449,9 @@ export default function App() {
             entries={organizationMode ? organizationScenarios : undefined}
             active={organizationMode ? (organizationToBe ? 'to-be' : 'as-is') : roleDemo?.id}
             onSelect={id => {
-              if (organizationMode && id !== (organizationToBe ? 'to-be' : 'as-is')) setVersion(id === 'to-be' ? 2 : 1);
+              if (organizationMode && id !== (organizationToBe ? 'to-be' : 'as-is')) {
+                if (leaveRef.current) leaveRef.current(); else setVersion(id === 'to-be' ? 2 : 1);
+              }
               if (roleMode) selectRoleScenario(id);
             }} />}
           <Tooltip title="Профиль и оформление"><IconButton aria-label="Профиль и оформление" aria-haspopup="menu" aria-expanded={Boolean(profileAnchor)} onClick={e => setProfileAnchor(e.currentTarget)} sx={{ p: .5, ml: { xs: 0, sm: .5 } }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'action.selected', color: 'primary.main', border: 1, borderColor: 'divider' }}><PersonOutlineOutlined sx={{ fontSize: 21 }} /></Avatar></IconButton></Tooltip>
@@ -507,8 +510,7 @@ export default function App() {
           {productsMode ? <ProductsOverview onNavigate={openSection} /> : chatsModerationMode ? <ChatsModerationPage /> : teamsMode ? <TeamsPage notify={setNotice} />
             : auditMode || monitoringMode || remainingMode || employeeMode ? null : federationsMode ? <FederationsSection /> : organizationMode ? <OrganizationSection key={organizationRevision} state={organization} setState={setOrganization}
             employees={employeeDatabase.employees} notify={setNotice} leaveRef={leaveRef} onOpenGroupDefaults={openGroupDefaults}
-            toBe={organizationToBe} onShowVariant={showOrganizationVariant} mobileBrowser={security.mobileBrowser}
-            onSaveMobileBrowser={mobileBrowser => setSecurity(previous => ({ ...previous, mobileBrowser }))} /> : securityMode ?
+            toBe={organizationToBe} /> : securityMode ?
             <SecuritySection /> : ssoMode ? <SsoSection key={ssoRevision} state={sso} setState={setSso} syncState={ssoSync} setSyncState={setSsoSync} groups={multiGroups} employees={employeeDatabase.employees} notify={setNotice} /> : apiMode ? <ApiSection state={apiState} setState={setApiState} notify={setNotice} query={query} setQuery={setQuery} /> : <>
           {selectedGroup ? <DetailPage key={version + selectedGroup.id + (roleMode ? scenarioRevision : '')} readOnly={roleMode && (!!roleDemo?.readOnly || !!savedRoleInScenario)} scenario={roleMode && roleDemo?.card && selectedGroup.id === roleExample(roleDemo.card).id ? roleDemo.card : undefined} roleMode={advancedMode} group={selectedGroup} groups={savedRoleInScenario ? roles : groups} defaultTab={groupDefaultsTab}
             onSave={next => setGroups(previous => previous.map(g => g.id === next.id ? next : g))}
@@ -614,8 +616,15 @@ export default function App() {
     </Menu>
     <Dialog open={showCloudReset && resetOpen} onClose={() => setResetOpen(false)} maxWidth="xs" fullWidth aria-labelledby="reset-title">
       <DialogTitle id="reset-title">{ssoMode ? 'Вернуть исходные настройки SSO?' : organizationMode ? 'Вернуть исходные настройки организации?' : employeeMode ? 'Вернуть исходную базу сотрудников?' : apiMode ? 'Вернуть исходный пример API?' : roleMode ? 'Вернуть исходные роли?' : 'Вернуть исходные группы?'}</DialogTitle><DialogContent><Typography variant="body2" color="text.secondary">Изменения текущей версии будут сброшены. Данные остальных разделов сохранятся.</Typography></DialogContent><DialogActions sx={{ p: 2 }}><Button onClick={() => setResetOpen(false)}>Отмена</Button><Button color="error" onClick={() => { if (ssoMode) { setSsoSync(createSyncState()); setSso(createSsoState()); setSsoRevision(value => value + 1); setResetOpen(false); setNotice('Исходные настройки SSO восстановлены'); return; } if (organizationMode) {
-        setOrganization(createOrganizationState()); setOrganizationRevision(value => value + 1);
-        if (organizationToBe) setSecurity(previous => ({ ...previous, mobileBrowser: createSecurityState().mobileBrowser }));
+        const baseline = createOrganizationState();
+        if (organizationToBe) {
+          if (!writeWorkingCopy(ORGANIZATION_INVITATIONS_STORAGE, initialInvitationCollection(organization.overview.invitation.token)) ||
+            !writeWorkingCopy(ORGANIZATION_LOGOS_STORAGE, { primary: null })) {
+            setResetOpen(false); setNotice('Не удалось сбросить настройки организации.'); return;
+          }
+          setOrganization(previous => ({ ...previous, overview: { ...previous.overview, name: baseline.overview.name, domainJoining: baseline.overview.domainJoining } }));
+        } else setOrganization(baseline);
+        setOrganizationRevision(value => value + 1);
         setResetOpen(false); setNotice('Исходные настройки организации восстановлены'); return;
       } if (employeeMode) { setEmployeeDatabase(createEmployeeDatabase()); clearEmployeeOverrides(); setEmployeeLifecyclePolicy(createEmployeeLifecyclePolicy()); setResetOpen(false); setNotice('Исходная база сотрудников восстановлена'); return; } if (apiMode) { setApiState(initialApiState()); setQuery(''); setResetOpen(false); setNotice('Исходный пример API восстановлен'); return; }
         const restored = (advancedMode ? roleSeed(initialGroups) : structuredClone(initialGroups)).map(hydrateGroup);

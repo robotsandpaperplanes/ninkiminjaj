@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Drawer, IconButton, LinearProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Drawer, IconButton, LinearProgress, Stack, Typography, type DrawerProps } from '@mui/material';
 import { CloseOutlined } from '@mui/icons-material';
 import { AdminTabs, type AdminTabsProps } from './layout';
 
@@ -37,6 +37,7 @@ export function ConfirmationDialog({ open, title, children, confirmLabel = 'По
 export type EntityDetailsDrawerProps = {
   open: boolean;
   title: string;
+  sx?: DrawerProps['sx'];
   summary?: ReactNode;
   sections: readonly { id: string; title: string; content: ReactNode }[];
   actions?: ReactNode;
@@ -51,12 +52,12 @@ export type EntityDetailsDrawerProps = {
   onClose: () => void;
 };
 
-export function EntityDetailsDrawer({ open, title, summary, sections, actions, headerActions, tabs, loading, pending, error, readOnly,
+export function EntityDetailsDrawer({ open, title, sx, summary, sections, actions, headerActions, tabs, loading, pending, error, readOnly,
   saveDisabled, onSave, onClose }: EntityDetailsDrawerProps) {
   const id = useId();
   const canSave = onSave && !readOnly;
 
-  return <Drawer anchor="right" open={open} onClose={pending ? undefined : onClose} ModalProps={{ disableEscapeKeyDown: pending }}
+  return <Drawer anchor="right" open={open} sx={sx} onClose={pending ? undefined : onClose} ModalProps={{ disableEscapeKeyDown: pending }}
     slotProps={{ paper: { role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, sx: { width: 480, maxWidth: '100%', overflow: 'hidden' } } }}>
     <Stack direction="row" alignItems="start" justifyContent="space-between" gap={2} sx={{ p: 2 }}>
       <Typography id={id} component="h2" variant="h6" sx={{ overflowWrap: 'anywhere' }}>{title}</Typography>

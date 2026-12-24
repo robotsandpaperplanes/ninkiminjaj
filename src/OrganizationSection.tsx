@@ -1,13 +1,14 @@
 import AdminPageLayout from './shared/AdminPageLayout';
-import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
+import { useContext, useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import { Alert, AlertTitle, Box, Button, Divider, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { InfoOutlined } from '@mui/icons-material';
-import { TextField } from './app/ModeVisibility';
+import { ModeVisibility, TextField } from './app/ModeVisibility';
 import type { Employee } from './employee-data';
 import { meetingPreferenceLabels, productLabels, recordingAccessLabels } from './group-model';
 import { generalOrganizationRights, type OrganizationState } from './organization-model';
 import { userRights, viewAllEventsDescription } from './role-model';
 import OrganizationOverview from './OrganizationOverview';
+import OrganizationTargetOverview from './OrganizationTargetOverview';
 import { SaveActions, ToggleRow } from './OrganizationControls';
 import type { GroupDefaultsTab } from './app/routes';
 
@@ -22,7 +23,6 @@ const asIsTabs = [
   ['settings', 'Настройки'],
   telephonyTab,
 ] as const;
-const toBeTabs = [...sharedTabs, ['defaults', 'Права и настройки'], telephonyTab] as const;
 type TabKey = typeof asIsTabs[number][0];
 type EditableTab = Exclude<TabKey, 'telephony'>;
 const rightsMetadata = Object.fromEntries(userRights.flatMap(section => section.items.map(item => [item.key, item])));
@@ -34,7 +34,7 @@ const extensions = [
   { extension: '204', label: 'Резерв', assigned: false },
 ];
 
-export default function OrganizationSection({ state, setState, employees, notify, leaveRef, onOpenGroupDefaults, toBe, onShowVariant, mobileBrowser, onSaveMobileBrowser }: {
+type OrganizationSectionProps = {
   state: OrganizationState;
   setState: Dispatch<SetStateAction<OrganizationState>>;
   employees: Employee[];
@@ -42,33 +42,40 @@ export default function OrganizationSection({ state, setState, employees, notify
   leaveRef: RefObject<((after?: () => void) => void) | null>;
   onOpenGroupDefaults: (tab: GroupDefaultsTab) => void;
   toBe: boolean;
-  onShowVariant: (toBe: boolean) => void;
-  mobileBrowser: boolean;
-  onSaveMobileBrowser: (checked: boolean) => void;
-}) {
+};
+
+export default function OrganizationSection(props: OrganizationSectionProps) {
+  const modeVisible = useContext(ModeVisibility);
+  const [visitedLegacy, setVisitedLegacy] = useState(!props.toBe);
+  useEffect(() => { if (!props.toBe) setVisitedLegacy(true); }, [props.toBe]);
+  return <>
+    {(visitedLegacy || !props.toBe) && <ModeVisibility.Provider value={modeVisible && !props.toBe}>
+      <Box hidden={props.toBe} sx={{ display: props.toBe ? 'none' : 'block' }}><LegacyOrganizationSection {...props} /></Box>
+    </ModeVisibility.Provider>}
+    {props.toBe && <AdminPageLayout title="Организация"><OrganizationTargetOverview {...props} /></AdminPageLayout>}
+  </>;
+}
+
+function LegacyOrganizationSection({ state, setState, employees, notify, leaveRef, onOpenGroupDefaults, toBe }: OrganizationSectionProps) {
   const [tab, setTab] = useState<TabKey>('overview');
   const [draft, setDraft] = useState(state);
-  const [mobileDraft, setMobileDraft] = useState(mobileBrowser);
   const [blocked, setBlocked] = useState(false);
 
-  const mobileDirty = mobileDraft !== mobileBrowser;
-  const isDirty = (key: EditableTab) => JSON.stringify(draft[key]) !== JSON.stringify(state[key])
-    || (key === 'overview' && toBe && mobileDirty);
+  const isDirty = (key: EditableTab) => JSON.stringify(draft[key]) !== JSON.stringify(state[key]);
   const dirtyTab = asIsTabs.find(([key]) => key !== 'telephony' && isDirty(key))?.[0];
-  const blockedTab = dirtyTab ?? (mobileDirty ? 'overview' : undefined);
-  const selectedTab = toBe && (tab === 'rights' || tab === 'settings') ? 'defaults' : tab;
-  const tabs = toBe ? toBeTabs : asIsTabs;
+  const selectedTab = tab;
+  const tabs = asIsTabs;
+
+  useEffect(() => { if (toBe) setDraft(state); }, [toBe, state]);
 
   useEffect(() => {
-    if (!blockedTab) return;
+    if (toBe || !dirtyTab) return;
     leaveRef.current = () => {
-      if (toBe && (blockedTab === 'rights' || blockedTab === 'settings')) onShowVariant(false);
-      if (!toBe && !dirtyTab) onShowVariant(true);
       setBlocked(true);
-      setTab(blockedTab);
+      setTab(dirtyTab);
     };
     return () => { leaveRef.current = null; };
-  }, [blockedTab, dirtyTab, leaveRef, onShowVariant, toBe]);
+  }, [dirtyTab, leaveRef, toBe]);
 
   function change<K extends EditableTab>(key: K, value: OrganizationState[K]) {
     setDraft(previous => ({ ...previous, [key]: value }));
@@ -79,14 +86,12 @@ export default function OrganizationSection({ state, setState, employees, notify
       dirty: isDirty(key),
       onCancel: () => {
         change(key, state[key]);
-        if (key === 'overview' && toBe) setMobileDraft(mobileBrowser);
         setBlocked(false);
       },
       onSave: () => {
         const value = key === 'overview' ? { ...draft.overview, name: draft.overview.name.trim() } : draft[key];
         setState(previous => ({ ...previous, [key]: value }));
         setDraft(previous => ({ ...previous, [key]: value }));
-        if (key === 'overview' && toBe && mobileDirty) onSaveMobileBrowser(mobileDraft);
         setBlocked(false);
         notify('Изменения сохранены');
       },
@@ -106,7 +111,6 @@ export default function OrganizationSection({ state, setState, employees, notify
 
   const panels = {
     overview: <OrganizationOverview draft={draft.overview} state={state} notify={notify}
-      mobileBrowser={toBe ? { checked: mobileDraft, onChange: setMobileDraft } : undefined}
       onChange={value => change('overview', value)} {...actions('overview')} />,
     productVisibility: <Stack spacing={3} sx={{ maxWidth: 652 }}>
       <Typography>Управляйте видимостью продуктов для сотрудников по умолчанию.</Typography>
@@ -157,22 +161,14 @@ export default function OrganizationSection({ state, setState, employees, notify
 
   return <AdminPageLayout title="Организация"
     tabs={{
-      value: selectedTab, onChange: (_, value: TabKey | 'defaults') => setTab(value === 'defaults' ? 'rights' : value), 'aria-label': 'Разделы организации',
+      value: selectedTab, onChange: (_, value: TabKey) => setTab(value), 'aria-label': 'Разделы организации',
       children: tabs.map(([key, label]) => <Tab key={key} value={key} label={label} id={`organization-tab-${key}`} aria-controls={`organization-panel-${key}`} />),
     }}>
     {tabs.map(([key]) => <Box key={key} role="tabpanel" hidden={selectedTab !== key}
         id={`organization-panel-${key}`} aria-labelledby={`organization-tab-${key}`}>
         {key === 'productVisibility' && <GroupDefaultsBanner onOpen={() => onOpenGroupDefaults('products')} />}
         {blocked && dirtyTab === key && selectedTab === key && <Alert severity="warning" sx={{ mb: 2 }}>Сохраните или отмените изменения, чтобы продолжить.</Alert>}
-        {key === 'defaults'
-          ? <GroupDefaultsInformer title="Права и настройки по умолчанию"
-              description="Базовые права и настройки сотрудников теперь управляются в системной группе @everyone. Для отдельных категорий сотрудников можно задать собственные значения в соответствующих группах.">
-              <Stack direction="row" flexWrap="wrap" useFlexGap gap={.5} sx={{ mt: .5, ml: -.75 }}>
-                <Button size="small" onClick={() => onOpenGroupDefaults('permissions')}>Права по умолчанию</Button>
-                <Button size="small" onClick={() => onOpenGroupDefaults('settings')}>Настройки по умолчанию</Button>
-              </Stack>
-            </GroupDefaultsInformer>
-          : panels[key]}
+        {panels[key]}
       </Box>)}
   </AdminPageLayout>;
 }

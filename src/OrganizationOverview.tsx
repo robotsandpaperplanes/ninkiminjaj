@@ -146,7 +146,7 @@ export default function OrganizationOverview({ draft, state, dirty, onChange, on
   </Box>;
 }
 
-function FilesWidget({ storage }: { storage: OrganizationState['storage'] }) {
+export function FilesWidget({ storage }: { storage: OrganizationState['storage'] }) {
   return <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
       <Stack spacing={2}>
         <Stack direction="row" flexWrap="wrap" alignItems="center" justifyContent="space-between" gap={1}>
