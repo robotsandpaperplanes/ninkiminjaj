@@ -40,15 +40,17 @@ The toolbar retains the application's 64px minimum content height, with a 1px di
 
 Use `href` for a native destination and `onNavigate` to handle ordinary internal activation through the host router. Modified clicks retain native link behavior. Rows with an `onNavigate` callback alone render as buttons. Rows with neither render as unavailable. Give an unavailable row a `description` to expose a focusable explanation. External links open in a separate tab. Use `trailingIndicator` for decorative artwork.
 
-Set `showIcons` to hide the leading icons. Use `trailingElement` with one of three types.
+Set `showIcons` to hide the leading icons. Use `trailingElement` with one of five types.
 
 - `{ type: 'hidden' }` leaves the right side empty.
-- `{ type: 'warning', label }` shows a warning triangle in `error.main`. The localized label is available through the hover tooltip and the row's accessible description.
 - `{ type: 'action', label, icon, onClick, disabled? }` renders an independent button on the right. Cloud uses **Добавить сотрудника** for Employees. Both server modes use **Добавить аккаунт** for Accounts. The action leaves selection and navigation alone.
+- `{ type: 'expand' }` renders a branch disclosure chevron. Put it on a `SidebarBranch` with child items; `expandedIds` and `onToggle` control expansion. Branches show the chevron by default.
+- `{ type: 'redirect' }` shows the existing Products redirect icon on a destination row. Supply the actual link or navigation callback as usual.
+- `{ type: 'warning', label }` shows a filled exclamation circle in `error.main`. The localized label is available through the hover tooltip and the row's accessible description.
 
 Existing `action` and `trailingIndicator` props retain their behavior when `trailingElement` is omitted. Use `onToggle(id, expanded)` to update the controlled branches. `renderBranchIndicator` allows the caller to supply the mode's chevron.
 
-Long labels wrap with their leading icons aligned to the first line. On pointer hover, the background of a row with an action spans both the label and button. The button also has its own hover highlight.
+All populated trailing elements use the same centered 24px icon box inside a 40px slot (44px for coarse pointers). Long labels wrap with their leading icons aligned to the first line. On pointer hover, the background of a row with an action spans both the label and button. The button also has its own hover highlight.
 
 The rail is 240px by default. From 1440px, `width="cloud"` uses 320px and `width="lab"` uses 280px. Place the rail in a bounded container to enable independent scrolling. The host can use a temporary Drawer below 900px, as the Storybook examples do. The examples use the application's navigation definitions and record the add action in Storybook.
 

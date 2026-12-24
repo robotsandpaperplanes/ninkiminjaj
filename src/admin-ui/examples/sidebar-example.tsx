@@ -51,13 +51,20 @@ export function SidebarExample({ variant, heading = 'Демонстрацион�
   const baseGroups = cloud ? cloudSidebarGroups(heading, target, label => setNotice(`Раздел «${label}» пока недоступен.`), addAction)
     : onPremSidebarGroups({ organizationName: heading, lab, scenario: 'full', addAccount: addAction,
       target: section => target(onPremSidebarItemId(section)) });
-  const groups = baseGroups.map(group => ({
+  const groups: AdminSidebarProps['groups'] = baseGroups.map(group => ({
     ...group,
-    items: group.items.map(item => item.id === peopleId && !('items' in item) ? {
-      ...item, label: peopleLabel ?? item.label,
-      trailingElement: trailingElement === 'warning' ? { type: 'warning' as const, label: warningLabel.trim() || 'Требуется внимание' }
-        : trailingElement === 'hidden' ? { type: 'hidden' as const } : item.trailingElement,
-    } : item),
+    items: group.items.map(item => {
+      if (item.id !== peopleId || 'items' in item) return item;
+      const label = peopleLabel ?? item.label;
+      if (trailingElement === 'expand') return {
+        id: `${peopleId}-expand`, label, icon: item.icon, trailingElement: { type: 'expand' },
+        items: [{ id: peopleId, label: cloud ? 'Список сотрудников' : 'Список аккаунтов', ...target(peopleId) }],
+      };
+      return { ...item, label,
+        trailingElement: trailingElement === 'warning' ? { type: 'warning', label: warningLabel.trim() || 'Требуется внимание' }
+          : trailingElement === 'action' ? item.trailingElement : { type: trailingElement },
+      };
+    }),
   }));
 
   const sidebar = <AdminSidebar label={label} width={width ?? (cloud ? 'cloud' : lab ? 'lab' : 'standard')} showIcons={showIcons}

@@ -1,3 +1,5 @@
+import { sidebarTrailingIcons } from '../app/navigation-icons';
+
 export const cloudSidebarIcons = {
   organization: new URL('../icons/icons-sidebar/Vector.svg', import.meta.url).href,
   employees: new URL('../icons/icons-sidebar/group_24dp_E3E3E3_FILL1_wght400_GRAD0_opsz24 1.svg', import.meta.url).href,
@@ -27,6 +29,6 @@ export const cloudSidebarIcons = {
   calendar: new URL('../icons/icons-sidebar/calendar_month_24dp_E3E3E3_FILL1_wght400_GRAD0_opsz24 1.svg', import.meta.url).href,
   documents: new URL('../icons/icons-sidebar/docs_24dp_E3E3E3_FILL1_wght400_GRAD0_opsz24 1.svg', import.meta.url).href,
   addEmployee: new URL('../icons/icons-sidebar/IconButton.svg', import.meta.url).href,
-  chevron: new URL('../icons/icons-sidebar/IconButton-1.svg', import.meta.url).href,
-  external: new URL('../icons/icons-sidebar/IconButton-2.svg', import.meta.url).href,
+  chevron: sidebarTrailingIcons.expand,
+  external: sidebarTrailingIcons.redirect,
 } as const;
