@@ -10,3 +10,8 @@ export const navigationIcons = {
 } as const;
 
 export const navigationChevron = new URL('../icons/chevron_right_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24 1.svg', import.meta.url).href;
+
+export const sidebarTrailingIcons = {
+  expand: new URL('../icons/icons-sidebar/IconButton-1.svg', import.meta.url).href,
+  redirect: new URL('../icons/icons-sidebar/IconButton-2.svg', import.meta.url).href,
+} as const;

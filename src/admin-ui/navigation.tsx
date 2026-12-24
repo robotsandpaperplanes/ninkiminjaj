@@ -1,9 +1,10 @@
 import { useId, type ReactNode, type Ref, type UIEventHandler } from 'react';
 import { Box, Collapse, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Tooltip, Typography } from '@mui/material';
-import { ExpandMoreOutlined, WarningAmberOutlined } from '@mui/icons-material';
+import { ErrorRounded } from '@mui/icons-material';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
 import { typographyRoles } from '../design-system/tokens/typography';
-import { sidebarIconSx, sidebarRowSx, SidebarSectionHeading, standardSidebarWidth, wideCloudSidebarWidth, wideSidebarQuery, wideSidebarWidth } from '../app/sidebar-ui';
+import { sidebarTrailingIcons } from '../app/navigation-icons';
+import { NavigationIcon, sidebarIconSx, sidebarRowSx, SidebarSectionHeading, standardSidebarWidth, wideCloudSidebarWidth, wideSidebarQuery, wideSidebarWidth } from '../app/sidebar-ui';
 
 export * from './app-header';
 
@@ -18,6 +19,8 @@ export type SidebarAction = {
 
 export type SidebarTrailingElement =
   | { type: 'hidden' }
+  | { type: 'expand' }
+  | { type: 'redirect' }
   | { type: 'warning'; label: string }
   | ({ type: 'action' } & SidebarAction);
 
@@ -27,7 +30,7 @@ type SidebarRowContent = {
   icon?: ReactNode;
   onNavigate?: () => void;
   description?: string;
-  trailingElement?: SidebarTrailingElement;
+  trailingElement?: Exclude<SidebarTrailingElement, { type: 'expand' }>;
   trailingIndicator?: ReactNode;
   action?: SidebarAction;
 };
@@ -40,6 +43,7 @@ export type SidebarBranch<Item extends SidebarDestination = SidebarLink> = {
   id: string;
   label: string;
   icon?: ReactNode;
+  trailingElement?: Extract<SidebarTrailingElement, { type: 'expand' | 'hidden' }>;
   items: readonly Item[];
 };
 
@@ -73,10 +77,25 @@ const navigationRowSx = {
 const firstLineIconSx = {
   display: 'inline-flex', alignItems: 'center', height: typographyRoles.navigationItem.lineHeight, flexShrink: 0,
 } as const;
+const trailingSlotSx = {
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+  width: 40, height: 40, '@media(pointer:coarse)': { width: 44, height: 44 },
+} as const;
+const trailingIconSx = {
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+  width: 24, height: 24, fontSize: 24,
+} as const;
 const navigationLabelProps = {
   sx: { my: 0, minWidth: 0 },
   slotProps: { primary: { ...typographyRoles.navigationItem, sx: { overflowWrap: 'anywhere' } } },
 } as const;
+
+function TrailingIndicator({ children }: { children: ReactNode }) {
+  return <Box component="span" aria-hidden sx={{ ...trailingSlotSx, alignSelf: 'center', ml: 1, my: -.5,
+    '@media(pointer:coarse)': { ...trailingSlotSx['@media(pointer:coarse)'], my: -.75 } }}>
+    <Box component="span" sx={trailingIconSx}>{children}</Box>
+  </Box>;
+}
 
 export function AdminSidebar({ label, heading, width = 'standard', showIcons = true, idPrefix, highlightCollapsedBranch = true,
   renderBranchIndicator, groups, activeId, expandedIds, onToggle, ref, onScroll, sx = [] }: AdminSidebarProps) {
@@ -93,18 +112,20 @@ export function AdminSidebar({ label, heading, width = 'standard', showIcons = t
     const description = [item.description, warning?.label].filter(Boolean).join('. ') || undefined;
     const unavailable = item.href === undefined && !item.onNavigate;
     const unavailableReason = unavailable ? description : undefined;
-    const warningIcon = warning && <WarningAmberOutlined sx={{ fontSize: 24, color: 'error.main' }} />;
+    // Match the compact marks centered in the other 24px sidebar assets.
+    const warningIcon = warning && <ErrorRounded viewBox="-8 -8 40 40" sx={{ fontSize: 24, color: 'error.main' }} />;
     const indicator = warning ? (unavailable ? warningIcon : <Tooltip title={warning.label}>
       <Box component="span" sx={{ display: 'inline-flex' }}>{warningIcon}</Box>
-    </Tooltip>) : trailingElement === undefined ? item.trailingIndicator : undefined;
+    </Tooltip>) : trailingElement?.type === 'redirect' ? <NavigationIcon src={sidebarTrailingIcons.redirect} size={24} />
+      : trailingElement === undefined ? item.trailingIndicator : undefined;
     const rowProps = {
       selected, 'aria-current': selected ? 'page' as const : undefined, 'aria-description': description,
-      sx: { ...navigationRowSx, flex: 1, pr: action || indicator ? 1 : 3, ...(nested && { pl: 7 }),
+      sx: { ...navigationRowSx, flex: 1, pr: action ? 1 : indicator ? 0 : 3, ...(nested && { pl: 7 }),
         ...(action && { '&:hover, &.Mui-selected, &.Mui-selected:hover': { bgcolor: 'transparent' } }) },
     } as const;
     const content = <>
       {icon(item.icon)}<ListItemText primary={item.label} {...navigationLabelProps} />
-      {indicator && <Box component="span" aria-hidden sx={{ ...firstLineIconSx, ml: 2 }}>{indicator}</Box>}
+      {indicator && <TrailingIndicator>{indicator}</TrailingIndicator>}
     </>;
 
     const row = item.href !== undefined ? <ListItemButton {...rowProps} component="a" href={item.href} target={item.external ? '_blank' : undefined}
@@ -129,10 +150,10 @@ export function AdminSidebar({ label, heading, width = 'standard', showIcons = t
       {action && <Tooltip title={action.label}>
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
           <IconButton type="button" color="inherit" aria-label={action.label} disabled={action.disabled} onClick={action.onClick}
-            sx={{ width: 40, height: 40, '@media(pointer:coarse)': { width: 44, height: 44 },
+            sx={{ ...trailingSlotSx,
               '@media (hover: hover)': { '&:hover': { bgcolor: theme => alpha(theme.palette.text.primary, theme.palette.action.focusOpacity) } },
               '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }}>
-            <Box component="span" aria-hidden sx={{ display: 'inline-flex', fontSize: 24 }}>{action.icon}</Box>
+            <Box component="span" aria-hidden sx={trailingIconSx}>{action.icon}</Box>
           </IconButton>
         </Box>
       </Tooltip>}
@@ -152,16 +173,17 @@ export function AdminSidebar({ label, heading, width = 'standard', showIcons = t
           {group.items.map(item => {
             if (!('items' in item)) return destination(item);
             const expanded = expandedIds.includes(item.id);
+            const showChevron = item.trailingElement?.type !== 'hidden';
             const toggleId = `${prefix}-${item.id}-toggle`;
             const childrenId = `${prefix}-${item.id}-children`;
             return <Box component="li" key={item.id}>
               <ListItemButton component="button" type="button" id={toggleId} aria-expanded={expanded} aria-controls={childrenId}
                 selected={highlightCollapsedBranch && !expanded && item.items.some(child => child.id === activeId)}
-                sx={{ ...navigationRowSx, width: '100%' }} onClick={() => onToggle(item.id, !expanded)}>
+                sx={{ ...navigationRowSx, width: '100%', pr: showChevron ? 0 : 3 }} onClick={() => onToggle(item.id, !expanded)}>
                 {icon(item.icon)}<ListItemText primary={item.label} {...navigationLabelProps} />
-                <Box component="span" aria-hidden sx={{ ...firstLineIconSx, ml: 2 }}>
-                  {renderBranchIndicator ? renderBranchIndicator(expanded) : <ExpandMoreOutlined sx={{ fontSize: 18, transform: expanded ? 'scaleY(-1)' : undefined }} />}
-                </Box>
+                {showChevron && <TrailingIndicator>
+                  {renderBranchIndicator ? renderBranchIndicator(expanded) : <NavigationIcon src={sidebarTrailingIcons.expand} size={24} expanded={expanded} />}
+                </TrailingIndicator>}
               </ListItemButton>
               <Collapse in={expanded} timeout="auto">
                 <List disablePadding id={childrenId} aria-labelledby={toggleId}>{item.items.map(child => destination(child, true))}</List>

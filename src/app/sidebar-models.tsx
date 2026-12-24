@@ -18,13 +18,13 @@ export function cloudSidebarGroups(organizationName: string, target: (section: C
     label: group.label ?? organizationName,
     items: group.items.map(item => {
       const row = { id: item.id, label: item.label, icon: <NavigationIcon src={item.icon} /> };
-      if ('children' in item) return { ...row, items: item.children.map((child, index) => child.section
+      if ('children' in item) return { ...row, trailingElement: { type: 'expand' }, items: item.children.map((child, index) => child.section
         ? { id: child.section, label: child.label, ...target(child.section) }
         : { id: `${item.id}-${index}`, label: child.label, description: unavailableProductLabel }) };
       if ('external' in item) {
-        const trailingIndicator = <NavigationIcon src={icons.external} size={24} />;
-        return item.href ? { ...row, href: item.href, description: 'Внешняя админ-панель', trailingIndicator }
-          : { ...row, description: unconfiguredExternalLabel, trailingIndicator };
+        const trailingElement = { type: 'redirect' } as const;
+        return item.href ? { ...row, href: item.href, description: 'Внешняя админ-панель', trailingElement }
+          : { ...row, description: unconfiguredExternalLabel, trailingElement };
       }
       if ('unavailable' in item) return { ...row, description: item.unavailable };
       if ('notice' in item) return { ...row, onNavigate: () => onNotice(item.label) };
@@ -57,7 +57,7 @@ export function onPremSidebarGroups({ organizationName, lab, scenario, target, a
         icon: <SpaceDashboardOutlined sx={{ fontSize: 16, color: 'text.secondary' }} /> }] : []),
       ...group.items.filter(item => !Object.hasOwn(productNames, item.id) || productAvailability(scenario, item.id as Product).installed)
         .map(item => item.children ? { id: item.id, label: item.label, icon: item.icon && <NavigationIcon src={item.icon} />,
-          items: item.children.map(destination) } : destination(item)),
+          trailingElement: { type: 'expand' as const }, items: item.children.map(destination) } : destination(item)),
     ],
   }));
 }

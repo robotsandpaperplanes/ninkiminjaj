@@ -9,7 +9,7 @@ export default {
   title: 'Navigation/Sidebar',
   component: AdminSidebar,
   tags: ['autodocs'],
-  ...exampleControls("Uses the application’s navigation trees and leading icons. Cloud includes Employees and its product branches. On-Prem uses Accounts and server settings. LAB adds System Overview. Long labels wrap with the icon aligned to the first line. The trailing element can be hidden, a warning in the theme's error.main color, or an independent action. The warning description is announced with the row. The host owns routing, expansion, warning state, and the add workflow. Give the rail a bounded height for scrolling. Below 900px the example shows the sidebar in a temporary drawer.", {
+  ...exampleControls("Uses the application’s navigation trees and leading icons. Cloud includes Employees and its product branches. On-Prem uses Accounts and server settings. LAB adds System Overview. Long labels wrap with the leading icon aligned to the first line. The trailing element can be hidden, an independent action, an expand chevron, a redirect icon, or a filled warning in the theme's error.main color. The populated states share the same 24px icon box. The host owns routing, expansion, warning state, and the add workflow. Give the rail a bounded height for scrolling. Below 900px the example shows the sidebar in a temporary drawer.", {
     cloud: 'Cloud', server: 'On-Prem', lab: 'On-Prem LAB', long: 'Длинное меню LAB',
   }, {
     heading: { name: 'Организация', control: 'text', table: { category: 'Навигация' } },
@@ -19,8 +19,9 @@ export default {
       options: ['standard', 'lab', 'cloud'], table: { category: 'Навигация' } },
     initiallyExpanded: { name: 'Раскрыть раздел встреч', control: 'boolean', table: { category: 'Навигация' } },
     showIcons: { name: 'Значки слева', control: 'boolean', table: { category: 'Оформление' } },
-    trailingElement: { name: 'Элемент справа', control: { type: 'select', labels: { hidden: 'Скрыт', warning: 'Предупреждение', action: 'Действие' } },
-      options: ['hidden', 'warning', 'action'], table: { category: 'Элемент справа' } },
+    trailingElement: { name: 'Элемент справа', control: { type: 'select', labels: {
+      hidden: 'Скрыт', action: 'Действие', expand: 'Раскрытие', redirect: 'Переход', warning: 'Предупреждение',
+    } }, options: ['hidden', 'action', 'expand', 'redirect', 'warning'], table: { category: 'Элемент справа' } },
     warningLabel: { name: 'Текст предупреждения', control: 'text', if: { arg: 'trailingElement', eq: 'warning' }, table: { category: 'Элемент справа' } },
     addActionDisabled: { name: 'Кнопка добавления недоступна', control: 'boolean', if: { arg: 'trailingElement', eq: 'action' }, table: { category: 'Элемент справа' } },
   }, `import { AdminSidebar } from './admin-ui';
@@ -131,6 +132,36 @@ export const HiddenTrailingElement: Story = {
     await expect(employees.querySelector('svg')).not.toBeInTheDocument();
     await expect(canvas.queryByRole('button', { name: 'Добавить сотрудника' })).not.toBeInTheDocument();
     await expect(employees).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+export const ExpandTrailingElement: Story = {
+  tags: ['regression', '!autodocs'], name: 'Раскрытие справа',
+  args: { variant: 'cloud', trailingElement: 'expand' },
+  play: async ({ args, canvas, userEvent }) => {
+    const employees = canvas.getByRole('button', { name: 'Сотрудники' });
+    await expect(employees).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(employees);
+    await expect(employees).toHaveAttribute('aria-expanded', 'true');
+    await expect(args.onToggle).toHaveBeenCalledWith('employees-expand', true);
+    const list = canvas.getByRole('link', { name: 'Список сотрудников' });
+    await userEvent.click(list);
+    await expect(list).toHaveAttribute('aria-current', 'page');
+    await expect(args.onNavigate).toHaveBeenCalledExactlyOnceWith('employees');
+  },
+};
+
+export const RedirectTrailingElement: Story = {
+  tags: ['regression', '!autodocs'], name: 'Переход справа',
+  args: { variant: 'server', trailingElement: 'redirect' },
+  play: async ({ args, canvas, userEvent }) => {
+    const accounts = canvas.getByRole('link', { name: 'Аккаунты' });
+    await expect(accounts.querySelectorAll('span[aria-hidden="true"]').length).toBe(3);
+    await expect(canvas.queryByRole('button', { name: 'Добавить аккаунт' })).not.toBeInTheDocument();
+    await userEvent.click(accounts);
+    await expect(accounts).toHaveAttribute('aria-current', 'page');
+    await expect(args.onNavigate).toHaveBeenCalledExactlyOnceWith('accounts');
+    await expect(args.onAddClick).not.toHaveBeenCalled();
   },
 };
 
