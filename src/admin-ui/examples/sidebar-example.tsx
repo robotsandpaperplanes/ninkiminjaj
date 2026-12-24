@@ -5,7 +5,7 @@ import { NavigationIcon, standardSidebarWidth } from '../../app/sidebar-ui';
 import { cloudSidebarGroups, onPremSidebarGroups, onPremSidebarItemId } from '../../app/sidebar-models';
 import { cloudSidebarIcons } from '../../cloud/sidebar-icons';
 import { navigationChevron } from '../../on-prem/navigation';
-import { AdminSidebar, type AdminSidebarProps } from '../navigation';
+import { AdminSidebar, type AdminSidebarProps, type SidebarTrailingElement } from '../navigation';
 
 type SidebarVariant = 'cloud' | 'server' | 'lab' | 'long';
 type SidebarExampleProps = Pick<AdminSidebarProps, 'heading' | 'width' | 'showIcons'> & {
@@ -13,7 +13,8 @@ type SidebarExampleProps = Pick<AdminSidebarProps, 'heading' | 'width' | 'showIc
   label?: string;
   peopleLabel?: string;
   initiallyExpanded?: boolean;
-  showAddAction?: boolean;
+  trailingElement?: SidebarTrailingElement['type'];
+  warningLabel?: string;
   addActionDisabled?: boolean;
   onNavigate?: (id: string) => void;
   onToggle?: AdminSidebarProps['onToggle'];
@@ -21,7 +22,8 @@ type SidebarExampleProps = Pick<AdminSidebarProps, 'heading' | 'width' | 'showIc
 };
 
 export function SidebarExample({ variant, heading = 'Демонстрационная организация', label = 'Разделы админ-панели',
-  width, peopleLabel, initiallyExpanded = false, showIcons = true, showAddAction = true, addActionDisabled = false,
+  width, peopleLabel, initiallyExpanded = false, showIcons = true, trailingElement = 'action',
+  warningLabel = 'Требуется внимание', addActionDisabled = false,
   onNavigate, onToggle, onAddClick }: SidebarExampleProps) {
   const cloud = variant === 'cloud';
   const lab = variant === 'lab' || variant === 'long';
@@ -44,14 +46,18 @@ export function SidebarExample({ variant, heading = 'Демонстрацион�
 
   const peopleId = cloud ? 'employees' : 'accounts';
   const actionLabel = cloud ? 'Добавить сотрудника' : 'Добавить аккаунт';
-  const addAction = showAddAction ? { disabled: addActionDisabled,
+  const addAction = trailingElement === 'action' ? { disabled: addActionDisabled,
     onClick: () => { onAddClick?.(actionLabel); setNotice(`Выбрано действие «${actionLabel}»`); } } : undefined;
   const baseGroups = cloud ? cloudSidebarGroups(heading, target, label => setNotice(`Раздел «${label}» пока недоступен.`), addAction)
     : onPremSidebarGroups({ organizationName: heading, lab, scenario: 'full', addAccount: addAction,
       target: section => target(onPremSidebarItemId(section)) });
-  const groups = peopleLabel === undefined ? baseGroups : baseGroups.map(group => ({
+  const groups = baseGroups.map(group => ({
     ...group,
-    items: group.items.map(item => item.id === peopleId && !('items' in item) ? { ...item, label: peopleLabel } : item),
+    items: group.items.map(item => item.id === peopleId && !('items' in item) ? {
+      ...item, label: peopleLabel ?? item.label,
+      trailingElement: trailingElement === 'warning' ? { type: 'warning' as const, label: warningLabel.trim() || 'Требуется внимание' }
+        : trailingElement === 'hidden' ? { type: 'hidden' as const } : item.trailingElement,
+    } : item),
   }));
 
   const sidebar = <AdminSidebar label={label} width={width ?? (cloud ? 'cloud' : lab ? 'lab' : 'standard')} showIcons={showIcons}

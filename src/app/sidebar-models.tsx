@@ -29,7 +29,7 @@ export function cloudSidebarGroups(organizationName: string, target: (section: C
       if ('unavailable' in item) return { ...row, description: item.unavailable };
       if ('notice' in item) return { ...row, onNavigate: () => onNotice(item.label) };
       return { ...row, ...target(item.section),
-        action: item.section === 'employees' && addEmployee ? { ...addEmployee, label: 'Добавить сотрудника',
+        trailingElement: item.section === 'employees' && addEmployee ? { type: 'action', ...addEmployee, label: 'Добавить сотрудника',
           icon: <NavigationIcon src={icons.addEmployee} size={24} /> } : undefined };
     }),
   }));
@@ -45,7 +45,7 @@ export function onPremSidebarGroups({ organizationName, lab, scenario, target, a
   function destination(item: NavigationItem): SidebarDestination {
     const { id, label, icon, section } = item;
     return { id, label, icon: icon && <NavigationIcon src={icon} />, ...(section && target(section)),
-      action: section === 'accounts' && addAccount ? { ...addAccount, label: 'Добавить аккаунт',
+      trailingElement: section === 'accounts' && addAccount ? { type: 'action', ...addAccount, label: 'Добавить аккаунт',
         icon: <NavigationIcon src={accountActionIcon} size={24} /> } : undefined };
   }
 
