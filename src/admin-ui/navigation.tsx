@@ -1,6 +1,6 @@
 import { useId, type ReactNode, type Ref, type UIEventHandler } from 'react';
 import { Box, Collapse, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Tooltip, Typography } from '@mui/material';
-import { ExpandMoreOutlined } from '@mui/icons-material';
+import { ExpandMoreOutlined, WarningAmberOutlined } from '@mui/icons-material';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
 import { typographyRoles } from '../design-system/tokens/typography';
 import { sidebarIconSx, sidebarRowSx, SidebarSectionHeading, standardSidebarWidth, wideCloudSidebarWidth, wideSidebarQuery, wideSidebarWidth } from '../app/sidebar-ui';
@@ -16,12 +16,18 @@ export type SidebarAction = {
   disabled?: boolean;
 };
 
+export type SidebarTrailingElement =
+  | { type: 'hidden' }
+  | { type: 'warning'; label: string }
+  | ({ type: 'action' } & SidebarAction);
+
 type SidebarRowContent = {
   id: string;
   label: string;
   icon?: ReactNode;
   onNavigate?: () => void;
   description?: string;
+  trailingElement?: SidebarTrailingElement;
   trailingIndicator?: ReactNode;
   action?: SidebarAction;
 };
@@ -81,17 +87,24 @@ export function AdminSidebar({ label, heading, width = 'standard', showIcons = t
 
   function destination(item: SidebarDestination, nested = false) {
     const selected = activeId === item.id;
-    const { action } = item;
+    const { trailingElement } = item;
+    const action = trailingElement?.type === 'action' ? trailingElement : trailingElement === undefined ? item.action : undefined;
+    const warning = trailingElement?.type === 'warning' ? trailingElement : undefined;
+    const description = [item.description, warning?.label].filter(Boolean).join('. ') || undefined;
     const unavailable = item.href === undefined && !item.onNavigate;
-    const unavailableReason = unavailable ? item.description : undefined;
+    const unavailableReason = unavailable ? description : undefined;
+    const warningIcon = warning && <WarningAmberOutlined sx={{ fontSize: 24, color: 'error.main' }} />;
+    const indicator = warning ? (unavailable ? warningIcon : <Tooltip title={warning.label}>
+      <Box component="span" sx={{ display: 'inline-flex' }}>{warningIcon}</Box>
+    </Tooltip>) : trailingElement === undefined ? item.trailingIndicator : undefined;
     const rowProps = {
-      selected, 'aria-current': selected ? 'page' as const : undefined, 'aria-description': item.description,
-      sx: { ...navigationRowSx, flex: 1, pr: action || item.trailingIndicator ? 1 : 3, ...(nested && { pl: 7 }),
+      selected, 'aria-current': selected ? 'page' as const : undefined, 'aria-description': description,
+      sx: { ...navigationRowSx, flex: 1, pr: action || indicator ? 1 : 3, ...(nested && { pl: 7 }),
         ...(action && { '&:hover, &.Mui-selected, &.Mui-selected:hover': { bgcolor: 'transparent' } }) },
     } as const;
     const content = <>
       {icon(item.icon)}<ListItemText primary={item.label} {...navigationLabelProps} />
-      {item.trailingIndicator && <Box component="span" aria-hidden sx={{ ...firstLineIconSx, ml: 2 }}>{item.trailingIndicator}</Box>}
+      {indicator && <Box component="span" aria-hidden sx={{ ...firstLineIconSx, ml: 2 }}>{indicator}</Box>}
     </>;
 
     const row = item.href !== undefined ? <ListItemButton {...rowProps} component="a" href={item.href} target={item.external ? '_blank' : undefined}

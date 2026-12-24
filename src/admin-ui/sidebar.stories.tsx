@@ -9,7 +9,7 @@ export default {
   title: 'Navigation/Sidebar',
   component: AdminSidebar,
   tags: ['autodocs'],
-  ...exampleControls("Uses the application’s navigation trees and leading icons. Cloud includes Employees and its product branches. On-Prem uses Accounts and server settings. LAB adds System Overview. Long labels wrap with the icon aligned to the first line. Hover highlights the full width of a row with an add action, and the button has its own hover state and callback. The host owns routing, expansion, and the add workflow. Give the rail a bounded height for scrolling. Below 900px the example shows the sidebar in a temporary drawer.", {
+  ...exampleControls("Uses the application’s navigation trees and leading icons. Cloud includes Employees and its product branches. On-Prem uses Accounts and server settings. LAB adds System Overview. Long labels wrap with the icon aligned to the first line. The trailing element can be hidden, a warning in the theme's error.main color, or an independent action. The warning description is announced with the row. The host owns routing, expansion, warning state, and the add workflow. Give the rail a bounded height for scrolling. Below 900px the example shows the sidebar in a temporary drawer.", {
     cloud: 'Cloud', server: 'On-Prem', lab: 'On-Prem LAB', long: 'Длинное меню LAB',
   }, {
     heading: { name: 'Организация', control: 'text', table: { category: 'Навигация' } },
@@ -19,17 +19,19 @@ export default {
       options: ['standard', 'lab', 'cloud'], table: { category: 'Навигация' } },
     initiallyExpanded: { name: 'Раскрыть раздел встреч', control: 'boolean', table: { category: 'Навигация' } },
     showIcons: { name: 'Значки слева', control: 'boolean', table: { category: 'Оформление' } },
-    showAddAction: { name: 'Кнопка добавления справа', control: 'boolean', table: { category: 'Действия' } },
-    addActionDisabled: { name: 'Кнопка добавления недоступна', control: 'boolean', table: { category: 'Действия' } },
+    trailingElement: { name: 'Элемент справа', control: { type: 'select', labels: { hidden: 'Скрыт', warning: 'Предупреждение', action: 'Действие' } },
+      options: ['hidden', 'warning', 'action'], table: { category: 'Элемент справа' } },
+    warningLabel: { name: 'Текст предупреждения', control: 'text', if: { arg: 'trailingElement', eq: 'warning' }, table: { category: 'Элемент справа' } },
+    addActionDisabled: { name: 'Кнопка добавления недоступна', control: 'boolean', if: { arg: 'trailingElement', eq: 'action' }, table: { category: 'Элемент справа' } },
   }, `import { AdminSidebar } from './admin-ui';
 
 <AdminSidebar label="Разделы админ-панели" width="cloud" activeId={activeId}
   expandedIds={expandedIds} onToggle={handleToggle}
   groups={[{ id: 'organization', label: organizationName, items: [{
     id: 'employees', label: 'Сотрудники', href: '/cloud/employees', icon: peopleIcon,
-    action: { label: 'Добавить сотрудника', icon: addIcon, onClick: openEmployeeForm },
+    trailingElement: { type: 'action', label: 'Добавить сотрудника', icon: addIcon, onClick: openEmployeeForm },
   }] }]} />`),
-  args: { showIcons: true, showAddAction: true, addActionDisabled: false, initiallyExpanded: false,
+  args: { showIcons: true, trailingElement: 'action', warningLabel: 'Требуется внимание', addActionDisabled: false, initiallyExpanded: false,
     onNavigate: fn(), onToggle: fn(), onAddClick: fn() },
   render: (args: ComponentProps<typeof SidebarExample>) => <SidebarExample key={args.variant + String(args.initiallyExpanded)} {...args} />,
 };
@@ -99,6 +101,36 @@ export const WrappedAction: Story = {
     await expect(text.height).toBeCloseTo(2 * lineHeight, 0);
     await expect(icon.top + icon.height / 2).toBeCloseTo(text.top + lineHeight / 2, 0);
     await expect(canvas.getByRole('button', { name: 'Добавить аккаунт' })).toBeVisible();
+  },
+};
+
+export const WarningIndicator: Story = {
+  tags: ['regression', '!autodocs'], name: 'Предупреждение справа',
+  args: { variant: 'server', trailingElement: 'warning', warningLabel: 'Требуется внимание' },
+  play: async ({ args, canvas, userEvent }) => {
+    const accounts = canvas.getByRole('link', { name: 'Аккаунты' });
+    const warning = accounts.querySelector('svg');
+    await expect(warning).toBeVisible();
+    await expect(accounts).toHaveAttribute('aria-description', 'Требуется внимание');
+    await expect(canvas.queryByRole('button', { name: 'Добавить аккаунт' })).not.toBeInTheDocument();
+    await userEvent.hover(warning!);
+    await expect(await screen.findByRole('tooltip', { name: 'Требуется внимание' })).toBeVisible();
+    await userEvent.unhover(warning!);
+    await userEvent.click(accounts);
+    await expect(accounts).toHaveAttribute('aria-current', 'page');
+    await expect(args.onNavigate).toHaveBeenCalledExactlyOnceWith('accounts');
+    await expect(args.onAddClick).not.toHaveBeenCalled();
+  },
+};
+
+export const HiddenTrailingElement: Story = {
+  tags: ['regression', '!autodocs'], name: 'Без элемента справа',
+  args: { variant: 'cloud', trailingElement: 'hidden' },
+  play: async ({ canvas }) => {
+    const employees = canvas.getByRole('link', { name: 'Сотрудники' });
+    await expect(employees.querySelector('svg')).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: 'Добавить сотрудника' })).not.toBeInTheDocument();
+    await expect(employees).toHaveAttribute('aria-current', 'page');
   },
 };
 
