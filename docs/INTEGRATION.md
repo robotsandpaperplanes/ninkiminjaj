@@ -22,7 +22,7 @@ Path-based deployment requires an SPA fallback to `index.html`. Vite supports lo
 
 ## State and persistence
 
-Cloud Organization stores As-Is visibility, rights, settings, and identity under `mts-link-admin-organization-v1`. Its section reset restores only that working copy. The saved name is shared with the Cloud shell and employee profiles, while each API audit entry retains its own organization label. Logo files are previewed locally and only the name is saved. See the [Organization plan](requirements/organization/IMPLEMENTATION_PLAN.md) for scope and unresolved contracts.
+Cloud Organization stores As-Is visibility, rights, settings, and identity under `mts-link-admin-organization-v1`. Its section reset restores only that working copy. The saved name is shared with the Cloud shell and employee profiles, while each API audit entry retains its own organization label. In As Is, logo files are previewed locally and only the name is saved. See the [Organization plan](requirements/organization/IMPLEMENTATION_PLAN.md) for scope and unresolved contracts.
 
 Cloud storage keys and datasets are unchanged. The Cloud content remains mounted, hidden, while On-Prem is active so mode changes preserve drafts. Context-aware MUI wrappers suspend dialogs, menus and select popups in inactive modes without discarding drafts. Ordinary Cloud section navigation retains its existing behavior, including the existing group/role Save/Cancel guard and employee settings draft loss when leaving that section. Back/Forward through Cloud detail routes uses the same guard; confirmed reset/deletion bypasses it after the user has explicitly discarded that state.
 
@@ -120,3 +120,15 @@ The LAB Overview capacity/resource iteration adds shared illustrative monitoring
 ## Active project directory
 
 The current project directory is `/Users/js/Documents/ninkiminjaj`, on `main`, with remote `https://github.com/robotsandpaperplanes/ninkiminjaj.git`. All future development, validation and pushes must use this directory. The complete latest LAB and shared-header implementation was migrated from `/Users/js/Documents/ninkiminjaj-overview` on December 1, 2026. That directory remains preserved as a historical copy; references to it in earlier implementation reports describe the former development location.
+
+### Cloud Organization 2B
+
+The existing `to-be` scenario uses the single-column organization layout and the same organization identity, domain-joining flag and storage quota as the existing application. Organization name changes update the shared identity. The organization page slug is immutable and is presented as the domain. Group defaults use the existing `@everyone` routes. Telephony has no separate implemented Cloud destination and remains accessible in As Is.
+
+The 2B logo adapter stores one image asset under `mts-link-admin-organization-logos-v1`. Each image has a name, size and image data URL, with the shared uploader's 1 MB per-file limit. Both previews show the same original image. Selection, replacement and removal persist immediately. Existing two-variant records retain the primary image, or the dark variant if the primary is absent. TIFF preview requires browser decoding support. The legacy filename is preserved for As Is, and cannot restore a file that was never persisted. Product branding storage is independent.
+
+The domain-joining switch persists its existing prototype flag immediately. The displayed mail domain is the synthetic organization's established employee mail domain. Password protection is available as disabled presentation until organization enrollment, password handling and enforcement rules are approved. The mobile-browser security setting retains its stored value independently.
+
+The invitation collection is versioned under `mts-link-admin-organization-invitations-v1`. First entry into 2B migrates the existing legacy token into the primary record without fabricating a creation date or creator. Later 2B link operations and legacy token rotation are independent, preserving both scenarios' histories. New invitations default to seven days and unlimited uses. If no usable primary exists, the next created invitation becomes primary. Expiration and exhaustion are derived from saved timestamps and simulated use counts. Link tokens are generated using browser cryptography and use the existing `.example` URL convention. The prototype has no invitation acceptance events or backend enforcement, so aggregate joining analytics are omitted. Limit, expiry and revoke states demonstrate lifecycle presentation only. Real enforcement and acceptance require a backend contract.
+
+Resetting 2B restores its logo and invitation collections and the shared identity and joining settings. Legacy invitation, rights, product visibility and settings remain available in the original scenario. The As Is reset continues to restore its original working copy.
